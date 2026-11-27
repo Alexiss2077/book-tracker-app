@@ -51,6 +51,77 @@ public static class AdminCatalogRegistry
         "AUD_CONSULTAR_BITACORA"
     ];
 
+    /// <summary>
+    /// Matriz RBAC oficial aprobada (separación de funciones TLI + actores D00 AMSI).
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string[]> RolePermissionMatrix =
+        new Dictionary<string, string[]>(StringComparer.Ordinal)
+        {
+            ["ADMIN_SISTEMA"] = AllPermissionCodes,
+            ["OFICIAL_PRIVACIDAD"] =
+            [
+                "ARCO_RESOLVER",
+                "ARCO_VER_CONSENTIMIENTOS",
+                "AUD_CONSULTAR_BITACORA"
+            ],
+            ["MODERADOR_CLUB"] =
+            [
+                "BIB_GESTION_PROPIA",
+                "BIB_IMPORTAR_CSV",
+                "BIB_GESTION_COPIAS",
+                "LEC_REGISTRAR_SESION",
+                "LEC_GESTION_NOTAS",
+                "COM_PUBLICAR_RESENA",
+                "COM_COMENTAR_RESENA",
+                "HAB_GESTION_METAS",
+                "GAM_VER_LOGROS",
+                "CLU_CREAR_CLUB",
+                "CLU_MODERAR_FORO"
+            ],
+            ["CURADOR_CATALOGO"] =
+            [
+                "CAT_CREAR_LIBRO",
+                "CAT_EDITAR_LIBRO",
+                "CAT_GESTION_AUTORES",
+                "BIB_GESTION_PROPIA",
+                "BIB_IMPORTAR_CSV",
+                "BIB_GESTION_COPIAS",
+                "LEC_REGISTRAR_SESION",
+                "LEC_GESTION_NOTAS",
+                "COM_PUBLICAR_RESENA",
+                "COM_COMENTAR_RESENA",
+                "HAB_GESTION_METAS",
+                "GAM_VER_LOGROS",
+                "CLU_CREAR_CLUB"
+            ],
+            ["LECTOR_PREMIUM"] =
+            [
+                "CAT_CREAR_LIBRO",
+                "BIB_GESTION_PROPIA",
+                "BIB_IMPORTAR_CSV",
+                "BIB_GESTION_COPIAS",
+                "LEC_REGISTRAR_SESION",
+                "LEC_GESTION_NOTAS",
+                "COM_PUBLICAR_RESENA",
+                "COM_COMENTAR_RESENA",
+                "HAB_GESTION_METAS",
+                "GAM_VER_LOGROS",
+                "CLU_CREAR_CLUB"
+            ],
+            ["LECTOR_ESTANDAR"] =
+            [
+                "BIB_GESTION_PROPIA",
+                "BIB_GESTION_COPIAS",
+                "LEC_REGISTRAR_SESION",
+                "LEC_GESTION_NOTAS",
+                "COM_PUBLICAR_RESENA",
+                "COM_COMENTAR_RESENA",
+                "HAB_GESTION_METAS",
+                "GAM_VER_LOGROS",
+                "CLU_CREAR_CLUB"
+            ]
+        };
+
     public static IReadOnlyList<AdminSubmoduleGroup> Submodules { get; } =
     [
         new("A1", "Cuentas y credenciales", "Estudiante A (Cesar Alexis De Luna Jiménez)",

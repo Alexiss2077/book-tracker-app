@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using BookTracker.Web.Models.Reading;
+using BookTracker.Web.Security;
 using BookTracker.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -49,6 +50,7 @@ public sealed class ReadingController : Controller
     }
 
     [HttpPost("Reading/CompleteSession")]
+    [Permiso("LEC_REGISTRAR_SESION")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CompleteSession(CompleteReadingSessionViewModel model, CancellationToken cancellationToken)
     {
@@ -68,6 +70,7 @@ public sealed class ReadingController : Controller
     /// Endpoint JSON S04 para finalización de sesión cronometrada con pausas y métricas PPM.
     /// </summary>
     [HttpPost("api/reading/sessions/complete")]
+    [Permiso("LEC_REGISTRAR_SESION")]
     [IgnoreAntiforgeryToken]
     public async Task<IActionResult> CompleteSessionApi([FromBody] CompleteReadingSessionViewModel model, CancellationToken cancellationToken)
     {

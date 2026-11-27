@@ -188,8 +188,6 @@ if (args.Contains("seed-rbac-permissions", StringComparer.OrdinalIgnoreCase))
     var clock = scope.ServiceProvider.GetRequiredService<IClock>();
     var currentUser = scope.ServiceProvider.GetRequiredService<ICurrentUser>();
 
-    var officerPermissions = new[] { "ARCO_RESOLVER", "ARCO_VER_CONSENTIMIENTOS", "AUD_CONSULTAR_BITACORA" };
-
     foreach (var (engineName, connKey) in new[] { ("PostgreSQL 18", "Postgres"), ("SQL Server 2022", "SqlServer") })
     {
         var connStr = config.GetConnectionString(connKey);
@@ -201,7 +199,7 @@ if (args.Contains("seed-rbac-permissions", StringComparer.OrdinalIgnoreCase))
 
         await using var ctx = new BookTrackerContext(dbOpts.Options);
 
-        // Asegurar existencia de los permisos oficiales en la tabla permiso
+        // 1. Asegurar existencia de los permisos oficiales en la tabla permiso
         foreach (var code in AdminCatalogRegistry.AllPermissionCodes)
         {
             if (!await ctx.Permiso.IgnoreQueryFilters().AnyAsync(p => p.CodigoPermiso == code))
@@ -217,49 +215,94 @@ if (args.Contains("seed-rbac-permissions", StringComparer.OrdinalIgnoreCase))
         }
         await ctx.SaveChangesAsync();
 
-        var permMap = await ctx.Permiso.ToDictionaryAsync(p => p.CodigoPermiso, p => p.IdPermiso);
-        var officerRole = await ctx.Rol.FirstOrDefaultAsync(r => r.CodigoRol == "OFICIAL_PRIVACIDAD");
-        var adminRole = await ctx.Rol.FirstOrDefaultAsync(r => r.CodigoRol == "ADMIN_SISTEMA");
+        var rolesById = await ctx.Rol.IgnoreQueryFilters().ToDictionaryAsync(r => r.IdRol);
+        var rolesByCode = rolesById.Values.ToDictionary(r => r.CodigoRol, StringComparer.Ordinal);
+        var permsById = await ctx.Permiso.IgnoreQueryFilters().ToDictionaryAsync(p => p.IdPermiso);
+        var permsByCode = permsById.Values.ToDictionary(p => p.CodigoPermiso, StringComparer.Ordinal);
 
-        var inserted = 0;
-        if (officerRole is not null)
+        var existingMappings = await ctx.RolPermiso.IgnoreQueryFilters().ToListAsync();
+        var added = 0;
+        var reactivated = 0;
+        var deactivated = 0;
+
+        // 2. Dar de baja lógica (estatus=INACTIVO, sin DELETE) las asignaciones del DML fuera de la matriz oficial
+        foreach (var rp in existingMappings)
         {
-            foreach (var code in officerPermissions)
+            if (!rolesById.TryGetValue(rp.IdRol, out var rol) ||
+                !permsById.TryGetValue(rp.IdPermiso, out var perm))
             {
-                if (permMap.TryGetValue(code, out var permId) &&
-                    !await ctx.RolPermiso.IgnoreQueryFilters().AnyAsync(rp => rp.IdRol == officerRole.IdRol && rp.IdPermiso == permId))
+                continue;
+            }
+
+            var allowed = AdminCatalogRegistry.RolePermissionMatrix.TryGetValue(rol.CodigoRol, out var allowedPerms) &&
+                          allowedPerms.Contains(perm.CodigoPermiso, StringComparer.Ordinal);
+
+            if (!allowed && rp.Estatus == AuditSaveChangesInterceptor.ActiveStatus)
+            {
+                ctx.RolPermiso.Remove(rp); // Baja lógica INACTIVO vía AuditSaveChangesInterceptor
+                deactivated++;
+            }
+            else if (allowed && rp.Estatus != AuditSaveChangesInterceptor.ActiveStatus)
+            {
+                rp.Estatus = AuditSaveChangesInterceptor.ActiveStatus;
+                rp.EliminadoPor = null;
+                rp.FechaEliminacion = null;
+                reactivated++;
+            }
+        }
+
+        // 3. Crear filas faltantes según la matriz RBAC aprobada
+        foreach (var (roleCode, permCodes) in AdminCatalogRegistry.RolePermissionMatrix)
+        {
+            if (!rolesByCode.TryGetValue(roleCode, out var rol)) continue;
+
+            foreach (var permCode in permCodes)
+            {
+                if (!permsByCode.TryGetValue(permCode, out var perm)) continue;
+
+                var exists = existingMappings.Any(rp => rp.IdRol == rol.IdRol && rp.IdPermiso == perm.IdPermiso);
+                if (!exists)
                 {
                     ctx.RolPermiso.Add(new BookTracker.Web.Models.RolPermiso
                     {
-                        IdRol = officerRole.IdRol,
-                        IdPermiso = permId,
-                        Descripcion = $"Permiso {code} asignado a OFICIAL_PRIVACIDAD"
+                        IdRol = rol.IdRol,
+                        IdPermiso = perm.IdPermiso,
+                        Descripcion = $"Matriz RBAC oficial: {roleCode} -> {permCode}"
                     });
-                    inserted++;
+                    added++;
                 }
             }
         }
 
-        if (adminRole is not null)
+        // 4. Asignar segundo rol LECTOR_PREMIUM a gabriela_deleon para los módulos de lectura en demostración
+        var gabriela = await ctx.Usuario.IgnoreQueryFilters().FirstOrDefaultAsync(u => u.NombreUsuario == "gabriela_deleon");
+        var dualAssigned = false;
+        if (gabriela is not null && rolesByCode.TryGetValue("LECTOR_PREMIUM", out var lectorPremiumRole))
         {
-            foreach (var code in AdminCatalogRegistry.AllPermissionCodes)
+            var existingUr = await ctx.UsuarioRol.IgnoreQueryFilters()
+                .FirstOrDefaultAsync(ur => ur.IdUsuario == gabriela.IdUsuario && ur.IdRol == lectorPremiumRole.IdRol);
+            if (existingUr is null)
             {
-                if (permMap.TryGetValue(code, out var permId) &&
-                    !await ctx.RolPermiso.IgnoreQueryFilters().AnyAsync(rp => rp.IdRol == adminRole.IdRol && rp.IdPermiso == permId))
+                ctx.UsuarioRol.Add(new BookTracker.Web.Models.UsuarioRol
                 {
-                    ctx.RolPermiso.Add(new BookTracker.Web.Models.RolPermiso
-                    {
-                        IdRol = adminRole.IdRol,
-                        IdPermiso = permId,
-                        Descripcion = $"Permiso {code} asignado a ADMIN_SISTEMA"
-                    });
-                    inserted++;
-                }
+                    IdUsuario = gabriela.IdUsuario,
+                    IdRol = lectorPremiumRole.IdRol,
+                    FechaAsignacion = clock.UtcNow,
+                    Descripcion = "Segundo rol LECTOR_PREMIUM asignado por seed-rbac-permissions para módulos de lectura"
+                });
+                dualAssigned = true;
+            }
+            else if (existingUr.Estatus != AuditSaveChangesInterceptor.ActiveStatus)
+            {
+                existingUr.Estatus = AuditSaveChangesInterceptor.ActiveStatus;
+                existingUr.EliminadoPor = null;
+                existingUr.FechaEliminacion = null;
+                dualAssigned = true;
             }
         }
 
         await ctx.SaveChangesAsync();
-        Console.WriteLine($"[{engineName}] Filas agregadas en permiso/rol_permiso: {inserted}");
+        Console.WriteLine($"[{engineName}] Matriz RBAC aplicada -> nuevas: {added}, reactivadas: {reactivated}, bajas lógicas (INACTIVO): {deactivated}, rol LECTOR_PREMIUM gabriela_deleon: {(dualAssigned ? "aplicado" : "ya vigente")}");
     }
 
     return;

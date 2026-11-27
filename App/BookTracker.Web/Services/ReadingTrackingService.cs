@@ -686,9 +686,10 @@ public sealed class ReadingTrackingService : IReadingTrackingService
         }
 
         var registro = await _db.RegistroHabito
+            .IgnoreQueryFilters()
             .FirstOrDefaultAsync(r => r.IdHabitoLectura == habito.IdHabitoLectura && r.FechaCumplimiento == today, cancellationToken);
 
-        var wasMet = registro?.Cumplido ?? false;
+        var wasMet = registro is not null && registro.Estatus == "ACTIVO" && registro.Cumplido;
         if (registro is null)
         {
             var isMet = netMinutes >= habito.MinutosObjetivoDiario;
@@ -702,6 +703,17 @@ public sealed class ReadingTrackingService : IReadingTrackingService
                 Descripcion = isMet ? "Objetivo diario cumplido desde sesión S04" : "Avance parcial de hábito"
             };
             _db.RegistroHabito.Add(registro);
+        }
+        else if (registro.Estatus != "ACTIVO")
+        {
+            var isMet = netMinutes >= habito.MinutosObjetivoDiario;
+            registro.Estatus = "ACTIVO";
+            registro.EliminadoPor = null;
+            registro.FechaEliminacion = null;
+            registro.IdSesionLectura = sesionId;
+            registro.MinutosRegistrados = netMinutes;
+            registro.Cumplido = isMet;
+            registro.Descripcion = isMet ? "Objetivo diario cumplido desde sesión S04" : "Avance parcial de hábito";
         }
         else
         {

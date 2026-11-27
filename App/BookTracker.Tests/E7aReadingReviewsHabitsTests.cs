@@ -658,6 +658,16 @@ public class E7aReadingReviewsHabitsTests
         };
         db.Usuario.Add(u);
         await db.SaveChangesAsync();
+
+        var lectorRole = await db.Rol.FirstAsync(r => r.CodigoRol == "LECTOR_ESTANDAR");
+        db.UsuarioRol.Add(new UsuarioRol
+        {
+            IdUsuario = u.IdUsuario,
+            IdRol = lectorRole.IdRol,
+            FechaAsignacion = DateTime.UtcNow,
+            Descripcion = "Rol estándar para prueba E7a"
+        });
+        await db.SaveChangesAsync();
         return u.IdUsuario;
     }
 
@@ -716,12 +726,14 @@ public class E7aReadingReviewsHabitsTests
             var calIds = cicloIds.Count == 0 ? [] : await db.Calificacion.IgnoreQueryFilters().Where(c => cicloIds.Contains(c.IdCicloLectura)).Select(c => c.IdCalificacion).ToListAsync();
             var metaIds = await db.MetaLectura.IgnoreQueryFilters().Where(m => userIds.Contains(m.IdUsuario)).Select(m => m.IdMetaLectura).ToListAsync();
             var habitoIds = await db.HabitoLectura.IgnoreQueryFilters().Where(h => userIds.Contains(h.IdUsuario)).Select(h => h.IdHabitoLectura).ToListAsync();
+            var urIds = await db.UsuarioRol.IgnoreQueryFilters().Where(ur => userIds.Contains(ur.IdUsuario)).Select(ur => ur.IdUsuarioRol).ToListAsync();
 
             var audIds = await db.AuditoriaTransaccion.IgnoreQueryFilters()
                 .Where(a =>
                     (a.IdUsuario.HasValue && userIds.Contains(a.IdUsuario.Value)) ||
                     userIds.Contains(a.CreadoPor) ||
                     (a.NombreTabla == "usuario" && userIds.Contains(a.IdRegistroAfectado)) ||
+                    (urIds.Count > 0 && a.NombreTabla == "usuario_rol" && urIds.Contains(a.IdRegistroAfectado)) ||
                     (a.NombreTabla == "libro" && a.IdRegistroAfectado == idLibro) ||
                     (sesionIds.Count > 0 && a.NombreTabla == "sesion_lectura" && sesionIds.Contains(a.IdRegistroAfectado)) ||
                     (resenaIds.Count > 0 && a.NombreTabla == "resena" && resenaIds.Contains(a.IdRegistroAfectado)))
@@ -782,6 +794,7 @@ public class E7aReadingReviewsHabitsTests
             await db.MovimientoPuntos.IgnoreQueryFilters().Where(x => userIds.Contains(x.IdUsuario)).ExecuteDeleteAsync();
             await db.LogroUsuario.IgnoreQueryFilters().Where(x => userIds.Contains(x.IdUsuario)).ExecuteDeleteAsync();
             await db.EjemplarUsuario.IgnoreQueryFilters().Where(x => userIds.Contains(x.IdUsuario)).ExecuteDeleteAsync();
+            await db.UsuarioRol.IgnoreQueryFilters().Where(x => userIds.Contains(x.IdUsuario)).ExecuteDeleteAsync();
             await db.Usuario.IgnoreQueryFilters().Where(x => userIds.Contains(x.IdUsuario)).ExecuteDeleteAsync();
         }
 

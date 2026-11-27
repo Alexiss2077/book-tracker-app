@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using BookTracker.Web.Models.Catalog;
+using BookTracker.Web.Security;
 using BookTracker.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -171,6 +172,7 @@ public sealed class LibraryController : Controller
     }
 
     [HttpGet("Import")]
+    [Permiso("BIB_IMPORTAR_CSV")]
     public async Task<IActionResult> Import(CancellationToken cancellationToken)
     {
         if (CurrentUserId is not long userId) return RedirectToAction("Login", "Security");
@@ -179,6 +181,7 @@ public sealed class LibraryController : Controller
     }
 
     [HttpPost("Import")]
+    [Permiso("BIB_IMPORTAR_CSV")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Import(ImportPageViewModel model, CancellationToken cancellationToken)
     {
@@ -198,6 +201,7 @@ public sealed class LibraryController : Controller
     }
 
     [HttpPost("RetryImportRow")]
+    [Permiso("BIB_IMPORTAR_CSV")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RetryImportRow(long idDetalleImportacion, string correctedIsbn13, CancellationToken cancellationToken)
     {

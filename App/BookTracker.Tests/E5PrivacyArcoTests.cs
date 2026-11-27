@@ -1,8 +1,10 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using BookTracker.Web.Configuration;
 using BookTracker.Web.Data;
@@ -677,10 +679,274 @@ public class E5PrivacyArcoTests
         }
 
         var officerClient = CreateHttpsClient(factory);
-        officerClient.DefaultRequestHeaders.Add("X-Db-Actor-Id", "2"); // gabriela_deleon (OFICIAL_PRIVACIDAD)
+        officerClient.DefaultRequestHeaders.Add("X-Db-Actor-Id", "2"); // gabriela_deleon (OFICIAL_PRIVACIDAD + LECTOR_PREMIUM)
 
         var resp = await officerClient.GetAsync("/Privacy/Officer");
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(HotSwapOptions.PostgresEngine)]
+    [InlineData(HotSwapOptions.SqlServerEngine)]
+    public async Task DatabaseRbac_MatrixAndDualRole_EnforcedEndToEnd_OnBothEngines(string engine)
+    {
+        await using var factory = CreateDbBackedAuthFactory(engine);
+
+        long curadorUserId, lectorEstandarUserId;
+        long tempLibroId = 0, tempEdicionId = 0, tempEjemplarId = 0, createdSesionId = 0;
+        long maxAudId = 0, maxMovId = 0, maxLogroUserId = 0, maxProgMetaId = 0, maxRegHabId = 0, maxRachaId = 0;
+        List<(long IdMeta, string EstadoMeta)>? gabrielaMetasBefore = null;
+        List<(long IdRacha, DateOnly? FechaFin, int Dias, bool EsActual)>? gabrielaRachasBefore = null;
+        List<(long IdReg, long? IdSesion, int Minutos, bool Cumplido, string Estatus, long? ElPor, DateTime? FEl)>? gabrielaRegHabsBefore = null;
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+
+            // 1. Verificar matriz exacta activa y bajas lógicas preservadas (sin DELETE físico)
+            var activeGrants = await db.RolPermiso
+                .Select(rp => new { rp.IdRolNavigation.CodigoRol, rp.IdPermisoNavigation.CodigoPermiso })
+                .ToListAsync();
+
+            var activeCount = activeGrants.Count;
+            var expectedTotal = AdminCatalogRegistry.RolePermissionMatrix.Sum(kv => kv.Value.Length);
+            Assert.Equal(expectedTotal, activeCount);
+
+            foreach (var (roleCode, expectedPerms) in AdminCatalogRegistry.RolePermissionMatrix)
+            {
+                var actualPerms = activeGrants
+                    .Where(g => g.CodigoRol == roleCode)
+                    .Select(g => g.CodigoPermiso)
+                    .OrderBy(p => p)
+                    .ToArray();
+                Assert.Equal(expectedPerms.OrderBy(p => p).ToArray(), actualPerms);
+            }
+
+            // Verificar que las filas eliminadas del DML permanecen en bitácora lógica (INACTIVO)
+            var inactiveCount = await db.RolPermiso.IgnoreQueryFilters().CountAsync(rp => rp.Estatus == "INACTIVO");
+            Assert.True(inactiveCount > 0, $"Se esperaban bajas lógicas INACTIVO en rol_permiso ({engine}).");
+
+            // CURADOR_CATALOGO ya NO tiene ARCO_RESOLVER
+            Assert.DoesNotContain(activeGrants, g => g.CodigoRol == "CURADOR_CATALOGO" && g.CodigoPermiso == "ARCO_RESOLVER");
+
+            // gabriela_deleon (id = 2) tiene ambos roles activos: OFICIAL_PRIVACIDAD + LECTOR_PREMIUM
+            var gabrielaRoles = await db.UsuarioRol
+                .Where(ur => ur.IdUsuario == 2)
+                .Select(ur => ur.IdRolNavigation.CodigoRol)
+                .ToListAsync();
+            Assert.Contains("OFICIAL_PRIVACIDAD", gabrielaRoles);
+            Assert.Contains("LECTOR_PREMIUM", gabrielaRoles);
+
+            // Buscar un usuario con rol exclusivo CURADOR_CATALOGO y otro con LECTOR_ESTANDAR
+            curadorUserId = await db.UsuarioRol
+                .Where(ur => ur.IdRolNavigation.CodigoRol == "CURADOR_CATALOGO")
+                .Select(ur => ur.IdUsuario)
+                .FirstAsync();
+
+            lectorEstandarUserId = await db.UsuarioRol
+                .Where(ur => ur.IdRolNavigation.CodigoRol == "LECTOR_ESTANDAR")
+                .Select(ur => ur.IdUsuario)
+                .FirstAsync();
+        }
+
+        // 2. CURADOR_CATALOGO recibe 403 Forbidden en /Privacy/Officer
+        var curadorClient = CreateHttpsClient(factory);
+        curadorClient.DefaultRequestHeaders.Add("X-Db-Actor-Id", curadorUserId.ToString());
+        var curadorOfficerResp = await curadorClient.GetAsync("/Privacy/Officer");
+        Assert.Equal(HttpStatusCode.Forbidden, curadorOfficerResp.StatusCode);
+
+        // 3. LECTOR_ESTANDAR recibe 403 Forbidden al intentar registrar libro o importar CSV
+        var lectorClient = CreateHttpsClient(factory);
+        lectorClient.DefaultRequestHeaders.Add("X-Db-Actor-Id", lectorEstandarUserId.ToString());
+        Assert.Equal(HttpStatusCode.Forbidden, (await lectorClient.GetAsync("/Catalog/RegisterBook")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await lectorClient.PostAsync("/Catalog/RegisterBook", new FormUrlEncodedContent(new Dictionary<string, string>()))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await lectorClient.GetAsync("/Library/Import")).StatusCode);
+
+        // 4. gabriela_deleon puede entrar a /Privacy/Officer Y registrar una sesión de lectura
+        var gabrielaClient = CreateHttpsClient(factory);
+        gabrielaClient.DefaultRequestHeaders.Add("X-Db-Actor-Id", "2");
+        Assert.Equal(HttpStatusCode.OK, (await gabrielaClient.GetAsync("/Privacy/Officer")).StatusCode);
+
+        try
+        {
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+                maxAudId = await db.AuditoriaTransaccion.IgnoreQueryFilters().Select(x => (long?)x.IdAuditoriaTransaccion).MaxAsync() ?? 0;
+                maxMovId = await db.MovimientoPuntos.IgnoreQueryFilters().Select(x => (long?)x.IdMovimientoPuntos).MaxAsync() ?? 0;
+                maxLogroUserId = await db.LogroUsuario.IgnoreQueryFilters().Select(x => (long?)x.IdLogroUsuario).MaxAsync() ?? 0;
+                maxProgMetaId = await db.ProgresoMeta.IgnoreQueryFilters().Select(x => (long?)x.IdProgresoMeta).MaxAsync() ?? 0;
+                maxRegHabId = await db.RegistroHabito.IgnoreQueryFilters().Select(x => (long?)x.IdRegistroHabito).MaxAsync() ?? 0;
+                maxRachaId = await db.RachaLectura.IgnoreQueryFilters().Select(x => (long?)x.IdRachaLectura).MaxAsync() ?? 0;
+
+                gabrielaMetasBefore = await db.MetaLectura.IgnoreQueryFilters()
+                    .Where(m => m.IdUsuario == 2)
+                    .Select(m => new ValueTuple<long, string>(m.IdMetaLectura, m.EstadoMeta))
+                    .ToListAsync();
+                gabrielaRachasBefore = await db.RachaLectura.IgnoreQueryFilters()
+                    .Where(r => r.IdHabitoLecturaNavigation.IdUsuario == 2)
+                    .Select(r => new ValueTuple<long, DateOnly?, int, bool>(r.IdRachaLectura, r.FechaFinRacha, r.DiasConsecutivos, r.EsRachaActual))
+                    .ToListAsync();
+                gabrielaRegHabsBefore = await db.RegistroHabito.IgnoreQueryFilters()
+                    .Where(rh => rh.IdHabitoLecturaNavigation.IdUsuario == 2)
+                    .Select(rh => new ValueTuple<long, long?, int, bool, string, long?, DateTime?>(
+                        rh.IdRegistroHabito, rh.IdSesionLectura, rh.MinutosRegistrados, rh.Cumplido, rh.Estatus, rh.EliminadoPor, rh.FechaEliminacion))
+                    .ToListAsync();
+
+                var idiomaId = await db.Idioma.Select(i => i.IdIdioma).FirstAsync();
+                var editorialId = await db.Editorial.Select(e => e.IdEditorial).FirstAsync();
+                var formatoId = await db.FormatoLibro.Select(f => f.IdFormatoLibro).FirstAsync();
+                var estadoLeyendo = await db.EstadoLectura.FirstAsync(e => e.CodigoEstado == "LEYENDO");
+
+                var libro = new Libro
+                {
+                    TituloOriginal = $"RBAC Matrix Book {Guid.NewGuid():N}"[..32],
+                    AnioPublicacionOriginal = 2025,
+                    Sinopsis = "Libro temporal para prueba de doble rol de gabriela_deleon.",
+                    Descripcion = "Temp E5 RBAC"
+                };
+                db.Libro.Add(libro);
+                await db.SaveChangesAsync();
+                tempLibroId = libro.IdLibro;
+
+                var num = (Math.Abs(Environment.TickCount + (engine == HotSwapOptions.PostgresEngine ? 101 : 202)) % 89999) + 10000;
+                var base12 = $"9789981{num:D5}";
+                var sum = 0;
+                for (var i = 0; i < 12; i++) sum += (base12[i] - '0') * (i % 2 == 0 ? 1 : 3);
+                var isbn = base12 + ((10 - (sum % 10)) % 10);
+
+                var edicion = new Edicion
+                {
+                    IdLibro = tempLibroId,
+                    Isbn13 = isbn,
+                    IdEditorial = editorialId,
+                    IdIdioma = idiomaId,
+                    IdFormatoLibro = formatoId,
+                    NumeroPaginas = 200,
+                    AnioEdicion = 2025,
+                    Descripcion = "Edicion temp RBAC"
+                };
+                db.Edicion.Add(edicion);
+                await db.SaveChangesAsync();
+                tempEdicionId = edicion.IdEdicion;
+
+                var ej = new EjemplarUsuario
+                {
+                    IdUsuario = 2,
+                    IdEdicion = tempEdicionId,
+                    IdEstadoLectura = estadoLeyendo.IdEstadoLectura,
+                    EsFavorito = false,
+                    FechaAltaBiblioteca = DateOnly.FromDateTime(DateTime.UtcNow),
+                    Descripcion = "Ejemplar temp gabriela RBAC"
+                };
+                db.EjemplarUsuario.Add(ej);
+                await db.SaveChangesAsync();
+                tempEjemplarId = ej.IdEjemplarUsuario;
+            }
+
+            var tIni = DateTime.UtcNow.AddMinutes(-20);
+            var tFin = DateTime.UtcNow.AddMinutes(-5);
+            var sessionResp = await gabrielaClient.PostAsJsonAsync("/api/reading/sessions/complete", new
+            {
+                idEjemplarUsuario = tempEjemplarId,
+                fechaInicio = tIni,
+                fechaFin = tFin,
+                paginaInicio = 0,
+                paginaFin = 15,
+                descripcion = "Sesión válida gabriela_deleon doble rol"
+            });
+            var sessionText = await sessionResp.Content.ReadAsStringAsync();
+            Assert.True(sessionResp.StatusCode == HttpStatusCode.Created, $"Expected 201 Created, got {sessionResp.StatusCode}: {sessionText}");
+            var sessionBody = JsonSerializer.Deserialize<JsonElement>(sessionText);
+            createdSesionId = sessionBody.GetProperty("sesion_id").GetInt64();
+            Assert.True(createdSesionId > 0);
+            Assert.Equal(15, sessionBody.GetProperty("net_minutes").GetInt32());
+        }
+        finally
+        {
+            using var scope = factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+
+            await db.ProgresoMeta.IgnoreQueryFilters().Where(x => x.IdProgresoMeta > maxProgMetaId).ExecuteDeleteAsync();
+            await db.RachaLectura.IgnoreQueryFilters().Where(x => x.IdRachaLectura > maxRachaId).ExecuteDeleteAsync();
+            await db.RegistroHabito.IgnoreQueryFilters().Where(x => x.IdRegistroHabito > maxRegHabId).ExecuteDeleteAsync();
+
+            if (gabrielaRegHabsBefore is not null)
+            {
+                foreach (var (idReg, idSes, mins, cum, est, elPor, fEl) in gabrielaRegHabsBefore)
+                {
+                    await db.RegistroHabito.IgnoreQueryFilters()
+                        .Where(x => x.IdRegistroHabito == idReg)
+                        .ExecuteUpdateAsync(s => s
+                            .SetProperty(x => x.IdSesionLectura, idSes)
+                            .SetProperty(x => x.MinutosRegistrados, mins)
+                            .SetProperty(x => x.Cumplido, cum)
+                            .SetProperty(x => x.Estatus, est)
+                            .SetProperty(x => x.EliminadoPor, elPor)
+                            .SetProperty(x => x.FechaEliminacion, fEl));
+                }
+            }
+
+            if (tempEjemplarId > 0)
+            {
+                var cicloIds = await db.CicloLectura.IgnoreQueryFilters()
+                    .Where(c => c.IdEjemplarUsuario == tempEjemplarId)
+                    .Select(c => c.IdCicloLectura)
+                    .ToListAsync();
+                if (cicloIds.Count > 0)
+                {
+                    await db.ProgresoLectura.IgnoreQueryFilters().Where(p => cicloIds.Contains(p.IdCicloLectura)).ExecuteDeleteAsync();
+                    await db.SesionLectura.IgnoreQueryFilters().Where(s => cicloIds.Contains(s.IdCicloLectura)).ExecuteDeleteAsync();
+                    await db.CicloLectura.IgnoreQueryFilters().Where(c => cicloIds.Contains(c.IdCicloLectura)).ExecuteDeleteAsync();
+                }
+                await db.EjemplarUsuario.IgnoreQueryFilters().Where(e => e.IdEjemplarUsuario == tempEjemplarId).ExecuteDeleteAsync();
+            }
+
+            if (tempEdicionId > 0)
+            {
+                await db.Edicion.IgnoreQueryFilters().Where(e => e.IdEdicion == tempEdicionId).ExecuteDeleteAsync();
+            }
+            if (tempLibroId > 0)
+            {
+                await db.Libro.IgnoreQueryFilters().Where(l => l.IdLibro == tempLibroId).ExecuteDeleteAsync();
+            }
+
+            await db.MovimientoPuntos.IgnoreQueryFilters().Where(x => x.IdMovimientoPuntos > maxMovId).ExecuteDeleteAsync();
+            await db.LogroUsuario.IgnoreQueryFilters().Where(x => x.IdLogroUsuario > maxLogroUserId).ExecuteDeleteAsync();
+
+            if (gabrielaMetasBefore is not null)
+            {
+                foreach (var (idMeta, st) in gabrielaMetasBefore)
+                {
+                    var m = await db.MetaLectura.IgnoreQueryFilters().FirstOrDefaultAsync(x => x.IdMetaLectura == idMeta);
+                    if (m is not null && m.EstadoMeta != st)
+                    {
+                        m.EstadoMeta = st;
+                        await db.SaveChangesAsync();
+                    }
+                }
+            }
+            if (gabrielaRachasBefore is not null)
+            {
+                foreach (var (idRacha, ff, dias, ea) in gabrielaRachasBefore)
+                {
+                    var r = await db.RachaLectura.IgnoreQueryFilters().FirstOrDefaultAsync(x => x.IdRachaLectura == idRacha);
+                    if (r is not null && (r.FechaFinRacha != ff || r.DiasConsecutivos != dias || r.EsRachaActual != ea))
+                    {
+                        r.FechaFinRacha = ff;
+                        r.DiasConsecutivos = dias;
+                        r.EsRachaActual = ea;
+                        await db.SaveChangesAsync();
+                    }
+                }
+            }
+
+            if (maxAudId > 0)
+            {
+                await db.AuditoriaDetalleCambio.IgnoreQueryFilters().Where(d => d.IdAuditoriaTransaccion > maxAudId).ExecuteDeleteAsync();
+                await db.AuditoriaTransaccion.IgnoreQueryFilters().Where(a => a.IdAuditoriaTransaccion > maxAudId).ExecuteDeleteAsync();
+            }
+        }
     }
 
     [Theory]

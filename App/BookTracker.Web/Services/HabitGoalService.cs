@@ -272,9 +272,10 @@ public sealed class HabitGoalService : IHabitGoalService
 
         var targetDate = fecha ?? DateOnly.FromDateTime(_clock.UtcNow);
         var reg = await _db.RegistroHabito
+            .IgnoreQueryFilters()
             .FirstOrDefaultAsync(r => r.IdHabitoLectura == idHabitoLectura && r.FechaCumplimiento == targetDate, cancellationToken);
 
-        var wasMet = reg?.Cumplido ?? false;
+        var wasMet = reg is not null && reg.Estatus == "ACTIVO" && reg.Cumplido;
         if (reg is null)
         {
             reg = new RegistroHabito
@@ -285,6 +286,15 @@ public sealed class HabitGoalService : IHabitGoalService
                 Cumplido = minutosRegistrados >= habito.MinutosObjetivoDiario
             };
             _db.RegistroHabito.Add(reg);
+        }
+        else if (reg.Estatus != "ACTIVO")
+        {
+            reg.Estatus = "ACTIVO";
+            reg.EliminadoPor = null;
+            reg.FechaEliminacion = null;
+            reg.IdSesionLectura = null;
+            reg.MinutosRegistrados = minutosRegistrados;
+            reg.Cumplido = minutosRegistrados >= habito.MinutosObjetivoDiario;
         }
         else
         {
