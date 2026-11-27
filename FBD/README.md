@@ -2,7 +2,7 @@
 
 > **Asignatura:** AEF-1031 — Fundamentos de Base de Datos  
 > **Proyecto:** *Book Tracker* — Plataforma Integral de Gestión de Lectura  
-> **Arquitectura de Datos:** 100 Tablas Normalizadas en BCNF · Multi-SGBD (*Hot-Swap* SQL Server 2022 ↔ PostgreSQL 16)
+> **Arquitectura de Datos:** 100 Tablas Normalizadas en BCNF · Multi-SGBD (*Hot-Swap* SQL Server 2022 ↔ PostgreSQL 18)
 
 ---
 

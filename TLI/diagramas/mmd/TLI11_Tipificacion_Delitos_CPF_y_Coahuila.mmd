@@ -1,0 +1,16 @@
+flowchart TD
+    subgraph CPF ["CODIGO PENAL FEDERAL (TITULO NOVENO)"]
+        A210["Arts. 210-211 CPF<br/>Revelacion de Secretos y Comunicaciones"]
+        A211b1["Art. 211 bis 1 CPF<br/>Acceso Ilicito a Sistemas Protegidos"]
+        A211b2["Art. 211 bis 2 CPF<br/>Modificacion o Destruccion Dolosa"]
+        A211b3["Art. 211 bis 3 CPF<br/>Intrusion en Sistemas Publicos / TecNM"]
+        A211b7["Art. 211 bis 7 CPF<br/>Empleo de Malware y Herramientas Ilentas"]
+    end
+
+    subgraph CPC ["CODIGO PENAL DE COAHUILA DE ZARAGOZA"]
+        AC297["Art. 297 CPC<br/>Intrusion en Equipos y Sistemas de Computo"]
+        AC298["Art. 298 CPC<br/>Alteracion o Inutilizacion de Registros"]
+        AC300["Art. 300 CPC<br/>Sustraccion Ilicita de Bases de Datos"]
+    end
+
+    CPF <-->|"Concurrencia de Fueros Penal Federal y Comun"| CPC

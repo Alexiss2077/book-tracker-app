@@ -28,7 +28,7 @@
                                                   }
                                   },
                     "postgresql":  {
-                                       "display_name":  "PostgreSQL 16",
+                                       "display_name":  "PostgreSQL 18",
                                        "driver":  "Npgsql / libpq",
                                        "cli_tool":  "psql",
                                        "host":  "localhost",

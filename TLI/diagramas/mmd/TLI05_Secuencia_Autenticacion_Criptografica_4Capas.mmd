@@ -1,0 +1,31 @@
+sequenceDiagram
+    autonumber
+    actor U as Usuario (Cliente Web)
+    participant UI as Capa de Presentacion (Frontend)
+    participant SC as SecurityController (AMSI)
+    participant CS as CryptoService (Argon2id / bcrypt)
+    participant DB as Repositorio Base de Datos (FBD)
+    participant BIT as Bitacora y Bloqueo
+
+    U->>UI: Ingresa correo y contrasena en texto plano (HTTPS TLS 1.3)
+    UI->>SC: POST /api/auth/login {correo, password_plano}
+    SC->>DB: SELECT id_usuario, hash_contrasena, algoritmo_hash, costo_hash FROM credencial_usuario WHERE id_usuario = ...
+    alt Usuario no existe o inactivo
+        SC->>BIT: INSERT INTO bitacora_acceso (resultado='FALLO', motivo='USUARIO_INEXISTENTE')
+        SC-->>UI: 401 Unauthorized ("Credenciales incorrectas")
+    else Usuario existe
+        DB-->>SC: Retorna hash_contrasena ($argon2id$v=19$m=65536,t=3,p=4$...)
+        SC->>CS: verifyPassword(password_plano, hash_almacenado)
+        Note over CS: Ejecuta verificacion temporal y de memoria<br/>Cero exposicion de texto claro
+        alt Verificacion Criptografica EXITOSA
+            CS-->>SC: true (Contrasena valida)
+            SC->>DB: INSERT INTO sesion_usuario (id_dispositivo, hash_token, fecha_expiracion)
+            SC->>BIT: INSERT INTO bitacora_acceso (resultado='EXITO', ip_origen, sesion_id)
+            SC-->>UI: 200 OK + Bearer JWT Token
+        else Verificacion Criptografica FALLIDA
+            CS-->>SC: false (Hash no coincide)
+            SC->>BIT: INSERT INTO bitacora_acceso (resultado='FALLO', motivo='CONTRASENA_ERRONEA')
+            SC->>BIT: UPDATE bloqueo_cuenta SET intentos_fallidos = intentos_fallidos + 1
+            SC-->>UI: 401 Unauthorized ("Credenciales incorrectas")
+        end
+    end

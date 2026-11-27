@@ -1,0 +1,6 @@
+flowchart TD
+    INC[Recepcion del Incidente Tecnico] --> CLASIF{Evaluacion de Severidad}
+    CLASIF -->|Afecta operacion global total| P1[P1: Critico<br/>Respuesta <= 30 min<br/>Solucion <= 2 horas<br/>Penalizacion: 2,500 MXN / hr retraso]
+    CLASIF -->|Falla modulo central principal| P2[P2: Alto<br/>Respuesta <= 1 hora<br/>Solucion <= 6 horas<br/>Credito mensual del 10%]
+    CLASIF -->|Degradacion parcial rendimiento| P3[P3: Medio<br/>Respuesta <= 4 horas<br/>Solucion <= 24 horas<br/>Credito mensual del 5%]
+    CLASIF -->|Consulta o ajuste cosmetico| P4[P4: Bajo<br/>Respuesta <= 8 horas<br/>Solucion <= 72 horas<br/>Sin penalizacion economica]

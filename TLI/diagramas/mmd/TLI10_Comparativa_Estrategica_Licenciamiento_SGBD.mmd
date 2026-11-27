@@ -1,0 +1,13 @@
+flowchart TD
+    subgraph MS ["MICROSOFT SQL SERVER 2022 (COMERCIAL PROPIETARIO)"]
+        direction LR
+        MS1["Licenciamiento Per Core obligatorio<br/>Regla de Multiplexación restrictiva"] --- MS2["Costo Elevado (~$14,250 USD / 4 cores)<br/>+ 25% anual Software Assurance"] --- MS3["Riesgo de Auditorías Punitivas BSA<br/>Prohibición de redistribución"]
+    end
+
+    subgraph PG ["POSTGRESQL 18 (SOFTWARE LIBRE FOSS ADOPTADO)"]
+        direction LR
+        PG1["PostgreSQL License permisiva<br/>Cero costo de licencias ($0.00 MXN)"] --- PG2["Aprovechamiento total de hardware<br/>Sin límites de cores, RAM o VMs"] --- PG3["Libertad plena para SaaS comercial<br/>Inmunidad ante auditorías externas"]
+    end
+
+    MS -.->|"Vendor Lock-in y Sobrecosto"| DICTAMEN["DICTAMEN ESTRATÉGICO BOOK TRACKER:<br/>Producción General en PostgreSQL 18 (Ahorro del 90% TCO)<br/>+ Compatibilidad Hot-Swap para Clientes Enterprise con Microsoft Agreement"]
+    PG ==>|"Máxima Eficiencia y Seguridad Legal"| DICTAMEN

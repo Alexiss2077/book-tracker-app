@@ -1,4 +1,4 @@
-# Contrato de Adaptador Multi-SGBD (*Hot-Swap* SQL Server 2022 ↔ PostgreSQL 16)
+# Contrato de Adaptador Multi-SGBD (*Hot-Swap* SQL Server 2022 ↔ PostgreSQL 18)
 
 Este documento define la interfaz desacoplada de persistencia (`IDatabaseProvider`) que permite conmutar en caliente (*hot-swap*) el motor de base de datos de **Book Tracker** sin modificar la lógica de negocio ni el modelo de 100 tablas.
 

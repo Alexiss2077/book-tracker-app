@@ -1,0 +1,14 @@
+flowchart TD
+    ROOT["Inventario de Datos en 100 Tablas<br/>Book Tracker Platform"] --> C1["A. Datos de Identificacion<br/>nombre, apellidos, username, nacimiento"]
+    ROOT --> C2["B. Datos de Contacto<br/>correo, telefono, IP publica de origen"]
+    ROOT --> C3["C. Datos Telemetricos y Dispositivo<br/>OS, User-Agent, huella_dispositivo"]
+    ROOT --> C4["D. Datos Patrimoniales y Financieros<br/>precio_pagado, moneda, suscripciones"]
+    ROOT --> C5["E. Datos Criptograficos y Seguridad<br/>hash_contrasena, TOTP, codigos_respaldo"]
+    ROOT --> C6["F. DATOS PERSONALES SENSIBLES<br/>notas intimas, citas, resenas ideologicas, clubes"]
+
+    C1 --- R1["Riesgo Medio/Alto"]
+    C2 --- R2["Riesgo Medio"]
+    C3 --- R3["Riesgo Bajo/Medio"]
+    C4 --- R4["Riesgo Alto"]
+    C5 --- R5["Riesgo Critico"]
+    C6 --- R6["Riesgo Critico - Art. 3 Fracc. VI LFPDPPP"]

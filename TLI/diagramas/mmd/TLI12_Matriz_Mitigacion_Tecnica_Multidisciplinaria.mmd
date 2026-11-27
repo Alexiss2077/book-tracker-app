@@ -1,0 +1,26 @@
+flowchart TD
+    AMENAZA["AMENAZAS Y TIPOS PENALES INFORMÁTICOS<br/>(Código Penal Federal Arts. 210, 211, 211 bis 1-7 · Código Penal Coahuila Arts. 297-300)"]
+
+    subgraph CAPAS ["SALVAGUARDAS Y CONTROLES TÉCNICOS MULTIDISCIPLINARIOS"]
+        subgraph RC_SEC ["CAPA DE RED (RC)"]
+            RC1["Port Security en Capa 2 (Sticky MAC, Shutdown)"]
+            RC2["Banner MOTD de Advertencia Penal (Configura Dolo Art. 9 CPF)"]
+            RC3["Segmentación Jerárquica VLSM (Aislamiento de VLAN Servidores)"]
+        end
+
+        subgraph FBD_SEC ["CAPA DE BASE DE DATOS (FBD)"]
+            FBD1["Hashing Irreversible Argon2id / bcrypt (Cero Texto Claro)"]
+            FBD2["Baja Lógica Simbólica EntidadBase (Imposibilita Destrucción Física)"]
+            FBD3["Bitácoras Inmutables (bitacora_acceso, auditoria_transaccion)"]
+        end
+
+        subgraph AMSI_SEC ["CAPA DE APLICACIÓN (AMSI)"]
+            AMSI1["Autenticación de Dos Factores (2FA TOTP con Cifrado AES-256)"]
+            AMSI2["Control de Acceso Basado en Roles (RBAC en 100 Tablas)"]
+            AMSI3["Tokens JWT con Firma Criptográfica y Timeout Corto"]
+        end
+    end
+
+    AMENAZA ==> RC_SEC
+    AMENAZA ==> FBD_SEC
+    AMENAZA ==> AMSI_SEC

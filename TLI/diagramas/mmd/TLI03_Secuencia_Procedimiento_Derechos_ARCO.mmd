@@ -1,0 +1,36 @@
+sequenceDiagram
+    autonumber
+    actor Titular as Titular de los Datos
+    participant Web as Interfaz Web (AMSI)
+    participant Ctrl as PrivacyController
+    participant BD as Repositorio Base de Datos (100 Tablas)
+    participant Ofic as Oficial de Privacidad
+
+    Titular->>Web: Selecciona "Nueva Solicitud ARCO" (Acceso, Rectificacion, Cancelacion, Oposicion)
+    Web->>Ctrl: POST /api/arco/solicitud {id_tipo, detalle, identificacion_hash}
+    Ctrl->>BD: INSERT INTO solicitud_arco (id_usuario, id_tipo, folio, estado_solicitud)
+    BD-->>Ctrl: Folio unico generado (ej. ARCO-2026-0042)
+    Ctrl-->>Web: Confirmacion con acuse formal y sello de tiempo
+    Web-->>Titular: Despliega acuse y plazo legal (20 dias habiles)
+    
+    rect rgb(240, 248, 255)
+        Note over Ctrl,BD: Ejecucion Tecnica segun Tipo de Derecho ARCO
+        alt Derecho de ACCESO
+            Ctrl->>BD: SELECT consolidado sobre las 100 tablas del titular
+            BD-->>Ctrl: Conjunto de datos del titular
+            Ctrl->>BD: INSERT INTO exportacion_datos (ruta_archivo_descarga, estado)
+            Ctrl-->>Titular: Enlace de descarga seguro en JSON / CSV
+        else Derecho de RECTIFICACION
+            Ofic->>Ctrl: Valida documentacion probatoria
+            Ctrl->>BD: UPDATE perfil_usuario SET nombre = ..., modificado_por = ...
+            BD->>BD: Dispara INSERT en auditoria_transaccion y auditoria_detalle_cambio
+        else Derecho de CANCELACION
+            Ctrl->>BD: UPDATE usuario SET estatus = 'INACTIVO', eliminado_por = ...
+            BD->>BD: Anonimizacion de campos publicos y retencion bloqueada
+        else Derecho de OPOSICION
+            Ctrl->>BD: UPDATE preferencia_usuario SET valor = 'FALSE' (Fines secundarios)
+        end
+    end
+    
+    Ofic->>BD: UPDATE solicitud_arco SET estado_solicitud = 'RESUELTA', fecha_resolucion = NOW()
+    Ctrl-->>Titular: Notificacion legal de conclusion favorable del tramite

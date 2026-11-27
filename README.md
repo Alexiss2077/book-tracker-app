@@ -43,11 +43,11 @@ El avance del proyecto se rige por las 4 fases establecidas en el programa acad�
 ```mermaid
 flowchart TD
     F1["FASE 1: FUNDAMENTACIÓN (Completada)<br/>Diagnóstico contextual, delimitación del problema y matriz de distribución 50/50 tablas."] --> F2["FASE 2: ANÁLISIS Y MODELADO - AMSI (Completada)<br/>Ingeniería de Requisitos, Casos de Uso, Secuencia Criptográfica, Clases y Despliegue."]
-    F2 --> F3["FASE 3: DISEÑO Y EJECUCIÓN FBD (Completada) + REDES (Siguiente)<br/>E-R Extendido, BCNF, Diccionario 100 Tablas, Multi-SGBD y Álgebra Relacional."]
-    F3 --> F4["FASE 4: REDES DE COMPUTADORAS Y LEGISLACIÓN (TLI)<br/>VLSM, SITE, Packet Tracer con Port Security, Aviso de Privacidad, INDAUTOR y Delitos."]
+    F2 --> F3["FASE 3: DISEÑO Y EJECUCIÓN FBD (Completada)<br/>E-R Extendido, BCNF, Diccionario 100 Tablas, Multi-SGBD y Álgebra Relacional."]
+    F3 --> F4["FASE 4: TALLER DE LEGISLACIÓN INFORMÁTICA - TLI (Completada 100%)<br/>Aviso de Privacidad LFPDPPP, Dictamen Criptográfico, Contratos & SLA, INDAUTOR y Delitos."]
 ```
 
-### Detalle de las Etapas Hasta Ahora:
+### Detalle de las Etapas Desarrolladas:
 
 1. **[Fase 1: Fundamentación](./Fundamentación/README.md):**
    * Diagnóstico contextual y delimitación del sistema *Book Tracker*.
@@ -63,7 +63,17 @@ flowchart TD
    * Modelado Conceptual E-R Extendido y Lógico Relacional (100 tablas y 132 FKs de negocio) en [2.1_Modelado_Conceptual_ER_y_Logico_Relacional.md](./FBD/2.1_Modelado_Conceptual_ER_y_Logico_Relacional.md).
    * Magnitud, Estructura y Memoria Formal de Normalización (1FN → BCNF) en [2.2_Normalizacion_1FN_a_BCNF.pdf](./FBD/2.2_Normalizacion_1FN_a_BCNF.pdf).
    * Diccionario de Datos Exhaustivo (100 tablas, 1,339 campos, deslinde 50/50) en [2.3_Diccionario_de_Datos_100_Tablas.xlsx](./FBD/2.3_Diccionario_de_Datos_100_Tablas.xlsx).
-   * Álgebra Relacional Formal (10 consultas), Scripts Multi-SGBD (SQL Server 2022 + PostgreSQL 16) y Arquitectura *Hot-Swap* en [2.4_Algebra_Relacional_y_Consultas_SQL.md](./FBD/2.4_Algebra_Relacional_y_Consultas_SQL.md) y [2.4_Comparativa_MultiSGBD_y_HotSwap.md](./FBD/2.4_Comparativa_MultiSGBD_y_HotSwap.md).
+   * Álgebra Relacional Formal (10 consultas), Scripts Multi-SGBD (SQL Server 2022 + PostgreSQL 18) y Arquitectura *Hot-Swap* en [2.4_Algebra_Relacional_y_Consultas_SQL.md](./FBD/2.4_Algebra_Relacional_y_Consultas_SQL.md) y [2.4_Comparativa_MultiSGBD_y_HotSwap.md](./FBD/2.4_Comparativa_MultiSGBD_y_HotSwap.md).
+4. **[Fase 4: Taller de Legislación Informática (TLI)](./TLI/README.md):** *(Completada 100% · Criterios 4.1 a 4.4 Excelente)*
+   * **4.1 Protección de Datos Personales y Art. 16:** Inventario exhaustivo de datos en las 100 tablas y redacción impecable del Aviso de Privacidad Integral conforme a la LFPDPPP en [6.1_Aviso_de_Privacidad_y_Fundamentacion_Constitucional.pdf](./TLI/6.1_Aviso_de_Privacidad_y_Fundamentacion_Constitucional.pdf) y [versión Markdown](./TLI/6.1_Aviso_de_Privacidad_y_Fundamentacion_Constitucional.md).
+   * **4.1 Dictamen Criptográfico Obligatorio:** Dictamen técnico-jurídico que valida la obligatoriedad del hashing irreversible (Argon2id / bcrypt) conforme al Principio de Seguridad en [6.2_Justificacion_Tecnico_Legal_Criptografia.pdf](./TLI/6.2_Justificacion_Tecnico_Legal_Criptografia.pdf) y [versión Markdown](./TLI/6.2_Justificacion_Tecnico_Legal_Criptografia.md).
+   * **4.2 Contratación Informática y SLA:** Contrato de desarrollo a medida con cláusula de confidencialidad NDA, cesión de derechos patrimoniales y SLA corporativo (99.9% disponibilidad, RTO $\le$ 2h, RPO $\le$ 15m) en [6.3_Contrato_Desarrollo_Software_y_SLA.pdf](./TLI/6.3_Contrato_Desarrollo_Software_y_SLA.pdf) y [versión Markdown](./TLI/6.3_Contrato_Desarrollo_Software_y_SLA.md).
+   * **4.2 Términos y Condiciones EULA / SaaS:** Licencia de usuario final con reglas contra ingeniería inversa y política de baja lógica en [6.4_Terminos_Condiciones_y_EULA_SaaS.pdf](./TLI/6.4_Terminos_Condiciones_y_EULA_SaaS.pdf) y [versión Markdown](./TLI/6.4_Terminos_Condiciones_y_EULA_SaaS.md).
+   * **4.3 Propiedad Intelectual INDAUTOR y Licenciamiento Multi-SGBD:** Expediente oficial RPDA-01 simulado (delimitando código fuente y base de datos) y dictamen comparativo de licenciamiento (SQL Server vs. PostgreSQL / GPL) en [6.5_Expediente_INDAUTOR_y_Dictamen_Licencias.pdf](./TLI/6.5_Expediente_INDAUTOR_y_Dictamen_Licencias.pdf) y [versión Markdown](./TLI/6.5_Expediente_INDAUTOR_y_Dictamen_Licencias.md).
+   * **4.4 Delitos Informáticos y Matriz de Mitigación Técnica:** Análisis penal (CPF Título Noveno y Código Penal de Coahuila) con matriz de correlación directa hacia controles de Red (Port Security en Capa 2), FBD (Hashes y bitácoras) y AMSI (RBAC/2FA) en [6.6_Delitos_Informaticos_y_Matriz_Mitigacion.pdf](./TLI/6.6_Delitos_Informaticos_y_Matriz_Mitigacion.pdf) y [versión Markdown](./TLI/6.6_Delitos_Informaticos_y_Matriz_Mitigacion.md).
+   * **📑 Documento Unificado Consolidado (55 páginas):** [TLI_Consolidado_Todos_Los_Entregables.pdf](./TLI/TLI_Consolidado_Todos_Los_Entregables.pdf) *(Todos los entregables unificados en un solo PDF con marcadores)*.
+   * **Memoria Consolidada Oficial:** [Capitulo_VI_Gestion_Normativa_Juridica_y_Contractual_TLI.pdf](./TLI/Capitulo_VI_Gestion_Normativa_Juridica_y_Contractual_TLI.pdf) y [versión Word editable con diagramas](./wordTLI/Capitulo_VI_Gestion_Normativa_Juridica_y_Contractual_TLI.docx).
+   * **🎨 Carpeta de Diagramas Mermaid y PNG:** [diagramas/mmd/](./TLI/diagramas/mmd/) (14 fuentes Mermaid) y [diagramas/png/](./TLI/diagramas/png/) (14 imágenes de alta resolución renderizadas e incrustadas en los documentos Word y PDF).
 
 ---
 

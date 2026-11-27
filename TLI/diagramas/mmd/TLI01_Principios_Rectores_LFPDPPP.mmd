@@ -1,0 +1,14 @@
+flowchart LR
+    subgraph BLOQUE1 ["Garantías de Entrada"]
+        P1["1. Licitud<br/>Apego a leyes mexicanas y tratados"] --> P2["2. Consentimiento<br/>Aceptación informada y auditable (A5)"]
+        P2 --> P3["3. Información<br/>Aviso de Privacidad Integral"]
+        P3 --> P4["4. Calidad<br/>Datos exactos, completos y vigentes"]
+    end
+
+    subgraph BLOQUE2 ["Garantías de Tratamiento y Custodia"]
+        P5["5. Finalidad<br/>Límites estrictos a los fines pactados"] --> P6["6. Lealtad<br/>Expectativa razonable de privacidad"]
+        P6 --> P7["7. Proporcionalidad<br/>Minimización estricta de datos"]
+        P7 --> P8["8. Responsabilidad<br/>Rendición de cuentas y auditoría continua"]
+    end
+
+    BLOQUE1 ==> BLOQUE2

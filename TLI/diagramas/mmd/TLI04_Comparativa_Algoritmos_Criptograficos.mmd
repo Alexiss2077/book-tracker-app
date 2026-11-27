@@ -1,0 +1,15 @@
+flowchart TD
+    subgraph OBS ["ALGORITMOS PROHIBIDOS / INSEGUROS"]
+        MD5["MD5 (RFC 1321)<br/>Colisiones demostradas (Wang, 2004)"]
+        SHA1["SHA-1 (RFC 3174)<br/>Ataques SHAttered (2017)"]
+        SHA2["SHA-256 Plano sin Sal<br/>Vulnerable a Tablas Arcoiris y GPU"]
+    end
+
+    subgraph ACRED ["ALGORITMOS ACREDITADOS EN BOOK TRACKER"]
+        ARG["Argon2id (RFC 9106)<br/>Work Factor de Memoria y Tiempo"]
+        BCRYPT["bcrypt (Eksblowfish)<br/>Costo 2^12 (4,096 rondas)"]
+        TOTP["HMAC-SHA256 / AES-256-GCM<br/>2FA y Cifrado de Secretos"]
+    end
+
+    OBS -.->|"Prohibido por LFPDPPP / OWASP"| RECHAZADO["RECHAZO LEGAL Y TECNICO<br/>Negligencia Inexcusable (Art. 63 LFPDPPP)"]
+    ACRED -->|"Conforme a Rubrica TecNM y Art. 19"| APROBADO["CERTIFICACION DE SEGURIDAD<br/>Principio de Seguridad Tutelado"]

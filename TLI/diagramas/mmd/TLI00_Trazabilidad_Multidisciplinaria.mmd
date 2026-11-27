@@ -1,0 +1,37 @@
+flowchart TD
+    subgraph TLI ["TALLER DE LEGISLACIÓN INFORMÁTICA (IFR-1024)"]
+        AP["Aviso de Privacidad (LFPDPPP & Art. 16)"]
+        CRIP["Dictamen Jurídico Criptografía Obligatoria"]
+        CONT["Contrato Software, NDA & SLA"]
+        IND["Registro INDAUTOR & Licencias Multi-SGBD"]
+        DEL["Delitos Informáticos (CPF 211 bis)"]
+    end
+
+    subgraph FBD ["FUNDAMENTOS DE BASE DE DATOS (AEF-1031)"]
+        T100["Esquema Relacional 100 Tablas (BCNF)"]
+        SEC_TAB["Tablas Privacidad y ARCO (A5)"]
+        HASH["Hashing Argon2id / bcrypt en credencial_usuario"]
+        AUD["Bitácoras y Auditoría (bitacora_acceso, auditoria_transaccion)"]
+    end
+
+    subgraph AMSI ["ANÁLISIS Y MODELADO (IFE-1005)"]
+        CU_LOGIN["CU-A-01: Autenticación 2FA"]
+        DIAG_SEC["Diagrama Secuencia Criptográfica"]
+        RBAC["Control de Acceso RBAC (rol, permiso, usuario_rol)"]
+    end
+
+    subgraph RC ["REDES DE COMPUTADORAS (IFD-1020)"]
+        PORTSEC["Port Security Capa 2 (Sticky MAC, Shutdown)"]
+        VLSM["Segmentación VLSM / VLANs Servidores y SITE"]
+        MOTD["Banner Legal MOTD de Advertencia Penal"]
+    end
+
+    AP --> SEC_TAB
+    CRIP --> HASH
+    CRIP --> DIAG_SEC
+    CONT --> T100
+    IND --> T100
+    DEL --> PORTSEC
+    DEL --> AUD
+    DEL --> RBAC
+    DEL --> MOTD

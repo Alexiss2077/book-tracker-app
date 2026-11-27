@@ -1,0 +1,21 @@
+sequenceDiagram
+    autonumber
+    actor Atacante as Sujeto Activo (Intruso)
+    participant Switch as Switch Capa 2 (Port Security)
+    participant SGBD as Base de Datos (100 Tablas)
+    participant Perito as Perito en Informatica Forense
+    participant MP as Agente del Ministerio Publico (FGR/FGE)
+
+    Atacante->>Switch: Conecta interfaz con MAC no autorizada en SITE
+    Switch->>Switch: Dispara violacion: SHUTDOWN del puerto
+    Switch->>Switch: Registra Syslog con MAC, puerto y timestamp
+    
+    Atacante->>SGBD: Intenta inyeccion SQL o fuerza bruta de login
+    SGBD->>SGBD: INSERT INTO bitacora_acceso (resultado='BLOQUEADO', ip_origen, motivo)
+    SGBD->>SGBD: Bloquea cuenta en tabla bloqueo_cuenta
+    
+    Perito->>Switch: Extraccion controlada de logs de auditoria
+    Perito->>SGBD: Exportacion forense de bitacora_acceso y auditoria_transaccion
+    Perito->>Perito: Genera Hash SHA-256 del archivo de volcado
+    Perito->>MP: Entrega Registro de Cadena de Custodia (Art. 227-228 CNPP)
+    MP->>MP: Incorpora indicios a la Carpeta de Investigacion Ministerial
