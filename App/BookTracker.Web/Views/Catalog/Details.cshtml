@@ -1,0 +1,92 @@
+@model BookTracker.Web.Models.Catalog.BookDetailsViewModel
+@{
+    ViewData["Title"] = Model.Book.TituloOriginal;
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h3 mb-1">@Model.Book.TituloOriginal</h1>
+            <p class="text-muted mb-0">
+                @string.Join(", ", Model.Book.Autores)
+                @if (Model.Book.AnioPublicacionOriginal.HasValue)
+                {
+                    <span>&middot; Año original: @Model.Book.AnioPublicacionOriginal</span>
+                }
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary btn-sm" asp-action="Index">Volver al Catálogo</a>
+            <form asp-controller="Library" asp-action="AddWishlist" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="idLibro" value="@Model.Book.IdLibro" />
+                <input type="hidden" name="prioridad" value="2" />
+                <button type="submit" class="btn btn-outline-warning btn-sm">+ Lista de Deseos</button>
+            </form>
+        </div>
+    </div>
+
+    @if (TempData["CatalogNotice"] is string okMsg)
+    {
+        <div class="alert alert-success">@okMsg</div>
+    }
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="mb-2 d-flex flex-wrap gap-1">
+                @foreach (var g in Model.Book.Generos)
+                {
+                    <span class="badge bg-secondary">@g</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.Book.SerieInfo))
+                {
+                    <span class="badge bg-info text-dark">@Model.Book.SerieInfo</span>
+                }
+            </div>
+            <p class="mb-0">@(Model.Book.Sinopsis ?? "Sin sinopsis registrada.")</p>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-dark text-white">Ediciones Disponibles (ISBN-13 / ISBN-10)</div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>ISBN-13</th>
+                        <th>ISBN-10</th>
+                        <th>Editorial</th>
+                        <th>Formato</th>
+                        <th>Idioma</th>
+                        <th>Páginas / Año</th>
+                        <th>Acciones en Mi Biblioteca</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var ed in Model.Book.Ediciones)
+                    {
+                        <tr>
+                            <td><code>@ed.Isbn13</code></td>
+                            <td><code>@(ed.Isbn10 ?? "—")</code></td>
+                            <td>@ed.Editorial</td>
+                            <td>@ed.Formato</td>
+                            <td>@ed.Idioma</td>
+                            <td class="small">@ed.NumeroPaginas p. (@ed.AnioEdicion)</td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <form asp-controller="Library" asp-action="QuickAdd" method="post" class="d-flex gap-1">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="idEdicion" value="@ed.IdEdicion" />
+                                        <select class="form-select form-select-sm" name="idEstadoLectura" asp-items="Model.EstadosLectura" style="width: 150px;"></select>
+                                        <button type="submit" class="btn btn-primary btn-sm">+ Mi Biblioteca</button>
+                                    </form>
+                                    <a class="btn btn-outline-success btn-sm" asp-controller="Library" asp-action="Acquire" asp-route-idEdicion="@ed.IdEdicion">Adquirir / Copia (S03)</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

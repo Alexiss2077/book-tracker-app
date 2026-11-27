@@ -1,0 +1,126 @@
+@model BookTracker.Web.Models.Catalog.AcquireEditionViewModel
+@{
+    ViewData["Title"] = "Registrar Adquisición / Copia (S03)";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h3 mb-1">Registrar Adquisición, Copia Física o Archivo Digital (S03)</h1>
+            <p class="text-muted mb-0">Alta transaccional en biblioteca personal con ubicación física o verificación SHA-256 de archivos digitales (hasta 100 MB).</p>
+        </div>
+        <a class="btn btn-outline-secondary btn-sm" asp-action="Index">Volver a Mi Biblioteca</a>
+    </div>
+
+    <form asp-action="Acquire" method="post" enctype="multipart/form-data" class="card shadow-sm">
+        @Html.AntiForgeryToken()
+        <div class="card-body">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label asp-for="IdEdicion" class="form-label fw-semibold"></label>
+                    <select asp-for="IdEdicion" class="form-select" asp-items="Model.Ediciones"></select>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="IdFuenteAdquisicion" class="form-label fw-semibold"></label>
+                    <select asp-for="IdFuenteAdquisicion" class="form-select" asp-items="Model.Fuentes"></select>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="IdEstadoLectura" class="form-label fw-semibold"></label>
+                    <select asp-for="IdEstadoLectura" class="form-select" asp-items="Model.Estados"></select>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="Modalidad" class="form-label fw-semibold"></label>
+                    <select asp-for="Modalidad" class="form-select" id="selectModalidad">
+                        <option value="FISICO">FISICO (Copia y ubicación)</option>
+                        <option value="DIGITAL">DIGITAL (Archivo EPUB/PDF con SHA-256)</option>
+                        <option value="SUSCRIPCION">SUSCRIPCION (Plataforma / Streaming)</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="TipoAdquisicion" class="form-label fw-semibold"></label>
+                    <select asp-for="TipoAdquisicion" class="form-select">
+                        <option value="COMPRA">COMPRA</option>
+                        <option value="REGALO">REGALO</option>
+                        <option value="PRESTAMO">PRESTAMO</option>
+                        <option value="SUSCRIPCION">SUSCRIPCION</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label asp-for="FechaAdquisicion" class="form-label"></label>
+                    <input asp-for="FechaAdquisicion" type="date" class="form-control" />
+                </div>
+                <div class="col-md-2">
+                    <label asp-for="PrecioPagado" class="form-label"></label>
+                    <input asp-for="PrecioPagado" type="number" step="0.01" class="form-control" />
+                </div>
+                <div class="col-md-2">
+                    <label asp-for="Moneda" class="form-label"></label>
+                    <input asp-for="Moneda" class="form-control" maxlength="3" />
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-4 border-end">
+                    <h2 class="h6 fw-bold">Si es Copia Física</h2>
+                    <div class="mb-2">
+                        <label asp-for="EstadoConservacion" class="form-label small"></label>
+                        <input asp-for="EstadoConservacion" class="form-control form-control-sm" />
+                    </div>
+                    <div class="mb-2">
+                        <label asp-for="IdUbicacionFisica" class="form-label small"></label>
+                        <select asp-for="IdUbicacionFisica" class="form-select form-select-sm" asp-items="Model.Ubicaciones">
+                            <option value="">-- Nueva / Sin asignar --</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label asp-for="NuevaUbicacionNombre" class="form-label small"></label>
+                        <input asp-for="NuevaUbicacionNombre" class="form-control form-control-sm" placeholder="Ej. Librero Estudio" />
+                    </div>
+                    <div class="mb-2">
+                        <label asp-for="CodigoInventario" class="form-label small"></label>
+                        <input asp-for="CodigoInventario" class="form-control form-control-sm" />
+                    </div>
+                    <div class="form-check">
+                        <input asp-for="EstaFirmado" class="form-check-input" />
+                        <label asp-for="EstaFirmado" class="form-check-label small"></label>
+                    </div>
+                </div>
+
+                <div class="col-md-4 border-end">
+                    <h2 class="h6 fw-bold">Si es Archivo Digital (SHA-256)</h2>
+                    <div class="mb-2">
+                        <label asp-for="FormatoArchivo" class="form-label small"></label>
+                        <select asp-for="FormatoArchivo" class="form-select form-select-sm">
+                            <option value="EPUB">EPUB</option>
+                            <option value="PDF">PDF</option>
+                            <option value="AUDIO">AUDIO</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label asp-for="ArchivoDigital" class="form-label small"></label>
+                        <input asp-for="ArchivoDigital" type="file" class="form-control form-control-sm" />
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <h2 class="h6 fw-bold">Si es Suscripción de Lectura</h2>
+                    <div class="mb-2">
+                        <label asp-for="IdSuscripcionLectura" class="form-label small"></label>
+                        <select asp-for="IdSuscripcionLectura" class="form-select form-select-sm" asp-items="Model.Suscripciones">
+                            <option value="">-- Crear nuevo plan --</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label asp-for="NuevoPlanSuscripcion" class="form-label small"></label>
+                        <input asp-for="NuevoPlanSuscripcion" class="form-control form-control-sm" placeholder="Ej. Kindle Unlimited" />
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer d-flex justify-content-end">
+            <button type="submit" class="btn btn-primary">Registrar Adquisición</button>
+        </div>
+    </form>
+</div>

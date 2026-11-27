@@ -1,0 +1,133 @@
+@model BookTracker.Web.Models.Catalog.CatalogRegisterBookViewModel
+@{
+    ViewData["Title"] = "Catalogar Obra con ISBN";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h3 mb-1">Catalogar Nueva Obra y Edición (S02)</h1>
+            <p class="text-muted mb-0">Validación matemática del dígito verificador ISBN-13 (Módulo 10) e ISBN-10 (Módulo 11) en transacción ACID.</p>
+        </div>
+        <a class="btn btn-outline-secondary btn-sm" asp-action="Index">Volver al Catálogo</a>
+    </div>
+
+    @if (Model.ConflictingBookId.HasValue)
+    {
+        <div class="alert alert-warning">
+            Este ISBN ya se encuentra registrado en el catálogo.
+            <a class="fw-semibold" asp-action="Details" asp-route-id="@Model.ConflictingBookId.Value">Ir a la ficha existente para vincularlo a tu biblioteca</a>.
+        </div>
+    }
+
+    <form asp-action="RegisterBook" method="post" class="card shadow-sm">
+        @Html.AntiForgeryToken()
+        <div class="card-body">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <h2 class="h5 border-bottom pb-2 mb-3">1. Datos de la Obra</h2>
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label asp-for="TituloOriginal" class="form-label fw-semibold"></label>
+                    <input asp-for="TituloOriginal" class="form-control" />
+                    <span asp-validation-for="TituloOriginal" class="text-danger small"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="AnioPublicacionOriginal" class="form-label"></label>
+                    <input asp-for="AnioPublicacionOriginal" class="form-control" type="number" />
+                    <span asp-validation-for="AnioPublicacionOriginal" class="text-danger small"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="IdGenero" class="form-label fw-semibold"></label>
+                    <select asp-for="IdGenero" class="form-select" asp-items="Model.Generos"></select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="IdAutor" class="form-label fw-semibold"></label>
+                    <select asp-for="IdAutor" class="form-select" asp-items="Model.Autores"></select>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="IdTipoColaborador" class="form-label fw-semibold"></label>
+                    <select asp-for="IdTipoColaborador" class="form-select" asp-items="Model.TiposColaborador"></select>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="IdSerieLibro" class="form-label"></label>
+                    <select asp-for="IdSerieLibro" class="form-select" asp-items="Model.Series">
+                        <option value="">-- Sin serie --</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label asp-for="NumeroVolumen" class="form-label"></label>
+                    <input asp-for="NumeroVolumen" class="form-control" type="number" step="0.5" />
+                </div>
+                <div class="col-12">
+                    <label asp-for="Sinopsis" class="form-label"></label>
+                    <textarea asp-for="Sinopsis" class="form-control" rows="2"></textarea>
+                </div>
+            </div>
+
+            <h2 class="h5 border-bottom pb-2 mb-3">2. Datos de Edición e ISBN</h2>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="Isbn13" class="form-label fw-semibold"></label>
+                    <div class="input-group">
+                        <input asp-for="Isbn13" class="form-control" placeholder="Ej. 9780132350884" />
+                        <button type="button" id="btnValidateIsbn" class="btn btn-outline-secondary">Verificar</button>
+                    </div>
+                    <div id="isbnStatus" class="form-text"></div>
+                    <span asp-validation-for="Isbn13" class="text-danger small"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="Isbn10" class="form-label"></label>
+                    <input asp-for="Isbn10" class="form-control" placeholder="Opcional" />
+                    <span asp-validation-for="Isbn10" class="text-danger small"></span>
+                </div>
+                <div class="col-md-2">
+                    <label asp-for="AnioEdicion" class="form-label fw-semibold"></label>
+                    <input asp-for="AnioEdicion" class="form-control" type="number" />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="NumeroPaginas" class="form-label fw-semibold"></label>
+                    <input asp-for="NumeroPaginas" class="form-control" type="number" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="IdEditorial" class="form-label fw-semibold"></label>
+                    <select asp-for="IdEditorial" class="form-select" asp-items="Model.Editoriales"></select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="IdFormatoLibro" class="form-label fw-semibold"></label>
+                    <select asp-for="IdFormatoLibro" class="form-select" asp-items="Model.Formatos"></select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="IdIdioma" class="form-label fw-semibold"></label>
+                    <select asp-for="IdIdioma" class="form-select" asp-items="Model.Idiomas"></select>
+                </div>
+                <div class="col-12">
+                    <label asp-for="UrlPortada" class="form-label"></label>
+                    <input asp-for="UrlPortada" class="form-control" />
+                </div>
+            </div>
+        </div>
+        <div class="card-footer d-flex justify-content-end">
+            <button type="submit" class="btn btn-primary">Guardar Obra y Edición</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        document.getElementById('btnValidateIsbn')?.addEventListener('click', async () => {
+            const val = document.getElementById('Isbn13')?.value || '';
+            const status = document.getElementById('isbnStatus');
+            const resp = await fetch(`/Catalog/ValidateIsbn?isbn=${encodeURIComponent(val)}`);
+            const data = await resp.json();
+            if (data.valid) {
+                status.className = 'form-text text-success fw-semibold';
+                status.textContent = `✓ ${data.format} válido (${data.normalized})`;
+            } else {
+                status.className = 'form-text text-danger fw-semibold';
+                status.textContent = `✗ ${data.error}`;
+            }
+        });
+    </script>
+}

@@ -22,6 +22,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IClock, BookTracker.Web.Services.SystemClock>();
 builder.Services.AddSingleton<HotSwapEpochProvider>();
 builder.Services.AddSingleton<ICryptoService, CryptoService>();
+builder.Services.AddSingleton<IIsbnValidatorService, IsbnValidatorService>();
 builder.Services.AddSingleton<ISimulatedEmailService, SimulatedEmailService>();
 builder.Services.AddSingleton<IAuthorizationHandler, DynamicPermissionAuthorizationHandler>();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
@@ -29,6 +30,7 @@ builder.Services.AddScoped<AuditSaveChangesInterceptor>();
 builder.Services.AddScoped<IHotSwapService, HotSwapService>();
 builder.Services.AddScoped<ISecurityService, SecurityService>();
 builder.Services.AddScoped<IPrivacyArcoService, PrivacyArcoService>();
+builder.Services.AddScoped<ICatalogLibraryService, CatalogLibraryService>();
 builder.Services.AddScoped<IAuditUserResolver, AuditUserResolver>();
 builder.Services.AddScoped<PrivacyReacceptanceFilter>();
 

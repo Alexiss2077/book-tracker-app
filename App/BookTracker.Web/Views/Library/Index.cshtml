@@ -1,0 +1,240 @@
+@model BookTracker.Web.Models.Catalog.LibraryDashboardViewModel
+@{
+    ViewData["Title"] = "Mi Biblioteca Personal";
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h3 mb-1">Mi Biblioteca Personal</h1>
+            <p class="text-muted mb-0">Gestiona tus ejemplares, estados de lectura, estantes, colecciones, etiquetas, adquisiciones y wishlist.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-2 mt-md-0">
+            <a class="btn btn-primary btn-sm" asp-action="Acquire">+ Registrar Adquisición / Copia (S03)</a>
+            <a class="btn btn-outline-dark btn-sm" asp-action="Import">Importar CSV</a>
+            <a class="btn btn-outline-secondary btn-sm" asp-controller="Catalog" asp-action="Index">Explorar Catálogo</a>
+        </div>
+    </div>
+
+    @if (TempData["LibraryNotice"] is string okMsg)
+    {
+        <div class="alert alert-success">@okMsg</div>
+    }
+    @if (TempData["LibraryError"] is string errMsg)
+    {
+        <div class="alert alert-danger">@errMsg</div>
+    }
+
+    <form method="get" class="card card-body bg-light mb-4 shadow-sm">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold" for="Q">Buscar en mi biblioteca</label>
+                <input class="form-control form-control-sm" id="Q" name="Q" value="@Model.Q" placeholder="Título o ISBN-13" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold" for="IdEstadoLectura">Estado</label>
+                <select class="form-select form-select-sm" id="IdEstadoLectura" name="IdEstadoLectura" asp-items="Model.EstadosLectura">
+                    <option value="">Todos</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold" for="IdEstante">Estante</label>
+                <select class="form-select form-select-sm" id="IdEstante" name="IdEstante">
+                    <option value="">Todos</option>
+                    @foreach (var s in Model.Estantes)
+                    {
+                        <option value="@s.IdEstante" selected="@(Model.IdEstante == s.IdEstante)">@s.NombreEstante</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold" for="IdColeccion">Colección</label>
+                <select class="form-select form-select-sm" id="IdColeccion" name="IdColeccion">
+                    <option value="">Todas</option>
+                    @foreach (var c in Model.Colecciones)
+                    {
+                        <option value="@c.IdColeccion" selected="@(Model.IdColeccion == c.IdColeccion)">@c.NombreColeccion</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="SoloFavoritos" name="SoloFavoritos" value="true" checked="@Model.SoloFavoritos" />
+                    <label class="form-check-label small" for="SoloFavoritos">Solo favoritos</label>
+                </div>
+            </div>
+            <div class="col-md-1 d-grid">
+                <button type="submit" class="btn btn-dark btn-sm">Filtrar</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <h2 class="h5 mb-3">Mis Ejemplares (@Model.Items.Count)</h2>
+            @if (Model.Items.Count == 0)
+            {
+                <div class="alert alert-info">Aún no tienes ejemplares filtrados. Agrega desde el <a asp-controller="Catalog" asp-action="Index">Catálogo</a> o registra una <a asp-action="Acquire">Adquisición</a>.</div>
+            }
+            else
+            {
+                <div class="row g-3">
+                    @foreach (var item in Model.Items)
+                    {
+                        <div class="col-md-6">
+                            <div class="card h-100 shadow-sm">
+                                <div class="card-body d-flex flex-column">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <h3 class="h6 mb-1">@item.TituloLibro</h3>
+                                        @if (item.EsFavorito)
+                                        {
+                                            <span class="badge bg-warning text-dark">Favorito</span>
+                                        }
+                                    </div>
+                                    <div class="small text-muted mb-2">@item.Autores &middot; <code>@item.Isbn13</code> (@item.Formato)</div>
+
+                                    <div class="mb-2 d-flex flex-wrap gap-1">
+                                        <span class="badge bg-primary">@item.EstadoNombre</span>
+                                        @foreach (var st in item.Estantes)
+                                        {
+                                            <span class="badge bg-secondary">Estante: @st</span>
+                                        }
+                                        @foreach (var col in item.Colecciones)
+                                        {
+                                            <span class="badge bg-info text-dark">Col: @col</span>
+                                        }
+                                        @foreach (var tag in item.Etiquetas)
+                                        {
+                                            <span class="badge bg-light text-dark border">#@tag</span>
+                                        }
+                                    </div>
+
+                                    @if (!string.IsNullOrWhiteSpace(item.CopiaFisicaResumen))
+                                    {
+                                        <div class="small text-muted">Copia física: @item.CopiaFisicaResumen</div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(item.ArchivoDigitalResumen))
+                                    {
+                                        <div class="small text-muted">
+                                            Digital: @item.ArchivoDigitalResumen
+                                            @if (item.IdArchivoDigital.HasValue)
+                                            {
+                                                <a asp-action="DownloadDigital" asp-route-id="@item.IdArchivoDigital.Value" class="ms-1">Descargar</a>
+                                            }
+                                            <div class="text-truncate" style="max-width: 280px;" title="@item.ArchivoHashSha256"><code>SHA-256: @item.ArchivoHashSha256</code></div>
+                                        </div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(item.AdquisicionResumen))
+                                    {
+                                        <div class="small text-muted mb-2">Adquisición: @item.AdquisicionResumen</div>
+                                    }
+
+                                    <form asp-action="UpdateStatus" method="post" class="d-flex gap-1 mt-auto pt-2 border-top">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="idEjemplar" value="@item.IdEjemplarUsuario" />
+                                        <select class="form-select form-select-sm" name="idEstadoLectura">
+                                            @foreach (var st in Model.EstadosLectura)
+                                            {
+                                                <option value="@st.Value" selected="@(st.Value == item.IdEstadoLectura.ToString())">@st.Text</option>
+                                            }
+                                        </select>
+                                        <button type="submit" class="btn btn-outline-primary btn-sm">Actualizar</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="col-lg-4 d-flex flex-column gap-3">
+            <!-- Organización: Estantes, Colecciones, Etiquetas -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-dark text-white">Organización Personal</div>
+                <div class="card-body small">
+                    <form asp-action="CreateEstante" method="post" class="mb-3">
+                        @Html.AntiForgeryToken()
+                        <label class="form-label fw-semibold">Nuevo estante</label>
+                        <div class="input-group input-group-sm">
+                            <input class="form-control" name="nombreEstante" placeholder="Ej. Ciencia Ficción" required />
+                            <button class="btn btn-outline-dark" type="submit">Crear</button>
+                        </div>
+                    </form>
+
+                    @if (Model.Items.Count > 0 && Model.Estantes.Count > 0)
+                    {
+                        <form asp-action="AssignEstante" method="post" class="mb-3 d-flex gap-1">
+                            @Html.AntiForgeryToken()
+                            <select class="form-select form-select-sm" name="idEjemplar">
+                                @foreach (var it in Model.Items) { <option value="@it.IdEjemplarUsuario">@it.TituloLibro</option> }
+                            </select>
+                            <select class="form-select form-select-sm" name="idEstante">
+                                @foreach (var s in Model.Estantes) { <option value="@s.IdEstante">@s.NombreEstante</option> }
+                            </select>
+                            <button class="btn btn-primary btn-sm" type="submit">Asignar</button>
+                        </form>
+                    }
+
+                    <form asp-action="CreateColeccion" method="post" class="mb-3">
+                        @Html.AntiForgeryToken()
+                        <label class="form-label fw-semibold">Nueva colección temática</label>
+                        <div class="input-group input-group-sm">
+                            <input class="form-control" name="nombreColeccion" placeholder="Ej. Favoritos 2026" required />
+                            <button class="btn btn-outline-dark" type="submit">Crear</button>
+                        </div>
+                    </form>
+
+                    <form asp-action="CreateEtiqueta" method="post">
+                        @Html.AntiForgeryToken()
+                        <label class="form-label fw-semibold">Nueva etiqueta (#hex)</label>
+                        <div class="input-group input-group-sm">
+                            <input class="form-control" name="nombreEtiqueta" placeholder="Ej. PendienteUrgente" required />
+                            <input class="form-control form-control-color" type="color" name="colorHex" value="#3B82F6" />
+                            <button class="btn btn-outline-dark" type="submit">Crear</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Lista de deseos (Wishlist) -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-warning text-dark fw-semibold">Lista de Deseos (Wishlist)</div>
+                <div class="card-body small">
+                    <form asp-action="AddWishlist" method="post" class="mb-3">
+                        @Html.AntiForgeryToken()
+                        <div class="mb-1">
+                            <select class="form-select form-select-sm" name="idLibro" asp-items="Model.AvailableBooks"></select>
+                        </div>
+                        <div class="d-flex gap-1">
+                            <input class="form-control form-control-sm" type="number" name="prioridad" value="3" min="1" max="5" style="width: 70px;" />
+                            <input class="form-control form-control-sm" name="notaDeseo" placeholder="Nota opcional" />
+                            <button class="btn btn-dark btn-sm" type="submit">Añadir</button>
+                        </div>
+                    </form>
+
+                    @if (Model.Wishlist.Count == 0)
+                    {
+                        <div class="text-muted">Sin libros en lista de deseos.</div>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush">
+                            @foreach (var w in Model.Wishlist)
+                            {
+                                <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                                    <span><strong>P@w.Prioridad</strong> &middot; @w.IdLibroNavigation?.TituloOriginal</span>
+                                    <form asp-action="RemoveWishlist" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="idWishlistItem" value="@w.IdWishlistItem" />
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Quitar</button>
+                                    </form>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

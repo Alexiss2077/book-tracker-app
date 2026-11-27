@@ -37,9 +37,9 @@
                     <p class="card-text small text-muted flex-grow-1">
                         Explora libros, ediciones por ISBN, estantes, colecciones, etiquetas, copias físicas, archivos digitales con SHA-256 y lista de deseos.
                     </p>
-                    @if (hasAdminAccess)
+                    @if (User.Identity?.IsAuthenticated == true)
                     {
-                        <a class="btn btn-outline-primary btn-sm mt-2" asp-controller="Libro" asp-action="Index">Ir al catálogo</a>
+                        <a class="btn btn-outline-primary btn-sm mt-2" asp-controller="Catalog" asp-action="Index">Ir al catálogo y biblioteca</a>
                     }
                     else
                     {
