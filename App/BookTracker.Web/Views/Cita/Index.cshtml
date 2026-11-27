@@ -1,0 +1,109 @@
+@model IEnumerable<BookTracker.Web.Models.Cita>
+
+@{
+    ViewData["Title"] = "Index";
+}
+
+<h1>Index</h1>
+
+<p>
+    <a asp-action="Create">Create New</a>
+</p>
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                @Html.DisplayNameFor(model => model.TextoCita)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.NumeroPagina)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.ComentarioPersonal)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.EsFavorita)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Descripcion)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.CreadoPor)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.FechaCreacion)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.ModificadoPor)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.FechaModificacion)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.EliminadoPor)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.FechaEliminacion)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Estatus)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.IdCicloLecturaNavigation)
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+@foreach (var item in Model) {
+        <tr>
+            <td>
+                @Html.DisplayFor(modelItem => item.TextoCita)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.NumeroPagina)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.ComentarioPersonal)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.EsFavorita)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.Descripcion)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.CreadoPor)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.FechaCreacion)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.ModificadoPor)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.FechaModificacion)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.EliminadoPor)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.FechaEliminacion)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.Estatus)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.IdCicloLecturaNavigation.EstadoCiclo)
+            </td>
+            <td>
+                <a asp-action="Edit" asp-route-id="@item.IdCita">Edit</a> |
+                <a asp-action="Details" asp-route-id="@item.IdCita">Details</a> |
+                <a asp-action="Delete" asp-route-id="@item.IdCita">Delete</a>
+            </td>
+        </tr>
+}
+    </tbody>
+</table>
+
+@await Html.PartialAsync("_Pagination")

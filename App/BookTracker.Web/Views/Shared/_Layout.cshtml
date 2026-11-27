@@ -27,6 +27,29 @@
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
                         </li>
                         <li class="nav-item">
+                            <a class="nav-link text-dark" asp-controller="Admin" asp-action="Index">Admin (A1–B9)</a>
+                        </li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle text-dark" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                Submódulos A1–B9
+                            </a>
+                            <ul class="dropdown-menu" style="max-height: 70vh; overflow-y: auto; min-width: 280px;">
+                                @foreach (var group in BookTracker.Web.Services.AdminCatalogRegistry.Submodules)
+                                {
+                                    <li><h6 class="dropdown-header">@group.Code · @group.Title</h6></li>
+                                    @foreach (var item in group.Entities)
+                                    {
+                                        <li>
+                                            <a class="dropdown-item small" asp-controller="@item.ControllerName" asp-action="Index">
+                                                @item.DisplayName
+                                            </a>
+                                        </li>
+                                    }
+                                    <li><hr class="dropdown-divider" /></li>
+                                }
+                            </ul>
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link text-dark" asp-controller="HotSwap" asp-action="Index">Hot-Swap</a>
                         </li>
                     </ul>

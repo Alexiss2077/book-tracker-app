@@ -1,0 +1,64 @@
+@model BookTracker.Web.Models.Recordatorio
+
+@{
+    ViewData["Title"] = "Edit";
+}
+
+<h1>Edit</h1>
+
+<h4>Recordatorio</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Edit">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="IdRecordatorio" />
+            <div class="form-group">
+                <label asp-for="IdHabitoLectura" class="control-label"></label>
+                <select asp-for="IdHabitoLectura" class="form-control" asp-items="ViewBag.IdHabitoLectura"><option value="">-- Seleccione --</option></select>
+                <span asp-validation-for="IdHabitoLectura" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="IdMetaLectura" class="control-label"></label>
+                <select asp-for="IdMetaLectura" class="form-control" asp-items="ViewBag.IdMetaLectura"><option value="">-- Seleccione --</option></select>
+                <span asp-validation-for="IdMetaLectura" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="IdCanalNotificacion" class="control-label"></label>
+                <select asp-for="IdCanalNotificacion" class="form-control" asp-items="ViewBag.IdCanalNotificacion"><option value="">-- Seleccione --</option></select>
+                <span asp-validation-for="IdCanalNotificacion" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="HoraRecordatorio" class="control-label"></label>
+                <input asp-for="HoraRecordatorio" class="form-control" />
+                <span asp-validation-for="HoraRecordatorio" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Frecuencia" class="control-label"></label>
+                <input asp-for="Frecuencia" class="form-control" />
+                <span asp-validation-for="Frecuencia" class="text-danger"></span>
+            </div>
+            <div class="form-group form-check">
+                <label class="form-check-label">
+                    <input class="form-check-input" asp-for="ActivoRecordatorio" /> @Html.DisplayNameFor(model => model.ActivoRecordatorio)
+                </label>
+            </div>
+            <div class="form-group">
+                <label asp-for="Descripcion" class="control-label"></label>
+                <input asp-for="Descripcion" class="form-control" />
+                <span asp-validation-for="Descripcion" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Save" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+</div>
+
+<div>
+    <a asp-action="Index">Back to List</a>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

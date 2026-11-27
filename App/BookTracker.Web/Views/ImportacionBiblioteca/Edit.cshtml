@@ -1,0 +1,69 @@
+@model BookTracker.Web.Models.ImportacionBiblioteca
+
+@{
+    ViewData["Title"] = "Edit";
+}
+
+<h1>Edit</h1>
+
+<h4>ImportacionBiblioteca</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Edit">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="IdImportacionBiblioteca" />
+            <div class="form-group">
+                <label asp-for="IdUsuario" class="control-label"></label>
+                <select asp-for="IdUsuario" class="form-control" asp-items="ViewBag.IdUsuario"><option value="">-- Seleccione --</option></select>
+                <span asp-validation-for="IdUsuario" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="OrigenPlataforma" class="control-label"></label>
+                <input asp-for="OrigenPlataforma" class="form-control" />
+                <span asp-validation-for="OrigenPlataforma" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="NombreArchivo" class="control-label"></label>
+                <input asp-for="NombreArchivo" class="form-control" />
+                <span asp-validation-for="NombreArchivo" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="TotalFilas" class="control-label"></label>
+                <input asp-for="TotalFilas" class="form-control" />
+                <span asp-validation-for="TotalFilas" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="FilasExitosas" class="control-label"></label>
+                <input asp-for="FilasExitosas" class="form-control" />
+                <span asp-validation-for="FilasExitosas" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="EstadoImportacion" class="control-label"></label>
+                <input asp-for="EstadoImportacion" class="form-control" />
+                <span asp-validation-for="EstadoImportacion" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="FechaImportacion" class="control-label"></label>
+                <input asp-for="FechaImportacion" class="form-control" />
+                <span asp-validation-for="FechaImportacion" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Descripcion" class="control-label"></label>
+                <input asp-for="Descripcion" class="form-control" />
+                <span asp-validation-for="Descripcion" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Save" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+</div>
+
+<div>
+    <a asp-action="Index">Back to List</a>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

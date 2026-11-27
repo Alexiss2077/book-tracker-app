@@ -1,0 +1,184 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using BookTracker.Web.Data;
+using BookTracker.Web.Models;
+
+namespace BookTracker.Web.Controllers_Admin
+{
+    [Authorize(Policy = "Permiso:COM_PUBLICAR_RESENA")]
+    public class CalificacionController : Controller
+    {
+        private readonly BookTrackerContext _context;
+
+        public CalificacionController(BookTrackerContext context)
+        {
+            _context = context;
+        }
+
+        // GET: Calificacion
+        public async Task<IActionResult> Index(int page = 1, int pageSize = 20)
+        {
+            page = Math.Max(1, page);
+            pageSize = Math.Clamp(pageSize, 5, 100);
+            var query = _context.Calificacion.Include(c => c.IdCicloLecturaNavigation);
+            var totalCount = await query.CountAsync();
+            var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
+            page = Math.Min(page, totalPages);
+
+            ViewBag.Page = page;
+            ViewBag.PageSize = pageSize;
+            ViewBag.TotalCount = totalCount;
+            ViewBag.TotalPages = totalPages;
+
+            var items = await query
+                .OrderBy(e => e.IdCalificacion)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+            return View(items);
+        }
+
+        // GET: Calificacion/Details/5
+        public async Task<IActionResult> Details(long? id)
+        {
+            if (id == null)
+            {
+                return NotFound();
+            }
+
+            var calificacion = await _context.Calificacion
+                .Include(c => c.IdCicloLecturaNavigation)
+                .FirstOrDefaultAsync(m => m.IdCalificacion == id);
+            if (calificacion == null)
+            {
+                return NotFound();
+            }
+
+            return View(calificacion);
+        }
+
+        // GET: Calificacion/Create
+        public IActionResult Create()
+        {
+            ViewData["IdCicloLectura"] = new SelectList(_context.CicloLectura, "IdCicloLectura", "EstadoCiclo");
+            return View();
+        }
+
+        // POST: Calificacion/Create
+        // To protect from overposting attacks, enable the specific properties you want to bind to.
+        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create([Bind("IdCalificacion,IdCicloLectura,PuntajeGlobal,FechaCalificacion,Descripcion")] Calificacion calificacion)
+        {
+            ModelState.Remove("Estatus");
+            if (ModelState.IsValid)
+            {
+                _context.Add(calificacion);
+                await _context.SaveChangesAsync();
+                return RedirectToAction(nameof(Index));
+            }
+            ViewData["IdCicloLectura"] = new SelectList(_context.CicloLectura, "IdCicloLectura", "EstadoCiclo", calificacion.IdCicloLectura);
+            return View(calificacion);
+        }
+
+        // GET: Calificacion/Edit/5
+        public async Task<IActionResult> Edit(long? id)
+        {
+            if (id == null)
+            {
+                return NotFound();
+            }
+
+            var calificacion = await _context.Calificacion.FindAsync(id);
+            if (calificacion == null)
+            {
+                return NotFound();
+            }
+            ViewData["IdCicloLectura"] = new SelectList(_context.CicloLectura, "IdCicloLectura", "EstadoCiclo", calificacion.IdCicloLectura);
+            return View(calificacion);
+        }
+
+        // POST: Calificacion/Edit/5
+        // To protect from overposting attacks, enable the specific properties you want to bind to.
+        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(long id, [Bind("IdCalificacion,IdCicloLectura,PuntajeGlobal,FechaCalificacion,Descripcion")] Calificacion calificacion)
+        {
+            if (id != calificacion.IdCalificacion)
+            {
+                return NotFound();
+            }
+
+            ModelState.Remove("Estatus");
+            if (ModelState.IsValid)
+            {
+                try
+                {
+                    _context.Update(calificacion);
+                    await _context.SaveChangesAsync();
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    if (!CalificacionExists(calificacion.IdCalificacion))
+                    {
+                        return NotFound();
+                    }
+                    else
+                    {
+                        throw;
+                    }
+                }
+                return RedirectToAction(nameof(Index));
+            }
+            ViewData["IdCicloLectura"] = new SelectList(_context.CicloLectura, "IdCicloLectura", "EstadoCiclo", calificacion.IdCicloLectura);
+            return View(calificacion);
+        }
+
+        // GET: Calificacion/Delete/5
+        public async Task<IActionResult> Delete(long? id)
+        {
+            if (id == null)
+            {
+                return NotFound();
+            }
+
+            var calificacion = await _context.Calificacion
+                .Include(c => c.IdCicloLecturaNavigation)
+                .FirstOrDefaultAsync(m => m.IdCalificacion == id);
+            if (calificacion == null)
+            {
+                return NotFound();
+            }
+
+            return View(calificacion);
+        }
+
+        // POST: Calificacion/Delete/5
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(long id)
+        {
+            var calificacion = await _context.Calificacion.FindAsync(id);
+            if (calificacion != null)
+            {
+                _context.Calificacion.Remove(calificacion);
+            }
+
+            await _context.SaveChangesAsync();
+            return RedirectToAction(nameof(Index));
+        }
+
+        private bool CalificacionExists(long id)
+        {
+            return _context.Calificacion.Any(e => e.IdCalificacion == id);
+        }
+    }
+}

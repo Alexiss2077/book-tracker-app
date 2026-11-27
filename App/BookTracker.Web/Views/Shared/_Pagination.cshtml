@@ -1,0 +1,26 @@
+@{
+    var page = ViewBag.Page is int p ? p : 1;
+    var totalPages = ViewBag.TotalPages is int tp ? tp : 1;
+    var totalCount = ViewBag.TotalCount is int tc ? tc : 0;
+    var pageSize = ViewBag.PageSize is int ps ? ps : 20;
+}
+
+<nav aria-label="Paginación" class="d-flex justify-content-between align-items-center mt-3">
+    <span class="text-muted small">
+        Mostrando página <strong>@(page)</strong> de <strong>@totalPages</strong> (@totalCount registros activos)
+    </span>
+    <ul class="pagination pagination-sm mb-0">
+        <li class="page-item @(page <= 1 ? "disabled" : "")">
+            <a class="page-link" asp-action="Index" asp-route-page="@(page - 1)" asp-route-pageSize="@pageSize">Anterior</a>
+        </li>
+        @for (var i = Math.Max(1, page - 2); i <= Math.Min(totalPages, page + 2); i++)
+        {
+            <li class="page-item @(i == page ? "active" : "")">
+                <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-pageSize="@pageSize">@i</a>
+            </li>
+        }
+        <li class="page-item @(page >= totalPages ? "disabled" : "")">
+            <a class="page-link" asp-action="Index" asp-route-page="@(page + 1)" asp-route-pageSize="@pageSize">Siguiente</a>
+        </li>
+    </ul>
+</nav>

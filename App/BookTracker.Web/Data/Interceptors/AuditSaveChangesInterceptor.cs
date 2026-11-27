@@ -325,6 +325,14 @@ public sealed class AuditSaveChangesInterceptor : SaveChangesInterceptor
     {
         MarkPropertyUnmodified(entry, "CreadoPor");
         MarkPropertyUnmodified(entry, "FechaCreacion");
+        MarkPropertyUnmodified(entry, "EliminadoPor");
+        MarkPropertyUnmodified(entry, "FechaEliminacion");
+
+        var estatusProp = entry.Properties.FirstOrDefault(p => p.Metadata.Name == "Estatus");
+        if (estatusProp is not null && string.IsNullOrWhiteSpace(estatusProp.CurrentValue as string))
+        {
+            estatusProp.IsModified = false;
+        }
 
         SetPropertyValue(entry, "ModificadoPor", effectiveActorId);
         SetPropertyValue(entry, "FechaModificacion", utcNow);

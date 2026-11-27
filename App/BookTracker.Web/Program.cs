@@ -74,11 +74,15 @@ builder.Services
 
 builder.Services.AddAuthorization(options =>
 {
-    options.AddPolicy("Permiso:SEC_GESTION_USUARIOS", policy =>
-        policy.RequireAuthenticatedUser()
-              .RequireAssertion(ctx =>
-                  ctx.User.HasClaim("permiso", "SEC_GESTION_USUARIOS") ||
-                  ctx.User.IsInRole("ADMIN_SISTEMA")));
+    foreach (var permissionCode in AdminCatalogRegistry.AllPermissionCodes)
+    {
+        var code = permissionCode;
+        options.AddPolicy($"Permiso:{code}", policy =>
+            policy.RequireAuthenticatedUser()
+                  .RequireAssertion(ctx =>
+                      ctx.User.HasClaim("permiso", code) ||
+                      ctx.User.IsInRole("ADMIN_SISTEMA")));
+    }
 });
 
 builder.Services.AddControllersWithViews();

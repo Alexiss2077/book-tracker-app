@@ -1,0 +1,56 @@
+@model BookTracker.Web.Models.Adquisicion
+
+@{
+    ViewData["Title"] = "Create";
+}
+
+<h1>Create</h1>
+
+<h4>Adquisicion</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Create">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="form-group">
+                <label asp-for="IdEjemplarUsuario" class="control-label"></label>
+                <select asp-for="IdEjemplarUsuario" class ="form-control" asp-items="ViewBag.IdEjemplarUsuario"><option value="">-- Seleccione --</option></select>
+            </div>
+            <div class="form-group">
+                <label asp-for="IdFuenteAdquisicion" class="control-label"></label>
+                <select asp-for="IdFuenteAdquisicion" class ="form-control" asp-items="ViewBag.IdFuenteAdquisicion"><option value="">-- Seleccione --</option></select>
+            </div>
+            <div class="form-group">
+                <label asp-for="TipoAdquisicion" class="control-label"></label>
+                <input asp-for="TipoAdquisicion" class="form-control" />
+                <span asp-validation-for="TipoAdquisicion" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="FechaAdquisicion" class="control-label"></label>
+                <input asp-for="FechaAdquisicion" class="form-control" />
+                <span asp-validation-for="FechaAdquisicion" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="PrecioPagado" class="control-label"></label>
+                <input asp-for="PrecioPagado" class="form-control" />
+                <span asp-validation-for="PrecioPagado" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Descripcion" class="control-label"></label>
+                <input asp-for="Descripcion" class="form-control" />
+                <span asp-validation-for="Descripcion" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Create" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+</div>
+
+<div>
+    <a asp-action="Index">Back to List</a>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

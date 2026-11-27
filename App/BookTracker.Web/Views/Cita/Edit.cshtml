@@ -1,0 +1,59 @@
+@model BookTracker.Web.Models.Cita
+
+@{
+    ViewData["Title"] = "Edit";
+}
+
+<h1>Edit</h1>
+
+<h4>Cita</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Edit">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="IdCita" />
+            <div class="form-group">
+                <label asp-for="IdCicloLectura" class="control-label"></label>
+                <select asp-for="IdCicloLectura" class="form-control" asp-items="ViewBag.IdCicloLectura"><option value="">-- Seleccione --</option></select>
+                <span asp-validation-for="IdCicloLectura" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="TextoCita" class="control-label"></label>
+                <input asp-for="TextoCita" class="form-control" />
+                <span asp-validation-for="TextoCita" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="NumeroPagina" class="control-label"></label>
+                <input asp-for="NumeroPagina" class="form-control" />
+                <span asp-validation-for="NumeroPagina" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="ComentarioPersonal" class="control-label"></label>
+                <input asp-for="ComentarioPersonal" class="form-control" />
+                <span asp-validation-for="ComentarioPersonal" class="text-danger"></span>
+            </div>
+            <div class="form-group form-check">
+                <label class="form-check-label">
+                    <input class="form-check-input" asp-for="EsFavorita" /> @Html.DisplayNameFor(model => model.EsFavorita)
+                </label>
+            </div>
+            <div class="form-group">
+                <label asp-for="Descripcion" class="control-label"></label>
+                <input asp-for="Descripcion" class="form-control" />
+                <span asp-validation-for="Descripcion" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Save" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+</div>
+
+<div>
+    <a asp-action="Index">Back to List</a>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

@@ -1,0 +1,48 @@
+@model BookTracker.Web.Models.FuenteAdquisicion
+
+@{
+    ViewData["Title"] = "Create";
+}
+
+<h1>Create</h1>
+
+<h4>FuenteAdquisicion</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Create">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="form-group">
+                <label asp-for="NombreFuente" class="control-label"></label>
+                <input asp-for="NombreFuente" class="form-control" />
+                <span asp-validation-for="NombreFuente" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="TipoFuente" class="control-label"></label>
+                <input asp-for="TipoFuente" class="form-control" />
+                <span asp-validation-for="TipoFuente" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="UrlSitio" class="control-label"></label>
+                <input asp-for="UrlSitio" class="form-control" />
+                <span asp-validation-for="UrlSitio" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Descripcion" class="control-label"></label>
+                <input asp-for="Descripcion" class="form-control" />
+                <span asp-validation-for="Descripcion" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Create" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+</div>
+
+<div>
+    <a asp-action="Index">Back to List</a>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

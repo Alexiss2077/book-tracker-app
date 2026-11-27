@@ -1,0 +1,103 @@
+@model IEnumerable<BookTracker.Web.Models.NivelLector>
+
+@{
+    ViewData["Title"] = "Index";
+}
+
+<h1>Index</h1>
+
+<p>
+    <a asp-action="Create">Create New</a>
+</p>
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                @Html.DisplayNameFor(model => model.NumeroNivel)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.NombreNivel)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.PuntosMinimos)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.PuntosMaximos)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Descripcion)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.CreadoPor)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.FechaCreacion)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.ModificadoPor)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.FechaModificacion)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.EliminadoPor)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.FechaEliminacion)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Estatus)
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+@foreach (var item in Model) {
+        <tr>
+            <td>
+                @Html.DisplayFor(modelItem => item.NumeroNivel)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.NombreNivel)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.PuntosMinimos)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.PuntosMaximos)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.Descripcion)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.CreadoPor)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.FechaCreacion)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.ModificadoPor)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.FechaModificacion)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.EliminadoPor)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.FechaEliminacion)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.Estatus)
+            </td>
+            <td>
+                <a asp-action="Edit" asp-route-id="@item.IdNivelLector">Edit</a> |
+                <a asp-action="Details" asp-route-id="@item.IdNivelLector">Details</a> |
+                <a asp-action="Delete" asp-route-id="@item.IdNivelLector">Delete</a>
+            </td>
+        </tr>
+}
+    </tbody>
+</table>
+
+@await Html.PartialAsync("_Pagination")

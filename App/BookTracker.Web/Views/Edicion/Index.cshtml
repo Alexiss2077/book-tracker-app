@@ -1,0 +1,133 @@
+@model IEnumerable<BookTracker.Web.Models.Edicion>
+
+@{
+    ViewData["Title"] = "Index";
+}
+
+<h1>Index</h1>
+
+<p>
+    <a asp-action="Create">Create New</a>
+</p>
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                @Html.DisplayNameFor(model => model.Isbn10)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Isbn13)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.AnioEdicion)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.NumeroPaginas)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.UrlPortada)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Descripcion)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.CreadoPor)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.FechaCreacion)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.ModificadoPor)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.FechaModificacion)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.EliminadoPor)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.FechaEliminacion)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Estatus)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.IdEditorialNavigation)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.IdFormatoLibroNavigation)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.IdIdiomaNavigation)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.IdLibroNavigation)
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+@foreach (var item in Model) {
+        <tr>
+            <td>
+                @Html.DisplayFor(modelItem => item.Isbn10)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.Isbn13)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.AnioEdicion)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.NumeroPaginas)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.UrlPortada)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.Descripcion)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.CreadoPor)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.FechaCreacion)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.ModificadoPor)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.FechaModificacion)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.EliminadoPor)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.FechaEliminacion)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.Estatus)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.IdEditorialNavigation.NombreEditorial)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.IdFormatoLibroNavigation.NombreFormato)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.IdIdiomaNavigation.NombreIdioma)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.IdLibroNavigation.TituloOriginal)
+            </td>
+            <td>
+                <a asp-action="Edit" asp-route-id="@item.IdEdicion">Edit</a> |
+                <a asp-action="Details" asp-route-id="@item.IdEdicion">Details</a> |
+                <a asp-action="Delete" asp-route-id="@item.IdEdicion">Delete</a>
+            </td>
+        </tr>
+}
+    </tbody>
+</table>
+
+@await Html.PartialAsync("_Pagination")

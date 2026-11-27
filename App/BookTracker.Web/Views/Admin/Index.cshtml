@@ -1,0 +1,92 @@
+@model IReadOnlyList<BookTracker.Web.Services.AdminSubmoduleGroup>
+@{
+    ViewData["Title"] = "Panel Administrativo (100 Entidades)";
+    var grupoA = Model.Where(g => g.Code.StartsWith("A")).ToList();
+    var grupoB = Model.Where(g => g.Code.StartsWith("B")).ToList();
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1">Panel de Administración — 100 Tablas (A1–A9 y B1–B9)</h1>
+            <p class="text-muted mb-0">Deslinde 50/50 conforme al Diccionario de Datos. Las 7 entidades con secretos muestran únicamente vista de solo lectura (sin hash, token, secreto ni huella).</p>
+        </div>
+        <a asp-controller="HotSwap" asp-action="Index" class="btn btn-outline-primary">Hot-Swap Multi-SGBD</a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <h2 class="h5 border-bottom pb-2 mb-3">Bloque A — Estudiante A (Tablas 001–050 · Submódulos A1–A9)</h2>
+            <div class="accordion" id="accordionA">
+                @foreach (var sub in grupoA)
+                {
+                    var collapseId = $"collapse_{sub.Code}";
+                    <div class="accordion-item">
+                        <h3 class="accordion-header">
+                            <button class="accordion-button @(sub.Code == "A1" ? "" : "collapsed")" type="button" data-bs-toggle="collapse" data-bs-target="#@collapseId">
+                                <strong class="me-2">@sub.Code</strong> @sub.Title
+                                <span class="badge bg-secondary ms-auto me-2">@sub.Entities.Count</span>
+                            </button>
+                        </h3>
+                        <div id="@collapseId" class="accordion-collapse collapse @(sub.Code == "A1" ? "show" : "")" data-bs-parent="#accordionA">
+                            <div class="list-group list-group-flush">
+                                @foreach (var item in sub.Entities)
+                                {
+                                    <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+                                       asp-controller="@item.ControllerName" asp-action="Index">
+                                        <span>
+                                            <span class="text-muted small me-2">#@item.TableNumber.ToString("D3")</span>
+                                            <strong>@item.DisplayName</strong>
+                                            <code class="ms-1 small">@item.TableName</code>
+                                        </span>
+                                        <span>
+                                            @if (item.IsSecretReadOnly)
+                                            {
+                                                <span class="badge bg-warning text-dark me-1">Solo lectura</span>
+                                            }
+                                            <span class="badge bg-light text-dark border">@item.PermissionCode</span>
+                                        </span>
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <h2 class="h5 border-bottom pb-2 mb-3">Bloque B — Estudiante B (Tablas 051–100 · Submódulos B1–B9)</h2>
+            <div class="accordion" id="accordionB">
+                @foreach (var sub in grupoB)
+                {
+                    var collapseId = $"collapse_{sub.Code}";
+                    <div class="accordion-item">
+                        <h3 class="accordion-header">
+                            <button class="accordion-button @(sub.Code == "B1" ? "" : "collapsed")" type="button" data-bs-toggle="collapse" data-bs-target="#@collapseId">
+                                <strong class="me-2">@sub.Code</strong> @sub.Title
+                                <span class="badge bg-secondary ms-auto me-2">@sub.Entities.Count</span>
+                            </button>
+                        </h3>
+                        <div id="@collapseId" class="accordion-collapse collapse @(sub.Code == "B1" ? "show" : "")" data-bs-parent="#accordionB">
+                            <div class="list-group list-group-flush">
+                                @foreach (var item in sub.Entities)
+                                {
+                                    <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+                                       asp-controller="@item.ControllerName" asp-action="Index">
+                                        <span>
+                                            <span class="text-muted small me-2">#@item.TableNumber.ToString("D3")</span>
+                                            <strong>@item.DisplayName</strong>
+                                            <code class="ms-1 small">@item.TableName</code>
+                                        </span>
+                                        <span class="badge bg-light text-dark border">@item.PermissionCode</span>
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
