@@ -1,0 +1,29 @@
+{
+  "project": "Book Tracker",
+  "schema_version": "2.4.0",
+  "tables_count": 100,
+  "active_engine": "postgresql",
+  "failover_policy": {
+    "auto_fallback": false,
+    "require_parity_check": true,
+    "soft_delete_only": true
+  },
+  "engines": {
+    "sqlserver": {
+      "display_name": "Microsoft SQL Server 2022",
+      "driver": "Microsoft.EntityFrameworkCore.SqlServer",
+      "host": "localhost",
+      "port": 1433,
+      "database": "book_tracker",
+      "schema": "dbo"
+    },
+    "postgresql": {
+      "display_name": "PostgreSQL 18",
+      "driver": "Npgsql.EntityFrameworkCore.PostgreSQL",
+      "host": "localhost",
+      "port": 5432,
+      "database": "book_tracker",
+      "schema": "public"
+    }
+  }
+}

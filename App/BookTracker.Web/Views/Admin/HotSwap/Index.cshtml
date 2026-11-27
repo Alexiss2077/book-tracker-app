@@ -1,0 +1,93 @@
+@model BookTracker.Web.Services.HotSwapStatusDto
+@{
+    ViewData["Title"] = "Administración Hot-Swap Multi-SGBD";
+    var pg = Model.Parity.Postgres;
+    var ss = Model.Parity.SqlServer;
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h3 mb-1">Panel Hot-Swap Multi-SGBD</h1>
+            <p class="text-muted mb-0">Conmutación en tiempo de ejecución entre PostgreSQL 18 y Microsoft SQL Server 2022 mediante EF Core 10.</p>
+        </div>
+        <span class="badge bg-primary fs-6">Motor activo: @Model.ActiveDisplayName (@Model.ActiveProvider)</span>
+    </div>
+
+    <div class="alert alert-warning border-warning" role="alert">
+        <h2 class="h6 fw-bold mb-2">Advertencias Operativas Obligatorias</h2>
+        <ul class="mb-0">
+            <li><strong>Dos bases independientes sin replicación:</strong> PostgreSQL 18 y Microsoft SQL Server 2022 operan como instancias autónomas; las transacciones registradas en un motor <strong>no se replican</strong> automáticamente al otro.</li>
+            <li><strong>Invalidación de sesiones activas:</strong> Al cambiar de motor, las sesiones activas (<code>sesion_usuario</code> y cookies de autenticación) <strong>se invalidan de inmediato</strong>, por lo que todos los usuarios deberán volver a iniciar sesión en el motor destino.</li>
+            <li><strong>Política sin auto-fallback:</strong> <code>auto_fallback = @Model.FailoverPolicy.AutoFallback.ToString().ToLowerInvariant()</code> · <code>require_parity_check = @Model.FailoverPolicy.RequireParityCheck.ToString().ToLowerInvariant()</code> · <code>soft_delete_only = @Model.FailoverPolicy.SoftDeleteOnly.ToString().ToLowerInvariant()</code>.</li>
+        </ul>
+    </div>
+
+    @if (TempData["HotSwapMessage"] is string msg)
+    {
+        var ok = TempData["HotSwapSuccess"] is bool b && b;
+        <div class="alert @(ok ? "alert-success" : "alert-danger")" role="alert">@msg</div>
+    }
+
+    <div class="row g-3 mb-4">
+        @foreach (var probe in new[] { pg, ss })
+        {
+            var isCurrent = string.Equals(Model.ActiveProvider, probe.EngineKey, StringComparison.OrdinalIgnoreCase);
+            <div class="col-md-6">
+                <div class="card h-100 @(isCurrent ? "border-primary" : "")">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <strong>@probe.DisplayName</strong>
+                        <span class="badge @(probe.IsReachable ? "bg-success" : "bg-danger")">
+                            @(probe.IsReachable ? $"Conectado ({probe.LatencyMs} ms)" : "Sin conexión")
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        @if (!string.IsNullOrWhiteSpace(probe.ErrorMessage))
+                        {
+                            <p class="text-danger small mb-2">@probe.ErrorMessage</p>
+                        }
+                        <dl class="row mb-0">
+                            <dt class="col-sm-6">Tablas de usuario</dt>
+                            <dd class="col-sm-6">@probe.TableCount / 100</dd>
+                            <dt class="col-sm-6">Llaves foráneas (FK)</dt>
+                            <dd class="col-sm-6">@probe.ForeignKeyCount / 432</dd>
+                            <dt class="col-sm-6">Índices de negocio (<code>idx_*</code>)</dt>
+                            <dd class="col-sm-6">@probe.BusinessIndexCount / 140</dd>
+                            <dt class="col-sm-6">Usuarios activos (LINQ)</dt>
+                            <dd class="col-sm-6">@probe.ActiveUserCount</dd>
+                        </dl>
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <form asp-action="Switch" method="post" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="targetEngine" value="@probe.EngineKey" />
+                            <button type="submit" class="btn @(isCurrent ? "btn-outline-secondary" : "btn-primary")" @(isCurrent ? "disabled" : null)>
+                                @(isCurrent ? "Motor actualmente activo" : $"Conmutar a {probe.DisplayName}")
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="card">
+        <div class="card-body d-flex justify-content-between align-items-center">
+            <div>
+                <strong>Estado de Paridad Estructural:</strong>
+                @if (Model.Parity.IsParityValid)
+                {
+                    <span class="text-success fw-semibold">Paridad 1:1 verificada entre ambos motores.</span>
+                }
+                else
+                {
+                    <span class="text-danger fw-semibold">@string.Join(" | ", Model.Parity.Issues)</span>
+                }
+            </div>
+            <form asp-action="Verify" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-primary">Verificar Paridad Ahora</button>
+            </form>
+        </div>
+    </div>
+</div>

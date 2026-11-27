@@ -1,30 +1,36 @@
 # Contrato de Adaptador Multi-SGBD (*Hot-Swap* SQL Server 2022 ↔ PostgreSQL 18)
 
-Este documento define la interfaz desacoplada de persistencia (`IDatabaseProvider`) que permite conmutar en caliente (*hot-swap*) el motor de base de datos de **Book Tracker** sin modificar la lógica de negocio ni el modelo de 100 tablas.
+Este documento define el contrato de persistencia Multi-SGBD de **Book Tracker** basado en selección dinámica de proveedor de **Entity Framework Core 10** (`UseNpgsql` / `UseSqlServer`), permitiendo conmutar en caliente (*hot-swap*) el motor de base de datos sin modificar la lógica de negocio ni las 100 entidades del modelo.
 
 ---
 
-## 1. Arquitectura de Abstracción
+## 1. Arquitectura de Selección de Proveedor en EF Core 10
 
 ```text
-SecurityController / LibraryService / ReadingSessionService
-                        │
-                        ▼
-             IDatabaseProvider (Puerto)
-          ┌─────────────┴─────────────┐
-          ▼                           ▼
-  SqlServerProvider            PostgresProvider
-(Microsoft.Data.SqlClient)        (Npgsql)
+Controladores MVC / Servicios de Dominio
+                  │
+                  ▼
+     BookTrackerContext (EF Core 10)
+     + AuditSaveChangesInterceptor
+     + Filtro global estatus = 'ACTIVO'
+                  │
+     IOptionsMonitor<HotSwapOptions>
+     (hotswap_config.json · active_engine)
+        ┌─────────┴─────────┐
+        ▼                   ▼
+   UseNpgsql           UseSqlServer
+(PostgreSQL 18)     (SQL Server 2022)
 ```
 
-## 2. Contrato de Métodos e Invariantes de Paridad
+- **Resolución por alcance (`Scoped`):** En cada petición HTTP o ámbito de inyección de dependencias, `BookTrackerContext` lee `IOptionsMonitor<HotSwapOptions>.CurrentValue.ActiveProvider` (`active_engine`) y configura `UseNpgsql` o `UseSqlServer` junto con `AuditSaveChangesInterceptor`.
+- **Sin `IDatabaseProvider` con SQL crudo:** Todo acceso de negocio utiliza **LINQ sobre `BookTrackerContext`**. Las únicas consultas directas permitidas son las de **metadatos del sistema** en `HotSwapService` para ping y verificación de paridad (`100` tablas, `432` FKs y `140` índices de negocio `idx_*` en tablas de usuario).
 
-1. **Identificadores idénticos:** Los 100 nombres de tablas, 1,339 columnas, 100 PKs (`id_<tabla>`), 432 FKs y restricciones `UNIQUE`/`CHECK` son idénticos en `dbo.*` (SQL Server) y `public.*` (PostgreSQL).
-2. **Parámetros tipados:** Todas las consultas utilizan parámetros enlazados (`@p_nombre`), nunca concatenación de cadenas, mitigando inyección SQL.
-3. **Baja lógica uniforme:** Ningún repositorio emite `DELETE FROM ...`; toda eliminación ejecuta `UPDATE <tabla> SET estatus = 'INACTIVO', eliminado_por = @id_actor, fecha_eliminacion = <UTC_NOW> WHERE id_<tabla> = @id`.
-4. **Cifrado y hashing en capa de servicio:** `CryptoService` genera y valida hashes `Argon2id` / `bcrypt` ($\ge 12$) en la capa de aplicación antes de persistir en `credencial_usuario`, garantizando independencia total del motor SQL para la autenticación.
-5. **Dialecto encapsulado en el adaptador:**
-   - Retorno de identidad insertada: `OUTPUT INSERTED.id_<tabla>` (SQL Server) ↔ `RETURNING id_<tabla>` (PostgreSQL).
-   - Paginación: `OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY` (SQL-2012 estándar, soportado nativamente por **ambos** motores).
-   - Marca temporal UTC: `SYSUTCDATETIME()` ↔ `CURRENT_TIMESTAMP`.
-   - Booleanos: `1`/`0` (`BIT`) ↔ `TRUE`/`FALSE` (`BOOLEAN`).
+---
+
+## 2. Invariantes de Paridad y Transversalidad
+
+1. **Identificadores y modelo neutral:** Las 100 clases en `Models/`, los 1,339 campos, las 100 PKs (`id_<tabla>`), las 132 navegaciones de negocio y las 432 FKs físicas son idénticas en `dbo.*` (SQL Server 2022) y `public.*` (PostgreSQL 18), sin `HasColumnType`, `HasDefaultValueSql` ni anotaciones específicas de un solo motor.
+2. **Baja lógica uniforme (`AuditSaveChangesInterceptor`):** Ningún `Remove()` emite `DELETE FROM ...`; toda eliminación se intercepta y se transforma en `UPDATE <tabla> SET estatus = 'INACTIVO', eliminado_por = @id_actor, fecha_eliminacion = @utc_now WHERE id_<tabla> = @id`. El filtro global de consulta (`estatus = 'ACTIVO'`) aplica a las 100 entidades y solo se omite con `IgnoreQueryFilters()` en flujos ARCO y auditoría legal.
+3. **Auditoría y enmascaramiento:** Todo `INSERT`, `UPDATE` y `SOFT_DELETE` registra `auditoria_transaccion` y `auditoria_detalle_cambio` en UTC, enmascarando columnas secretas (`hash*`, `*token*`, `*secreto*`, `*huella*`).
+4. **Política `failover_policy` (sin auto-fallback):** `auto_fallback` permanece en `false`. Todo cambio de motor ejecutado por `HotSwapService` valida previamente la disponibilidad y la paridad estructural (`100` tablas, `432` FKs, `140` índices `idx_*`) antes de actualizar `active_engine`.
+5. **Bases independientes e invalidación de sesiones:** PostgreSQL 18 y SQL Server 2022 operan como **bases independientes sin replicación**; los datos escritos en un motor no se replican al otro. Al conmutar de motor, las sesiones activas (`sesion_usuario` y cookies emitidas bajo la época previa) **se invalidan automáticamente** y los usuarios deben re-autenticarse.
