@@ -129,6 +129,8 @@ public sealed class ReadingSessionRowViewModel
     public string? Lugar { get; set; }
     public DateTime FechaInicio { get; set; }
     public DateTime? FechaFin { get; set; }
+    public DateTime FechaInicioLocal { get; set; }
+    public DateTime? FechaFinLocal { get; set; }
     public int PaginaInicio { get; set; }
     public int PaginaFin { get; set; }
     public int MinutosNetos { get; set; }
@@ -193,6 +195,8 @@ public sealed class ReadingDashboardViewModel
     public IReadOnlyList<ReadingCitaCardViewModel> Citas { get; set; } = [];
 
     public int RachaActualDias { get; set; }
+    public DateTime DefaultInicioLocal { get; set; }
+    public DateTime DefaultFinLocal { get; set; }
 }
 
 public sealed class CriterionScoreInput

@@ -37,12 +37,37 @@ public sealed class ReadingTrackingService : IReadingTrackingService
         _env = env;
     }
 
+    private static TimeZoneInfo ResolveMexicoTimeZone()
+    {
+        try
+        {
+            return TimeZoneInfo.FindSystemTimeZoneById("America/Mexico_City");
+        }
+        catch (TimeZoneNotFoundException)
+        {
+            return TimeZoneInfo.FindSystemTimeZoneById("Central Standard Time (Mexico)");
+        }
+    }
+
+    private static readonly TimeZoneInfo MexicoTimeZone = ResolveMexicoTimeZone();
+
+    /// <summary>
+    /// Las fechas con Kind=Unspecified (formularios HTML datetime-local) provienen de America/Mexico_City y se convierten a UTC.
+    /// </summary>
     private static DateTime EnsureUtc(DateTime value) => value.Kind switch
     {
         DateTimeKind.Utc => value,
         DateTimeKind.Local => value.ToUniversalTime(),
-        _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
+        _ => TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(value, DateTimeKind.Unspecified), MexicoTimeZone)
     };
+
+    private static DateTime ToMexicoLocal(DateTime utcValue)
+    {
+        var utc = utcValue.Kind == DateTimeKind.Utc
+            ? utcValue
+            : DateTime.SpecifyKind(utcValue, DateTimeKind.Utc);
+        return TimeZoneInfo.ConvertTimeFromUtc(utc, MexicoTimeZone);
+    }
 
     public async Task<ReadingDashboardViewModel> GetDashboardAsync(
         long userId,
@@ -78,6 +103,10 @@ public sealed class ReadingTrackingService : IReadingTrackingService
         {
             var ej = ejemplares.First(x => x.IdEjemplarUsuario == c.IdEjemplarUsuario);
             var latestProg = c.ProgresoLectura.OrderByDescending(p => p.FechaRegistro).ThenByDescending(p => p.IdProgresoLectura).FirstOrDefault();
+            var paginaActual = latestProg?.PaginaActual ?? 0;
+            var totalPaginas = Math.Max(1, ej.IdEdicionNavigation.NumeroPaginas);
+            var porcentajeCalculado = Math.Clamp(Math.Round((decimal)paginaActual / totalPaginas * 100m, 2), 0m, 100m);
+
             cycleCards.Add(new ReadingCycleSummaryViewModel
             {
                 IdCicloLectura = c.IdCicloLectura,
@@ -85,9 +114,9 @@ public sealed class ReadingTrackingService : IReadingTrackingService
                 TituloLibro = ej.IdEdicionNavigation.IdLibroNavigation.TituloOriginal,
                 NumeroLectura = c.NumeroLectura,
                 EstadoCiclo = c.EstadoCiclo,
-                PaginaActual = latestProg?.PaginaActual ?? 0,
-                TotalPaginas = ej.IdEdicionNavigation.NumeroPaginas,
-                PorcentajeAvance = latestProg?.PorcentajeAvance ?? 0m
+                PaginaActual = paginaActual,
+                TotalPaginas = totalPaginas,
+                PorcentajeAvance = porcentajeCalculado
             });
         }
 
@@ -99,7 +128,7 @@ public sealed class ReadingTrackingService : IReadingTrackingService
 
         var sessions = cycleIds.Count == 0
             ? []
-            : await _db.SesionLectura
+            : (await _db.SesionLectura
                 .AsNoTracking()
                 .Include(s => s.IdCicloLecturaNavigation)
                     .ThenInclude(c => c.IdEjemplarUsuarioNavigation)
@@ -124,7 +153,14 @@ public sealed class ReadingTrackingService : IReadingTrackingService
                     PaginasPorMinuto = s.PaginasPorMinuto,
                     CantidadPausas = s.PausaSesionLectura.Count
                 })
-                .ToListAsync(cancellationToken);
+                .ToListAsync(cancellationToken))
+                .Select(s =>
+                {
+                    s.FechaInicioLocal = ToMexicoLocal(s.FechaInicio);
+                    s.FechaFinLocal = s.FechaFin.HasValue ? ToMexicoLocal(s.FechaFin.Value) : null;
+                    return s;
+                })
+                .ToList();
 
         // Regla B2: el usuario ve sus propias notas (públicas o privadas) y solo las notas NO privadas de otros lectores
         var notesQuery = _db.Nota
@@ -231,6 +267,7 @@ public sealed class ReadingTrackingService : IReadingTrackingService
             .Select(r => r.DiasConsecutivos)
             .FirstOrDefaultAsync(cancellationToken);
 
+        var nowMx = ToMexicoLocal(_clock.UtcNow);
         return new ReadingDashboardViewModel
         {
             Q = q,
@@ -247,7 +284,9 @@ public sealed class ReadingTrackingService : IReadingTrackingService
             Sessions = sessions,
             Notes = notes,
             Citas = citas,
-            RachaActualDias = currentStreak
+            RachaActualDias = currentStreak,
+            DefaultInicioLocal = nowMx.AddMinutes(-20),
+            DefaultFinLocal = nowMx
         };
     }
 
@@ -440,12 +479,23 @@ public sealed class ReadingTrackingService : IReadingTrackingService
 
         await using var tx = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, cancellationToken);
 
-        // Obtener o abrir ciclo de lectura EN_CURSO
+        // Obtener ciclo activo EN_CURSO o bloquear si el más reciente ya está COMPLETADO
         var ciclo = await _db.CicloLectura
             .Where(c => c.IdEjemplarUsuario == ej.IdEjemplarUsuario)
             .OrderByDescending(c => c.EstadoCiclo == "EN_CURSO")
             .ThenByDescending(c => c.NumeroLectura)
             .FirstOrDefaultAsync(cancellationToken);
+
+        if (ciclo is not null && ciclo.EstadoCiclo == "COMPLETADO")
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return new SessionCompletionResult
+            {
+                Succeeded = false,
+                StatusCode = StatusCodes.Status409Conflict,
+                Message = "El ciclo de lectura actual está COMPLETADO. Inicia un ciclo de relectura antes de registrar una nueva sesión."
+            };
+        }
 
         if (ciclo is null)
         {

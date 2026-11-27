@@ -1,7 +1,7 @@
 @model BookTracker.Web.Models.Reading.ReadingDashboardViewModel
 @{
     ViewData["Title"] = "Lectura, Cronómetro, Notas y Citas";
-    var nowUtcIso = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss");
+    var cycleCompleted = Model.ActiveCycle?.EstadoCiclo == "COMPLETADO";
 }
 
 <div class="container py-4">
@@ -59,6 +59,13 @@
                             </div>
                         </div>
 
+                        @if (cycleCompleted)
+                        {
+                            <div class="alert alert-warning small">
+                                Este ciclo de lectura ya está <strong>COMPLETADO</strong>. Inicia un ciclo de relectura abajo antes de registrar nuevas sesiones.
+                            </div>
+                        }
+
                         <div class="p-3 bg-light rounded border mb-3">
                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                                 <div>
@@ -67,46 +74,49 @@
                                     <div id="swState" class="small text-muted">Listo para iniciar (o captura fechas manualmente abajo)</div>
                                 </div>
                                 <div class="btn-group btn-group-sm">
-                                    <button type="button" id="btnSwStart" class="btn btn-success">Iniciar</button>
+                                    <button type="button" id="btnSwStart" class="btn btn-success" disabled="@cycleCompleted">Iniciar</button>
                                     <button type="button" id="btnSwPause" class="btn btn-warning" disabled>Pausar</button>
                                     <button type="button" id="btnSwFinish" class="btn btn-primary" disabled>Aplicar al formulario</button>
                                 </div>
                             </div>
+                            <div id="swAppliedAlert" class="alert alert-info py-2 px-3 small d-none mt-2 mb-0" role="alert">
+                                Tiempo aplicado. Ahora presiona Guardar sesión
+                            </div>
                         </div>
 
-                        <form asp-action="CompleteSession" method="post" class="row g-2">
+                        <form asp-action="CompleteSession" method="post" class="row g-2" id="sessionCompleteForm">
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="IdEjemplarUsuario" value="@Model.ActiveCycle.IdEjemplarUsuario" />
-                            <input type="hidden" name="PausasJson" id="inputPausasJson" value="" />
+                            <input type="hidden" name="PausasJson" id="inputPausasJson" value="" autocomplete="off" />
 
                             <div class="col-md-4">
-                                <label class="form-label small fw-semibold">Inicio (UTC)</label>
-                                <input name="FechaInicio" id="inputFechaInicio" type="datetime-local" class="form-control form-control-sm" value="@DateTime.UtcNow.AddMinutes(-20).ToString("yyyy-MM-ddTHH:mm")" required />
+                                <label class="form-label small fw-semibold">Inicio (Hora México)</label>
+                                <input name="FechaInicio" id="inputFechaInicio" type="datetime-local" autocomplete="off" class="form-control form-control-sm" value="@Model.DefaultInicioLocal.ToString("yyyy-MM-ddTHH:mm")" disabled="@cycleCompleted" required />
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label small fw-semibold">Fin (UTC)</label>
-                                <input name="FechaFin" id="inputFechaFin" type="datetime-local" class="form-control form-control-sm" value="@DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm")" required />
+                                <label class="form-label small fw-semibold">Fin (Hora México)</label>
+                                <input name="FechaFin" id="inputFechaFin" type="datetime-local" autocomplete="off" class="form-control form-control-sm" value="@Model.DefaultFinLocal.ToString("yyyy-MM-ddTHH:mm")" disabled="@cycleCompleted" required />
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label small fw-semibold">Lugar</label>
-                                <select name="IdLugarLectura" class="form-select form-select-sm" asp-items="Model.LugaresLectura">
+                                <select name="IdLugarLectura" class="form-select form-select-sm" asp-items="Model.LugaresLectura" disabled="@cycleCompleted">
                                     <option value="">-- Sin especificar --</option>
                                 </select>
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label small fw-semibold">Página inicio</label>
-                                <input name="PaginaInicio" type="number" min="0" class="form-control form-control-sm" value="@Model.ActiveCycle.PaginaActual" required />
+                                <input name="PaginaInicio" type="number" min="0" class="form-control form-control-sm" value="@Model.ActiveCycle.PaginaActual" disabled="@cycleCompleted" required />
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label small fw-semibold">Página fin</label>
-                                <input name="PaginaFin" type="number" min="0" class="form-control form-control-sm" value="@Math.Min(Model.ActiveCycle.TotalPaginas, Model.ActiveCycle.PaginaActual + 15)" required />
+                                <input name="PaginaFin" type="number" min="0" class="form-control form-control-sm" value="@Math.Min(Model.ActiveCycle.TotalPaginas, Model.ActiveCycle.PaginaActual + 15)" disabled="@cycleCompleted" required />
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label small">Notas de sesión</label>
-                                <input name="Descripcion" class="form-control form-control-sm" placeholder="Lectura vespertina sin distracciones" />
+                                <input name="Descripcion" class="form-control form-control-sm" placeholder="Lectura vespertina sin distracciones" disabled="@cycleCompleted" />
                             </div>
                             <div class="col-12 d-flex justify-content-between align-items-center mt-2">
-                                <button type="submit" class="btn btn-primary btn-sm">Guardar sesión y calcular PPM</button>
+                                <button type="submit" id="btnSaveSession" class="btn btn-primary btn-sm" disabled="@cycleCompleted">Guardar sesión y calcular PPM</button>
                                 <span class="small text-muted" id="swPauseCount">0 pausa(s) registrada(s)</span>
                             </div>
                         </form>
@@ -149,6 +159,7 @@
                         <thead>
                             <tr>
                                 <th>Libro</th>
+                                <th>Horario (México)</th>
                                 <th>Páginas</th>
                                 <th>Min. netos</th>
                                 <th>PPM</th>
@@ -161,6 +172,7 @@
                             {
                                 <tr>
                                     <td>@s.TituloLibro <small class="text-muted">(#@s.NumeroLectura)</small></td>
+                                    <td class="small">@s.FechaInicioLocal.ToString("dd/MM HH:mm") &ndash; @(s.FechaFinLocal?.ToString("HH:mm") ?? "—")</td>
                                     <td>@s.PaginaInicio &rarr; @s.PaginaFin</td>
                                     <td>@s.MinutosNetos min</td>
                                     <td><span class="badge bg-info text-dark">@s.PaginasPorMinuto.ToString("0.00")</span></td>
@@ -170,7 +182,7 @@
                             }
                             @if (Model.Sessions.Count == 0)
                             {
-                                <tr><td colspan="6" class="text-center text-muted py-3">Sin sesiones registradas aún.</td></tr>
+                                <tr><td colspan="7" class="text-center text-muted py-3">Sin sesiones registradas aún.</td></tr>
                             }
                         </tbody>
                     </table>
@@ -319,10 +331,20 @@
     const inputIni = document.getElementById('inputFechaInicio');
     const inputFin = document.getElementById('inputFechaFin');
     const inputPausas = document.getElementById('inputPausasJson');
+    const appliedAlert = document.getElementById('swAppliedAlert');
 
     if (!btnStart) return;
 
-    const toLocalInputUtc = (d) => d.toISOString().slice(0, 16);
+    const mxFormatter = new Intl.DateTimeFormat('sv-SE', {
+        timeZone: 'America/Mexico_City',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+    });
+    const toLocalInputMx = (d) => mxFormatter.format(d).replace(' ', 'T');
     const fmt = (ms) => {
         const s = Math.max(0, Math.floor(ms / 1000));
         const h = String(Math.floor(s / 3600)).padStart(2, '0');
@@ -338,18 +360,28 @@
     };
 
     btnStart.addEventListener('click', () => {
+        if (timerId) {
+            clearInterval(timerId);
+            timerId = null;
+        }
         startTime = new Date();
         totalPausedMs = 0;
         pauses.length = 0;
         pauseStart = null;
+        inputPausas.value = '';
+        display.textContent = '00:00:00';
+        pauseCount.textContent = '0 pausa(s) registrada(s)';
+        btnPause.textContent = 'Pausar';
         btnStart.disabled = true;
         btnPause.disabled = false;
         btnFinish.disabled = false;
+        if (appliedAlert) appliedAlert.classList.add('d-none');
         state.textContent = 'Sesión en curso...';
         timerId = setInterval(tick, 500);
     });
 
     btnPause.addEventListener('click', () => {
+        if (!startTime) return;
         if (!pauseStart) {
             pauseStart = new Date();
             btnPause.textContent = 'Reanudar';
@@ -367,18 +399,27 @@
     });
 
     btnFinish.addEventListener('click', () => {
+        if (!startTime) return;
         if (pauseStart) {
             const pauseEnd = new Date();
             pauses.push({ horaInicio: pauseStart.toISOString(), horaFin: pauseEnd.toISOString(), segundosPausa: Math.max(0, Math.round((pauseEnd - pauseStart) / 1000)), motivo: 'Cierre de pausa' });
             pauseStart = null;
         }
         clearInterval(timerId);
+        timerId = null;
         const endTime = new Date();
-        inputIni.value = toLocalInputUtc(startTime);
-        inputFin.value = toLocalInputUtc(endTime);
+        inputIni.value = toLocalInputMx(startTime);
+        inputFin.value = toLocalInputMx(endTime);
         inputPausas.value = JSON.stringify(pauses);
         pauseCount.textContent = `${pauses.length} pausa(s) aplicada(s)`;
-        state.textContent = 'Tiempos aplicados al formulario.';
+        state.textContent = 'Tiempo aplicado. Ahora presiona Guardar sesión';
+        if (appliedAlert) appliedAlert.classList.remove('d-none');
+        btnPause.textContent = 'Pausar';
+        btnPause.disabled = true;
+        btnFinish.disabled = true;
+        btnStart.disabled = false;
+        btnStart.textContent = 'Iniciar nueva sesión';
+        startTime = null;
     });
 })();
 </script>

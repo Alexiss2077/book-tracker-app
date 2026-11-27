@@ -403,6 +403,172 @@ public class E7aReadingReviewsHabitsTests
         }
     }
 
+    [Theory]
+    [InlineData(HotSwapOptions.PostgresEngine)]
+    [InlineData(HotSwapOptions.SqlServerEngine)]
+    public async Task E7a_B1Fixes_PercentageRecalculation_CompletedCycleBlock_MexicoTimeAndPauses_WorkProperly(string engine)
+    {
+        await using var factory = CreateFactory(engine);
+        long userId = 0, bookId = 0, edId = 0;
+
+        try
+        {
+            userId = await CreateTempUserAsync(factory.Services, $"e7a_fix_{Guid.NewGuid():N}"[..18]);
+            (bookId, edId) = await CreateTempBookWithGenreAsync(factory.Services, GenerateValidIsbn13(engine == HotSwapOptions.PostgresEngine ? 501 : 601), numeroPaginas: 496);
+
+            long ejId, cicloId;
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+                var estadoLeyendo = await db.EstadoLectura.FirstAsync(e => e.CodigoEstado == "LEYENDO");
+                var ej = new EjemplarUsuario
+                {
+                    IdUsuario = userId,
+                    IdEdicion = edId,
+                    IdEstadoLectura = estadoLeyendo.IdEstadoLectura,
+                    FechaAltaBiblioteca = DateOnly.FromDateTime(DateTime.UtcNow)
+                };
+                db.EjemplarUsuario.Add(ej);
+                await db.SaveChangesAsync();
+                ejId = ej.IdEjemplarUsuario;
+
+                var ciclo = new CicloLectura
+                {
+                    IdEjemplarUsuario = ejId,
+                    NumeroLectura = 1,
+                    FechaInicio = DateOnly.FromDateTime(DateTime.UtcNow),
+                    EstadoCiclo = "EN_CURSO"
+                };
+                db.CicloLectura.Add(ciclo);
+                await db.SaveChangesAsync();
+                cicloId = ciclo.IdCicloLectura;
+
+                // Caso 2: Dato guardado erróneo en BD (23.00% cuando pág. actual = 40 / 496 => debe mostrar 8.06%)
+                db.ProgresoLectura.Add(new ProgresoLectura
+                {
+                    IdCicloLectura = cicloId,
+                    PaginaActual = 40,
+                    PorcentajeAvance = 23.00m,
+                    FechaRegistro = DateTime.UtcNow
+                });
+                await db.SaveChangesAsync();
+            }
+
+            var client = CreateClient(factory, userId);
+
+            // 2) Recálculo en vivo de porcentaje (40 / 496 = 8.06%, nunca 23%) + 5) aviso de cronómetro + 1) reinicio de pausas en JS
+            var dashHtml = WebUtility.HtmlDecode(await client.GetStringAsync($"/Reading?idEjemplar={ejId}"));
+            Assert.Contains("Pág. 40 / 496 (8.06%)", dashHtml);
+            Assert.DoesNotContain("(23%)", dashHtml);
+            Assert.Contains("Hora México", dashHtml);
+            Assert.Contains("Tiempo aplicado. Ahora presiona Guardar sesión", dashHtml);
+            Assert.Contains("pauses.length = 0;", dashHtml);
+            Assert.Contains("inputPausas.value = '';", dashHtml);
+
+            // 1) Aislamiento de pausas entre sesiones + 4) Conversión Hora México (11:27..11:47 -> 17:27Z..17:47Z en UTC-6)
+            var formToken = ExtractAntiForgeryToken(dashHtml, "CompleteSession");
+            var twoPauses = JsonSerializer.Serialize(new[]
+            {
+                new { horaInicio = "2026-11-27T17:30:00Z", horaFin = "2026-11-27T17:32:00Z", segundosPausa = 120, motivo = "Pausa 1" },
+                new { horaInicio = "2026-11-27T17:40:00Z", horaFin = "2026-11-27T17:41:00Z", segundosPausa = 60, motivo = "Pausa 2" }
+            });
+            var mvcSessionResp = await client.PostAsync("/Reading/CompleteSession", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = formToken,
+                ["IdEjemplarUsuario"] = ejId.ToString(),
+                ["FechaInicio"] = "2026-11-27T11:27",
+                ["FechaFin"] = "2026-11-27T11:47",
+                ["PaginaInicio"] = "40",
+                ["PaginaFin"] = "55",
+                ["PausasJson"] = twoPauses
+            }));
+            Assert.Equal(HttpStatusCode.Redirect, mvcSessionResp.StatusCode);
+
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+                var s = await db.SesionLectura
+                    .Include(x => x.PausaSesionLectura)
+                    .OrderByDescending(x => x.IdSesionLectura)
+                    .FirstAsync(x => x.IdCicloLectura == cicloId);
+
+                Assert.Equal(2, s.PausaSesionLectura.Count);
+                Assert.Equal(17, s.FechaInicio.Hour);
+                Assert.Equal(27, s.FechaInicio.Minute);
+                Assert.Equal(17, s.FechaFin!.Value.Hour);
+                Assert.Equal(47, s.FechaFin.Value.Minute);
+                Assert.Equal(17, s.MinutosNetos); // 20 min - 3 min pausas = 17 min netos
+            }
+
+            var afterMvcHtml = WebUtility.HtmlDecode(await client.GetStringAsync($"/Reading?idEjemplar={ejId}"));
+            Assert.Contains("11:27", afterMvcHtml);
+            Assert.Contains("11:47", afterMvcHtml);
+
+            // Segunda sesión sin pausas: debe quedar en 0 pausas (sin acumular las 2 anteriores) y marcar ciclo COMPLETADO al llegar a 496
+            var completeResp = await client.PostAsJsonAsync("/api/reading/sessions/complete", new
+            {
+                idEjemplarUsuario = ejId,
+                fechaInicio = DateTime.UtcNow.AddMinutes(-30),
+                fechaFin = DateTime.UtcNow,
+                paginaInicio = 55,
+                paginaFin = 496
+            });
+            Assert.Equal(HttpStatusCode.Created, completeResp.StatusCode);
+
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+                var sessions = await db.SesionLectura.Include(x => x.PausaSesionLectura)
+                    .Where(x => x.IdCicloLectura == cicloId)
+                    .OrderBy(x => x.IdSesionLectura)
+                    .ToListAsync();
+                Assert.Equal(2, sessions.Count);
+                Assert.Equal(2, sessions[0].PausaSesionLectura.Count);
+                Assert.Empty(sessions[1].PausaSesionLectura);
+            }
+
+            // 3) Bloqueo si el ciclo activo está COMPLETADO
+            var blockedApiResp = await client.PostAsJsonAsync("/api/reading/sessions/complete", new
+            {
+                idEjemplarUsuario = ejId,
+                fechaInicio = DateTime.UtcNow.AddMinutes(-10),
+                fechaFin = DateTime.UtcNow,
+                paginaInicio = 1,
+                paginaFin = 5
+            });
+            Assert.Equal(HttpStatusCode.Conflict, blockedApiResp.StatusCode);
+            var blockedJson = await blockedApiResp.Content.ReadAsStringAsync();
+            Assert.Contains("relectura", blockedJson, StringComparison.OrdinalIgnoreCase);
+
+            var completedHtml = WebUtility.HtmlDecode(await client.GetStringAsync($"/Reading?idEjemplar={ejId}"));
+            Assert.Contains("Inicia un ciclo de relectura", completedHtml);
+
+            // Tras iniciar ciclo de relectura, ya permite guardar nueva sesión
+            var rereadToken = ExtractAntiForgeryToken(completedHtml, "StartCycle");
+            var startReread = await client.PostAsync("/Reading/StartCycle", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = rereadToken,
+                ["idEjemplarUsuario"] = ejId.ToString(),
+                ["esRelectura"] = "true"
+            }));
+            Assert.Equal(HttpStatusCode.Redirect, startReread.StatusCode);
+
+            var rereadSessionResp = await client.PostAsJsonAsync("/api/reading/sessions/complete", new
+            {
+                idEjemplarUsuario = ejId,
+                fechaInicio = DateTime.UtcNow.AddMinutes(-10),
+                fechaFin = DateTime.UtcNow,
+                paginaInicio = 0,
+                paginaFin = 20
+            });
+            Assert.Equal(HttpStatusCode.Created, rereadSessionResp.StatusCode);
+        }
+        finally
+        {
+            await CleanupE7aArtifactsAsync(factory.Services, userId, 0, bookId);
+        }
+    }
+
     private static async Task<long> CreateTempUserAsync(IServiceProvider services, string username)
     {
         using var scope = services.CreateScope();
@@ -419,7 +585,10 @@ public class E7aReadingReviewsHabitsTests
         return u.IdUsuario;
     }
 
-    private static async Task<(long IdLibro, long IdEdicion)> CreateTempBookWithGenreAsync(IServiceProvider services, string isbn13)
+    private static async Task<(long IdLibro, long IdEdicion)> CreateTempBookWithGenreAsync(
+        IServiceProvider services,
+        string isbn13,
+        int numeroPaginas = 200)
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
@@ -446,7 +615,7 @@ public class E7aReadingReviewsHabitsTests
             IdFormatoLibro = idFormato,
             Isbn13 = isbn13,
             AnioEdicion = 2024,
-            NumeroPaginas = 200,
+            NumeroPaginas = numeroPaginas,
             Descripcion = "Edición temporal E7a"
         };
         db.Edicion.Add(ed);
