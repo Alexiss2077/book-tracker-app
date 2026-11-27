@@ -1,64 +1,64 @@
 @model BookTracker.Web.Models.EstadisticaMensual
 
 @{
-    ViewData["Title"] = "Create";
+    ViewData["Title"] = "Estadística mensual — Crear nuevo";
 }
 
-<h1>Create</h1>
+<h1>Crear nuevo</h1>
 
-<h4>EstadisticaMensual</h4>
+<h4>Estadística mensual</h4>
 <hr />
 <div class="row">
     <div class="col-md-4">
         <form asp-action="Create">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <div class="form-group">
-                <label asp-for="IdUsuario" class="control-label"></label>
+                <label asp-for="IdUsuario" class="control-label">ID usuario</label>
                 <select asp-for="IdUsuario" class ="form-control" asp-items="ViewBag.IdUsuario"><option value="">-- Seleccione --</option></select>
             </div>
             <div class="form-group">
-                <label asp-for="IdNivelLector" class="control-label"></label>
+                <label asp-for="IdNivelLector" class="control-label">ID nivel lector</label>
                 <select asp-for="IdNivelLector" class ="form-control" asp-items="ViewBag.IdNivelLector"><option value="">-- Seleccione --</option></select>
             </div>
             <div class="form-group">
-                <label asp-for="Anio" class="control-label"></label>
+                <label asp-for="Anio" class="control-label">Año</label>
                 <input asp-for="Anio" class="form-control" />
                 <span asp-validation-for="Anio" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="Mes" class="control-label"></label>
+                <label asp-for="Mes" class="control-label">Mes</label>
                 <input asp-for="Mes" class="form-control" />
                 <span asp-validation-for="Mes" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="TotalMinutos" class="control-label"></label>
+                <label asp-for="TotalMinutos" class="control-label">Total minutos</label>
                 <input asp-for="TotalMinutos" class="form-control" />
                 <span asp-validation-for="TotalMinutos" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="TotalPaginas" class="control-label"></label>
+                <label asp-for="TotalPaginas" class="control-label">Total páginas</label>
                 <input asp-for="TotalPaginas" class="form-control" />
                 <span asp-validation-for="TotalPaginas" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="LibrosTerminados" class="control-label"></label>
+                <label asp-for="LibrosTerminados" class="control-label">Libros terminados</label>
                 <input asp-for="LibrosTerminados" class="form-control" />
                 <span asp-validation-for="LibrosTerminados" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="Descripcion" class="control-label"></label>
+                <label asp-for="Descripcion" class="control-label">Descripción</label>
                 <input asp-for="Descripcion" class="form-control" />
                 <span asp-validation-for="Descripcion" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <input type="submit" value="Create" class="btn btn-primary" />
+                <input type="submit" value="Crear nuevo" class="btn btn-primary" />
             </div>
         </form>
     </div>
 </div>
 
 <div>
-    <a asp-action="Index">Back to List</a>
+    <a asp-action="Index">Volver a la lista</a>
 </div>
 
 @section Scripts {

@@ -1,67 +1,49 @@
 @model IEnumerable<BookTracker.Web.Models.SesionLectura>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Sesión lectura — Lista";
 }
 
-<h1>Index</h1>
+<h1>Sesión lectura <small class="text-muted fs-5">&mdash; Lista</small></h1>
 
 <p>
-    <a asp-action="Create">Create New</a>
+    <a asp-action="Create">Crear nuevo</a>
 </p>
 <table class="table">
     <thead>
         <tr>
             <th>
-                @Html.DisplayNameFor(model => model.FechaInicio)
+                Fecha inicio
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.FechaFin)
+                Fecha fin
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.PaginaInicio)
+                Página inicio
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.PaginaFin)
+                Página fin
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.MinutosNetos)
+                Minutos netos
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.PaginasPorMinuto)
+                Páginas por minuto
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.Descripcion)
+                Descripción
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.CreadoPor)
+                Estatus
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.FechaCreacion)
+                Ciclo lectura
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.ModificadoPor)
+                Dispositivo usuario
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.FechaModificacion)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.EliminadoPor)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.FechaEliminacion)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Estatus)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.IdCicloLecturaNavigation)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.IdDispositivoUsuarioNavigation)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.IdLugarLecturaNavigation)
+                Lugar lectura
             </th>
             <th></th>
         </tr>
@@ -91,24 +73,6 @@
                 @Html.DisplayFor(modelItem => item.Descripcion)
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.CreadoPor)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.FechaCreacion)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.ModificadoPor)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.FechaModificacion)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.EliminadoPor)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.FechaEliminacion)
-            </td>
-            <td>
                 @Html.DisplayFor(modelItem => item.Estatus)
             </td>
             <td>
@@ -121,9 +85,9 @@
                 @Html.DisplayFor(modelItem => item.IdLugarLecturaNavigation.NombreLugar)
             </td>
             <td>
-                <a asp-action="Edit" asp-route-id="@item.IdSesionLectura">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.IdSesionLectura">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.IdSesionLectura">Delete</a>
+                <a asp-action="Edit" asp-route-id="@item.IdSesionLectura">Editar</a> |
+                <a asp-action="Details" asp-route-id="@item.IdSesionLectura">Detalles</a> |
+                <a asp-action="Delete" asp-route-id="@item.IdSesionLectura">Eliminar (baja lógica)</a>
             </td>
         </tr>
 }

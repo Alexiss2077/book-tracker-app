@@ -1,101 +1,102 @@
 @model BookTracker.Web.Models.SesionUsuario
+@inject BookTracker.Web.Services.IAuditUserResolver AuditUsers
 
 @{
-    ViewData["Title"] = "Details";
+    ViewData["Title"] = "Sesión usuario — Detalles";
 }
 
-<h1>Details</h1>
+<h1>Detalles</h1>
 
 <div>
-    <h4>SesionUsuario</h4>
+    <h4>Sesión usuario</h4>
     <hr />
     <dl class="row">
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.IpOrigen)
+            IP origen
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.IpOrigen)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.AgenteUsuario)
+            Agente usuario
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.AgenteUsuario)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.FechaInicio)
+            Fecha inicio
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.FechaInicio)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.FechaExpiracion)
+            Fecha expiración
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.FechaExpiracion)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.FechaCierre)
+            Fecha cierre
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.FechaCierre)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Descripcion)
+            Descripción
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.Descripcion)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.CreadoPor)
+            Creado por
         </dt>
         <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.CreadoPor)
+            @(await AuditUsers.ResolveAsync(Model.CreadoPor))
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.FechaCreacion)
+            Fecha creación
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.FechaCreacion)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.ModificadoPor)
+            Modificado por
         </dt>
         <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.ModificadoPor)
+            @(await AuditUsers.ResolveAsync(Model.ModificadoPor))
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.FechaModificacion)
+            Fecha modificación
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.FechaModificacion)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.EliminadoPor)
+            Eliminado por
         </dt>
         <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.EliminadoPor)
+            @(await AuditUsers.ResolveAsync(Model.EliminadoPor))
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.FechaEliminacion)
+            Fecha eliminación
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.FechaEliminacion)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Estatus)
+            Estatus
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.Estatus)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.IdDispositivoUsuarioNavigation)
+            Dispositivo usuario
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.IdDispositivoUsuarioNavigation.NombreDispositivo)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.IdUsuarioNavigation)
+            Usuario
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.IdUsuarioNavigation.NombreUsuario)
@@ -103,5 +104,5 @@
     </dl>
 </div>
 <div>
-<a asp-action="Index">Back to List</a>
+<a asp-action="Index">Volver a la lista</a>
 </div>

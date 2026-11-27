@@ -1,41 +1,41 @@
 @model BookTracker.Web.Models.SerieLibro
 
 @{
-    ViewData["Title"] = "Create";
+    ViewData["Title"] = "Serie libro — Crear nuevo";
 }
 
-<h1>Create</h1>
+<h1>Crear nuevo</h1>
 
-<h4>SerieLibro</h4>
+<h4>Serie libro</h4>
 <hr />
 <div class="row">
     <div class="col-md-4">
         <form asp-action="Create">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <div class="form-group">
-                <label asp-for="NombreSerie" class="control-label"></label>
+                <label asp-for="NombreSerie" class="control-label">Nombre serie</label>
                 <input asp-for="NombreSerie" class="form-control" />
                 <span asp-validation-for="NombreSerie" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="TotalVolumenes" class="control-label"></label>
+                <label asp-for="TotalVolumenes" class="control-label">Total volúmenes</label>
                 <input asp-for="TotalVolumenes" class="form-control" />
                 <span asp-validation-for="TotalVolumenes" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="Descripcion" class="control-label"></label>
+                <label asp-for="Descripcion" class="control-label">Descripción</label>
                 <input asp-for="Descripcion" class="form-control" />
                 <span asp-validation-for="Descripcion" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <input type="submit" value="Create" class="btn btn-primary" />
+                <input type="submit" value="Crear nuevo" class="btn btn-primary" />
             </div>
         </form>
     </div>
 </div>
 
 <div>
-    <a asp-action="Index">Back to List</a>
+    <a asp-action="Index">Volver a la lista</a>
 </div>
 
 @section Scripts {

@@ -1,12 +1,12 @@
 @model BookTracker.Web.Models.ArchivoDigital
 
 @{
-    ViewData["Title"] = "Edit";
+    ViewData["Title"] = "Archivo digital — Editar";
 }
 
-<h1>Edit</h1>
+<h1>Editar</h1>
 
-<h4>ArchivoDigital</h4>
+<h4>Archivo digital</h4>
 <hr />
 <div class="row">
     <div class="col-md-4">
@@ -14,49 +14,49 @@
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <input type="hidden" asp-for="IdArchivoDigital" />
             <div class="form-group">
-                <label asp-for="IdEjemplarUsuario" class="control-label"></label>
+                <label asp-for="IdEjemplarUsuario" class="control-label">ID ejemplar usuario</label>
                 <select asp-for="IdEjemplarUsuario" class="form-control" asp-items="ViewBag.IdEjemplarUsuario"><option value="">-- Seleccione --</option></select>
                 <span asp-validation-for="IdEjemplarUsuario" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="IdSuscripcionLectura" class="control-label"></label>
+                <label asp-for="IdSuscripcionLectura" class="control-label">ID suscripción lectura</label>
                 <select asp-for="IdSuscripcionLectura" class="form-control" asp-items="ViewBag.IdSuscripcionLectura"><option value="">-- Seleccione --</option></select>
                 <span asp-validation-for="IdSuscripcionLectura" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="FormatoArchivo" class="control-label"></label>
+                <label asp-for="FormatoArchivo" class="control-label">Formato archivo</label>
                 <input asp-for="FormatoArchivo" class="form-control" />
                 <span asp-validation-for="FormatoArchivo" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="RutaAlmacenamiento" class="control-label"></label>
+                <label asp-for="RutaAlmacenamiento" class="control-label">Ruta almacenamiento</label>
                 <input asp-for="RutaAlmacenamiento" class="form-control" />
                 <span asp-validation-for="RutaAlmacenamiento" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="TamanoBytes" class="control-label"></label>
+                <label asp-for="TamanoBytes" class="control-label">Tamaño bytes</label>
                 <input asp-for="TamanoBytes" class="form-control" />
                 <span asp-validation-for="TamanoBytes" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="HashSha256" class="control-label"></label>
+                <label asp-for="HashSha256" class="control-label">Hash SHA-256</label>
                 <input asp-for="HashSha256" class="form-control" />
                 <span asp-validation-for="HashSha256" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="Descripcion" class="control-label"></label>
+                <label asp-for="Descripcion" class="control-label">Descripción</label>
                 <input asp-for="Descripcion" class="form-control" />
                 <span asp-validation-for="Descripcion" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <input type="submit" value="Save" class="btn btn-primary" />
+                <input type="submit" value="Guardar" class="btn btn-primary" />
             </div>
         </form>
     </div>
 </div>
 
 <div>
-    <a asp-action="Index">Back to List</a>
+    <a asp-action="Index">Volver a la lista</a>
 </div>
 
 @section Scripts {

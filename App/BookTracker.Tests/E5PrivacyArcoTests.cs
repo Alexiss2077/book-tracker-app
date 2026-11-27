@@ -607,4 +607,188 @@ public class E5PrivacyArcoTests
             await CleanupArcoUserByIdAsync(factory.Services, userId);
         }
     }
+
+    private sealed class SessionHeaderAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
+    {
+        public SessionHeaderAuthHandler(
+            IOptionsMonitor<AuthenticationSchemeOptions> options,
+            ILoggerFactory logger,
+            UrlEncoder encoder) : base(options, logger, encoder) { }
+
+        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+        {
+            if (!Request.Headers.TryGetValue("X-Db-Actor-Id", out var rawId) ||
+                !long.TryParse(rawId, out var actorId))
+            {
+                return Task.FromResult(AuthenticateResult.NoResult());
+            }
+
+            // Sin claims 'permiso' ni 'Role' preinyectados: DynamicPermissionAuthorizationHandler consultará rol_permiso en la BD
+            var claims = new List<Claim>
+            {
+                new(ClaimTypes.NameIdentifier, actorId.ToString()),
+                new(ClaimTypes.Name, $"actor_{actorId}"),
+                new("bt:session_hash", "e5-db-rbac-verify")
+            };
+
+            var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, "DbBackedScheme"));
+            return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, "DbBackedScheme")));
+        }
+    }
+
+    private static WebApplicationFactory<Program> CreateDbBackedAuthFactory(string engine) =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureAppConfiguration((_, cfg) =>
+            {
+                cfg.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["active_engine"] = engine,
+                    ["Security:LoginRateLimitPerMinute"] = "200"
+                });
+            });
+
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddAuthentication(options =>
+                {
+                    options.DefaultAuthenticateScheme = "DbBackedScheme";
+                    options.DefaultChallengeScheme = "DbBackedScheme";
+                    options.DefaultForbidScheme = "DbBackedScheme";
+                })
+                .AddScheme<AuthenticationSchemeOptions, SessionHeaderAuthHandler>("DbBackedScheme", _ => { });
+            });
+        });
+
+    [Theory]
+    [InlineData(HotSwapOptions.PostgresEngine)]
+    [InlineData(HotSwapOptions.SqlServerEngine)]
+    public async Task DatabaseRbac_OficialPrivacidad_GetsArcoResolverFromDb_OnBothEngines(string engine)
+    {
+        await using var factory = CreateDbBackedAuthFactory(engine);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+            var hasDbMapping = await db.RolPermiso.AnyAsync(rp =>
+                rp.IdRolNavigation.CodigoRol == "OFICIAL_PRIVACIDAD" &&
+                rp.IdPermisoNavigation.CodigoPermiso == "ARCO_RESOLVER");
+            Assert.True(hasDbMapping, $"Falta fila rol_permiso (OFICIAL_PRIVACIDAD -> ARCO_RESOLVER) en {engine}.");
+        }
+
+        var officerClient = CreateHttpsClient(factory);
+        officerClient.DefaultRequestHeaders.Add("X-Db-Actor-Id", "2"); // gabriela_deleon (OFICIAL_PRIVACIDAD)
+
+        var resp = await officerClient.GetAsync("/Privacy/Officer");
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(HotSwapOptions.PostgresEngine)]
+    [InlineData(HotSwapOptions.SqlServerEngine)]
+    public async Task CategoryF_SensitiveFields_AreMaskedForForeignUsers_AcrossAllFiveAdminEntities_OnBothEngines(string engine)
+    {
+        await using var factory = CreateDbBackedAuthFactory(engine);
+        var adminClient = CreateHttpsClient(factory);
+        adminClient.DefaultRequestHeaders.Add("X-Db-Actor-Id", "1"); // cesar_deluna (ADMIN_SISTEMA)
+
+        long foreignCitaId, foreignResenaId, foreignMensajeId, foreignArcoId, foreignPerfilId, ownArcoId;
+        string foreignCitaText, foreignResenaText, foreignMensajeText, foreignArcoDetail, ownArcoDetail;
+        string? foreignBio;
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+
+            var foreignCita = await db.Cita.AsNoTracking()
+                .FirstAsync(c => c.IdCicloLecturaNavigation.IdEjemplarUsuarioNavigation.IdUsuario != 1);
+            foreignCitaId = foreignCita.IdCita;
+            foreignCitaText = foreignCita.TextoCita;
+
+            var foreignResena = await db.Resena.AsNoTracking()
+                .FirstAsync(r => r.IdCicloLecturaNavigation.IdEjemplarUsuarioNavigation.IdUsuario != 1);
+            foreignResenaId = foreignResena.IdResena;
+            foreignResenaText = foreignResena.ContenidoResena;
+
+            var foreignMensaje = await db.MensajeClub.AsNoTracking().FirstAsync(m => m.IdUsuario != 1);
+            foreignMensajeId = foreignMensaje.IdMensajeClub;
+            foreignMensajeText = foreignMensaje.ContenidoMensaje;
+
+            var foreignArco = await db.SolicitudArco.AsNoTracking().FirstAsync(s => s.IdUsuario != 1);
+            foreignArcoId = foreignArco.IdSolicitudArco;
+            foreignArcoDetail = foreignArco.DetalleSolicitud;
+
+            var ownArco = await db.SolicitudArco.AsNoTracking().FirstAsync(s => s.IdUsuario == 1);
+            ownArcoId = ownArco.IdSolicitudArco;
+            ownArcoDetail = ownArco.DetalleSolicitud;
+
+            var foreignPerfil = await db.PerfilUsuario.AsNoTracking()
+                .FirstAsync(p => p.IdUsuario != 1 && p.Biografia != null && p.Biografia != "");
+            foreignPerfilId = foreignPerfil.IdPerfilUsuario;
+            foreignBio = foreignPerfil.Biografia;
+        }
+
+        var checks = new[]
+        {
+            ("Cita", foreignCitaId, foreignCitaText),
+            ("Resena", foreignResenaId, foreignResenaText),
+            ("MensajeClub", foreignMensajeId, foreignMensajeText),
+            ("SolicitudArco", foreignArcoId, foreignArcoDetail),
+            ("PerfilUsuario", foreignPerfilId, foreignBio!)
+        };
+
+        foreach (var (ctrl, rowId, secretText) in checks)
+        {
+            var detailsHtml = WebUtility.HtmlDecode(await adminClient.GetStringAsync($"/Admin/{ctrl}/Details/{rowId}"));
+            Assert.Contains("[CONTENIDO PROTEGIDO POR PRIVACIDAD]", detailsHtml);
+            Assert.DoesNotContain(secretText, detailsHtml);
+
+            var editResp = await adminClient.GetAsync($"/Admin/{ctrl}/Edit/{rowId}");
+            Assert.Equal(HttpStatusCode.Forbidden, editResp.StatusCode);
+
+            var delResp = await adminClient.GetAsync($"/Admin/{ctrl}/Delete/{rowId}");
+            Assert.Equal(HttpStatusCode.Forbidden, delResp.StatusCode);
+        }
+
+        // Su propio registro sí se muestra al autor
+        var ownDetailsHtml = WebUtility.HtmlDecode(await adminClient.GetStringAsync($"/Admin/SolicitudArco/Details/{ownArcoId}"));
+        Assert.Contains(ownArcoDetail, ownDetailsHtml);
+    }
+
+    [Fact]
+    public async Task BrandingHomeCredits_AndCrudPolish_AreSpanishAndClean()
+    {
+        await using var factory = CreateFactory();
+        var anonClient = CreateHttpsClient(factory);
+
+        var homeHtml = WebUtility.HtmlDecode(await anonClient.GetStringAsync("/"));
+        Assert.Contains("Book Tracker", homeHtml);
+        Assert.DoesNotContain(">BookTracker.Web<", homeHtml);
+        Assert.DoesNotContain("- BookTracker.Web<", homeHtml);
+        Assert.DoesNotContain("Learn about", homeHtml);
+        Assert.DoesNotContain("Admin (A1–B9)", homeHtml);
+
+        var creditsHtml = WebUtility.HtmlDecode(await anonClient.GetStringAsync("/Privacy/Credits"));
+        Assert.Contains("M.C. Carmina González Escobedo", creditsHtml);
+        Assert.Contains("M.C. Rubén M. Riojas Rodríguez", creditsHtml);
+        Assert.Contains("Ing. Mayela del C. Valadez Zamarrón", creditsHtml);
+        Assert.Contains("Ing. Javier Martínez Campos", creditsHtml);
+
+        await using var dbAuthFactory = CreateDbBackedAuthFactory(HotSwapOptions.PostgresEngine);
+        var adminClient = CreateHttpsClient(dbAuthFactory);
+        adminClient.DefaultRequestHeaders.Add("X-Db-Actor-Id", "1");
+
+        var edicionIndexHtml = WebUtility.HtmlDecode(await adminClient.GetStringAsync("/Admin/Edicion"));
+        Assert.Contains("Crear nuevo", edicionIndexHtml);
+        Assert.Contains("Editar", edicionIndexHtml);
+        Assert.Contains("Detalles", edicionIndexHtml);
+        Assert.Contains("Eliminar (baja lógica)", edicionIndexHtml);
+        Assert.Contains("Estatus", edicionIndexHtml);
+        Assert.DoesNotContain("Navigation", edicionIndexHtml);
+        Assert.DoesNotContain("Creado por", edicionIndexHtml);
+
+        var libroDetailsHtml = WebUtility.HtmlDecode(await adminClient.GetStringAsync("/Admin/Libro/Details/1"));
+        Assert.Contains("Creado por", libroDetailsHtml);
+        Assert.Contains("cesar_deluna", libroDetailsHtml);
+    }
 }

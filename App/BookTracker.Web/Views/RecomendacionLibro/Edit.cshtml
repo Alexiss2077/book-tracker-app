@@ -1,12 +1,12 @@
 @model BookTracker.Web.Models.RecomendacionLibro
 
 @{
-    ViewData["Title"] = "Edit";
+    ViewData["Title"] = "Recomendación libro — Editar";
 }
 
-<h1>Edit</h1>
+<h1>Editar</h1>
 
-<h4>RecomendacionLibro</h4>
+<h4>Recomendación libro</h4>
 <hr />
 <div class="row">
     <div class="col-md-4">
@@ -14,22 +14,22 @@
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <input type="hidden" asp-for="IdRecomendacionLibro" />
             <div class="form-group">
-                <label asp-for="IdUsuarioEmisor" class="control-label"></label>
+                <label asp-for="IdUsuarioEmisor" class="control-label">ID usuario emisor</label>
                 <select asp-for="IdUsuarioEmisor" class="form-control" asp-items="ViewBag.IdUsuarioEmisor"><option value="">-- Seleccione --</option></select>
                 <span asp-validation-for="IdUsuarioEmisor" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="IdUsuarioReceptor" class="control-label"></label>
+                <label asp-for="IdUsuarioReceptor" class="control-label">ID usuario receptor</label>
                 <select asp-for="IdUsuarioReceptor" class="form-control" asp-items="ViewBag.IdUsuarioReceptor"><option value="">-- Seleccione --</option></select>
                 <span asp-validation-for="IdUsuarioReceptor" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="IdLibro" class="control-label"></label>
+                <label asp-for="IdLibro" class="control-label">ID libro</label>
                 <select asp-for="IdLibro" class="form-control" asp-items="ViewBag.IdLibro"><option value="">-- Seleccione --</option></select>
                 <span asp-validation-for="IdLibro" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="MensajeRecomendacion" class="control-label"></label>
+                <label asp-for="MensajeRecomendacion" class="control-label">Mensaje recomendación</label>
                 <input asp-for="MensajeRecomendacion" class="form-control" />
                 <span asp-validation-for="MensajeRecomendacion" class="text-danger"></span>
             </div>
@@ -39,24 +39,24 @@
                 </label>
             </div>
             <div class="form-group">
-                <label asp-for="FechaRecomendacion" class="control-label"></label>
+                <label asp-for="FechaRecomendacion" class="control-label">Fecha recomendación</label>
                 <input asp-for="FechaRecomendacion" class="form-control" />
                 <span asp-validation-for="FechaRecomendacion" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="Descripcion" class="control-label"></label>
+                <label asp-for="Descripcion" class="control-label">Descripción</label>
                 <input asp-for="Descripcion" class="form-control" />
                 <span asp-validation-for="Descripcion" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <input type="submit" value="Save" class="btn btn-primary" />
+                <input type="submit" value="Guardar" class="btn btn-primary" />
             </div>
         </form>
     </div>
 </div>
 
 <div>
-    <a asp-action="Index">Back to List</a>
+    <a asp-action="Index">Volver a la lista</a>
 </div>
 
 @section Scripts {

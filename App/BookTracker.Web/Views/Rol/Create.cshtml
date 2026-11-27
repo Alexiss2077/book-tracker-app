@@ -1,10 +1,10 @@
 @model BookTracker.Web.Models.Rol
 
 @{
-    ViewData["Title"] = "Create";
+    ViewData["Title"] = "Rol — Crear nuevo";
 }
 
-<h1>Create</h1>
+<h1>Crear nuevo</h1>
 
 <h4>Rol</h4>
 <hr />
@@ -13,34 +13,34 @@
         <form asp-action="Create">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <div class="form-group">
-                <label asp-for="CodigoRol" class="control-label"></label>
+                <label asp-for="CodigoRol" class="control-label">Código rol</label>
                 <input asp-for="CodigoRol" class="form-control" />
                 <span asp-validation-for="CodigoRol" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="NombreRol" class="control-label"></label>
+                <label asp-for="NombreRol" class="control-label">Nombre rol</label>
                 <input asp-for="NombreRol" class="form-control" />
                 <span asp-validation-for="NombreRol" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="NivelJerarquia" class="control-label"></label>
+                <label asp-for="NivelJerarquia" class="control-label">Nivel jerarquía</label>
                 <input asp-for="NivelJerarquia" class="form-control" />
                 <span asp-validation-for="NivelJerarquia" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="Descripcion" class="control-label"></label>
+                <label asp-for="Descripcion" class="control-label">Descripción</label>
                 <input asp-for="Descripcion" class="form-control" />
                 <span asp-validation-for="Descripcion" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <input type="submit" value="Create" class="btn btn-primary" />
+                <input type="submit" value="Crear nuevo" class="btn btn-primary" />
             </div>
         </form>
     </div>
 </div>
 
 <div>
-    <a asp-action="Index">Back to List</a>
+    <a asp-action="Index">Volver a la lista</a>
 </div>
 
 @section Scripts {

@@ -1,12 +1,12 @@
 @model BookTracker.Web.Models.TipoSolicitudArco
 
 @{
-    ViewData["Title"] = "Edit";
+    ViewData["Title"] = "Tipo solicitud ARCO — Editar";
 }
 
-<h1>Edit</h1>
+<h1>Editar</h1>
 
-<h4>TipoSolicitudArco</h4>
+<h4>Tipo solicitud ARCO</h4>
 <hr />
 <div class="row">
     <div class="col-md-4">
@@ -14,34 +14,34 @@
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <input type="hidden" asp-for="IdTipoSolicitudArco" />
             <div class="form-group">
-                <label asp-for="CodigoArco" class="control-label"></label>
+                <label asp-for="CodigoArco" class="control-label">Código ARCO</label>
                 <input asp-for="CodigoArco" class="form-control" />
                 <span asp-validation-for="CodigoArco" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="NombreTipo" class="control-label"></label>
+                <label asp-for="NombreTipo" class="control-label">Nombre tipo</label>
                 <input asp-for="NombreTipo" class="form-control" />
                 <span asp-validation-for="NombreTipo" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="PlazoDiasHabiles" class="control-label"></label>
+                <label asp-for="PlazoDiasHabiles" class="control-label">Plazo días hábiles</label>
                 <input asp-for="PlazoDiasHabiles" class="form-control" />
                 <span asp-validation-for="PlazoDiasHabiles" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="Descripcion" class="control-label"></label>
+                <label asp-for="Descripcion" class="control-label">Descripción</label>
                 <input asp-for="Descripcion" class="form-control" />
                 <span asp-validation-for="Descripcion" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <input type="submit" value="Save" class="btn btn-primary" />
+                <input type="submit" value="Guardar" class="btn btn-primary" />
             </div>
         </form>
     </div>
 </div>
 
 <div>
-    <a asp-action="Index">Back to List</a>
+    <a asp-action="Index">Volver a la lista</a>
 </div>
 
 @section Scripts {

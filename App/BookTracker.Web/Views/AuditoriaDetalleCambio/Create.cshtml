@@ -1,50 +1,50 @@
 @model BookTracker.Web.Models.AuditoriaDetalleCambio
 
 @{
-    ViewData["Title"] = "Create";
+    ViewData["Title"] = "Auditoría detalle cambio — Crear nuevo";
 }
 
-<h1>Create</h1>
+<h1>Crear nuevo</h1>
 
-<h4>AuditoriaDetalleCambio</h4>
+<h4>Auditoría detalle cambio</h4>
 <hr />
 <div class="row">
     <div class="col-md-4">
         <form asp-action="Create">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <div class="form-group">
-                <label asp-for="IdAuditoriaTransaccion" class="control-label"></label>
+                <label asp-for="IdAuditoriaTransaccion" class="control-label">ID auditoría transacción</label>
                 <select asp-for="IdAuditoriaTransaccion" class ="form-control" asp-items="ViewBag.IdAuditoriaTransaccion"><option value="">-- Seleccione --</option></select>
             </div>
             <div class="form-group">
-                <label asp-for="NombreColumna" class="control-label"></label>
+                <label asp-for="NombreColumna" class="control-label">Nombre columna</label>
                 <input asp-for="NombreColumna" class="form-control" />
                 <span asp-validation-for="NombreColumna" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="ValorAnterior" class="control-label"></label>
+                <label asp-for="ValorAnterior" class="control-label">Valor anterior</label>
                 <input asp-for="ValorAnterior" class="form-control" />
                 <span asp-validation-for="ValorAnterior" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="ValorNuevo" class="control-label"></label>
+                <label asp-for="ValorNuevo" class="control-label">Valor nuevo</label>
                 <input asp-for="ValorNuevo" class="form-control" />
                 <span asp-validation-for="ValorNuevo" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="Descripcion" class="control-label"></label>
+                <label asp-for="Descripcion" class="control-label">Descripción</label>
                 <input asp-for="Descripcion" class="form-control" />
                 <span asp-validation-for="Descripcion" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <input type="submit" value="Create" class="btn btn-primary" />
+                <input type="submit" value="Crear nuevo" class="btn btn-primary" />
             </div>
         </form>
     </div>
 </div>
 
 <div>
-    <a asp-action="Index">Back to List</a>
+    <a asp-action="Index">Volver a la lista</a>
 </div>
 
 @section Scripts {

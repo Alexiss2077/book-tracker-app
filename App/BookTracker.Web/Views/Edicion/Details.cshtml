@@ -1,113 +1,114 @@
 @model BookTracker.Web.Models.Edicion
+@inject BookTracker.Web.Services.IAuditUserResolver AuditUsers
 
 @{
-    ViewData["Title"] = "Details";
+    ViewData["Title"] = "Edición — Detalles";
 }
 
-<h1>Details</h1>
+<h1>Detalles</h1>
 
 <div>
-    <h4>Edicion</h4>
+    <h4>Edición</h4>
     <hr />
     <dl class="row">
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Isbn10)
+            ISBN-10
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.Isbn10)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Isbn13)
+            ISBN-13
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.Isbn13)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.AnioEdicion)
+            Año edición
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.AnioEdicion)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.NumeroPaginas)
+            Número páginas
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.NumeroPaginas)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.UrlPortada)
+            URL portada
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.UrlPortada)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Descripcion)
+            Descripción
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.Descripcion)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.CreadoPor)
+            Creado por
         </dt>
         <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.CreadoPor)
+            @(await AuditUsers.ResolveAsync(Model.CreadoPor))
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.FechaCreacion)
+            Fecha creación
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.FechaCreacion)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.ModificadoPor)
+            Modificado por
         </dt>
         <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.ModificadoPor)
+            @(await AuditUsers.ResolveAsync(Model.ModificadoPor))
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.FechaModificacion)
+            Fecha modificación
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.FechaModificacion)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.EliminadoPor)
+            Eliminado por
         </dt>
         <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.EliminadoPor)
+            @(await AuditUsers.ResolveAsync(Model.EliminadoPor))
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.FechaEliminacion)
+            Fecha eliminación
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.FechaEliminacion)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Estatus)
+            Estatus
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.Estatus)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.IdEditorialNavigation)
+            Editorial
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.IdEditorialNavigation.NombreEditorial)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.IdFormatoLibroNavigation)
+            Formato libro
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.IdFormatoLibroNavigation.NombreFormato)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.IdIdiomaNavigation)
+            Idioma
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.IdIdiomaNavigation.NombreIdioma)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.IdLibroNavigation)
+            Libro
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.IdLibroNavigation.TituloOriginal)
@@ -115,6 +116,6 @@
     </dl>
 </div>
 <div>
-    <a asp-action="Edit" asp-route-id="@Model?.IdEdicion">Edit</a> |
-    <a asp-action="Index">Back to List</a>
+    <a asp-action="Edit" asp-route-id="@Model?.IdEdicion">Editar</a> |
+    <a asp-action="Index">Volver a la lista</a>
 </div>

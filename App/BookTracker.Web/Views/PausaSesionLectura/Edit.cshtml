@@ -1,12 +1,12 @@
 @model BookTracker.Web.Models.PausaSesionLectura
 
 @{
-    ViewData["Title"] = "Edit";
+    ViewData["Title"] = "Pausa sesión lectura — Editar";
 }
 
-<h1>Edit</h1>
+<h1>Editar</h1>
 
-<h4>PausaSesionLectura</h4>
+<h4>Pausa sesión lectura</h4>
 <hr />
 <div class="row">
     <div class="col-md-4">
@@ -14,39 +14,39 @@
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <input type="hidden" asp-for="IdPausaSesionLectura" />
             <div class="form-group">
-                <label asp-for="IdSesionLectura" class="control-label"></label>
+                <label asp-for="IdSesionLectura" class="control-label">ID sesión lectura</label>
                 <select asp-for="IdSesionLectura" class="form-control" asp-items="ViewBag.IdSesionLectura"><option value="">-- Seleccione --</option></select>
                 <span asp-validation-for="IdSesionLectura" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="HoraInicioPausa" class="control-label"></label>
+                <label asp-for="HoraInicioPausa" class="control-label">Hora inicio pausa</label>
                 <input asp-for="HoraInicioPausa" class="form-control" />
                 <span asp-validation-for="HoraInicioPausa" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="HoraFinPausa" class="control-label"></label>
+                <label asp-for="HoraFinPausa" class="control-label">Hora fin pausa</label>
                 <input asp-for="HoraFinPausa" class="form-control" />
                 <span asp-validation-for="HoraFinPausa" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="SegundosPausa" class="control-label"></label>
+                <label asp-for="SegundosPausa" class="control-label">Segundos pausa</label>
                 <input asp-for="SegundosPausa" class="form-control" />
                 <span asp-validation-for="SegundosPausa" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="Descripcion" class="control-label"></label>
+                <label asp-for="Descripcion" class="control-label">Descripción</label>
                 <input asp-for="Descripcion" class="form-control" />
                 <span asp-validation-for="Descripcion" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <input type="submit" value="Save" class="btn btn-primary" />
+                <input type="submit" value="Guardar" class="btn btn-primary" />
             </div>
         </form>
     </div>
 </div>
 
 <div>
-    <a asp-action="Index">Back to List</a>
+    <a asp-action="Index">Volver a la lista</a>
 </div>
 
 @section Scripts {

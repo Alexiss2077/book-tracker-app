@@ -674,17 +674,6 @@ public sealed class SecurityService : ISecurityService
             .Distinct()
             .ToListAsync(cancellationToken);
 
-        if (roles.Any(r => r.CodigoRol == "OFICIAL_PRIVACIDAD"))
-        {
-            foreach (var privPerm in new[] { "ARCO_RESOLVER", "ARCO_VER_CONSENTIMIENTOS", "AUD_CONSULTAR_BITACORA" })
-            {
-                if (!permissions.Contains(privPerm))
-                {
-                    permissions.Add(privPerm);
-                }
-            }
-        }
-
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.IdUsuario.ToString()),

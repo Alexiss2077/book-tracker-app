@@ -1,10 +1,10 @@
 @model BookTracker.Web.Models.Idioma
 
 @{
-    ViewData["Title"] = "Create";
+    ViewData["Title"] = "Idioma — Crear nuevo";
 }
 
-<h1>Create</h1>
+<h1>Crear nuevo</h1>
 
 <h4>Idioma</h4>
 <hr />
@@ -13,29 +13,29 @@
         <form asp-action="Create">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <div class="form-group">
-                <label asp-for="CodigoIso" class="control-label"></label>
+                <label asp-for="CodigoIso" class="control-label">Código ISO</label>
                 <input asp-for="CodigoIso" class="form-control" />
                 <span asp-validation-for="CodigoIso" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="NombreIdioma" class="control-label"></label>
+                <label asp-for="NombreIdioma" class="control-label">Nombre idioma</label>
                 <input asp-for="NombreIdioma" class="form-control" />
                 <span asp-validation-for="NombreIdioma" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="Descripcion" class="control-label"></label>
+                <label asp-for="Descripcion" class="control-label">Descripción</label>
                 <input asp-for="Descripcion" class="form-control" />
                 <span asp-validation-for="Descripcion" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <input type="submit" value="Create" class="btn btn-primary" />
+                <input type="submit" value="Crear nuevo" class="btn btn-primary" />
             </div>
         </form>
     </div>
 </div>
 
 <div>
-    <a asp-action="Index">Back to List</a>
+    <a asp-action="Index">Volver a la lista</a>
 </div>
 
 @section Scripts {

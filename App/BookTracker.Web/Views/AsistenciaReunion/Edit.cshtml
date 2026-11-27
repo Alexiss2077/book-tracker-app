@@ -1,12 +1,12 @@
 @model BookTracker.Web.Models.AsistenciaReunion
 
 @{
-    ViewData["Title"] = "Edit";
+    ViewData["Title"] = "Asistencia reunión — Editar";
 }
 
-<h1>Edit</h1>
+<h1>Editar</h1>
 
-<h4>AsistenciaReunion</h4>
+<h4>Asistencia reunión</h4>
 <hr />
 <div class="row">
     <div class="col-md-4">
@@ -14,39 +14,39 @@
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <input type="hidden" asp-for="IdAsistenciaReunion" />
             <div class="form-group">
-                <label asp-for="IdReunionClub" class="control-label"></label>
+                <label asp-for="IdReunionClub" class="control-label">ID reunión club</label>
                 <select asp-for="IdReunionClub" class="form-control" asp-items="ViewBag.IdReunionClub"><option value="">-- Seleccione --</option></select>
                 <span asp-validation-for="IdReunionClub" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="IdMiembroClub" class="control-label"></label>
+                <label asp-for="IdMiembroClub" class="control-label">ID miembro club</label>
                 <select asp-for="IdMiembroClub" class="form-control" asp-items="ViewBag.IdMiembroClub"><option value="">-- Seleccione --</option></select>
                 <span asp-validation-for="IdMiembroClub" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="EstadoAsistencia" class="control-label"></label>
+                <label asp-for="EstadoAsistencia" class="control-label">Estado asistencia</label>
                 <input asp-for="EstadoAsistencia" class="form-control" />
                 <span asp-validation-for="EstadoAsistencia" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="FechaConfirmacion" class="control-label"></label>
+                <label asp-for="FechaConfirmacion" class="control-label">Fecha confirmación</label>
                 <input asp-for="FechaConfirmacion" class="form-control" />
                 <span asp-validation-for="FechaConfirmacion" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="Descripcion" class="control-label"></label>
+                <label asp-for="Descripcion" class="control-label">Descripción</label>
                 <input asp-for="Descripcion" class="form-control" />
                 <span asp-validation-for="Descripcion" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <input type="submit" value="Save" class="btn btn-primary" />
+                <input type="submit" value="Guardar" class="btn btn-primary" />
             </div>
         </form>
     </div>
 </div>
 
 <div>
-    <a asp-action="Index">Back to List</a>
+    <a asp-action="Index">Volver a la lista</a>
 </div>
 
 @section Scripts {

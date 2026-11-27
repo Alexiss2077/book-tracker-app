@@ -1,95 +1,96 @@
 @model BookTracker.Web.Models.ExportacionDatos
+@inject BookTracker.Web.Services.IAuditUserResolver AuditUsers
 
 @{
-    ViewData["Title"] = "Details";
+    ViewData["Title"] = "Exportación datos — Detalles";
 }
 
-<h1>Details</h1>
+<h1>Detalles</h1>
 
 <div>
-    <h4>ExportacionDatos</h4>
+    <h4>Exportación datos</h4>
     <hr />
     <dl class="row">
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.FormatoArchivo)
+            Formato archivo
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.FormatoArchivo)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.EstadoExportacion)
+            Estado exportación
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.EstadoExportacion)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.HashSha256)
+            Hash SHA-256
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.HashSha256)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.FechaSolicitud)
+            Fecha solicitud
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.FechaSolicitud)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.FechaExpiracion)
+            Fecha expiración
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.FechaExpiracion)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Descripcion)
+            Descripción
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.Descripcion)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.CreadoPor)
+            Creado por
         </dt>
         <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.CreadoPor)
+            @(await AuditUsers.ResolveAsync(Model.CreadoPor))
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.FechaCreacion)
+            Fecha creación
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.FechaCreacion)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.ModificadoPor)
+            Modificado por
         </dt>
         <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.ModificadoPor)
+            @(await AuditUsers.ResolveAsync(Model.ModificadoPor))
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.FechaModificacion)
+            Fecha modificación
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.FechaModificacion)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.EliminadoPor)
+            Eliminado por
         </dt>
         <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.EliminadoPor)
+            @(await AuditUsers.ResolveAsync(Model.EliminadoPor))
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.FechaEliminacion)
+            Fecha eliminación
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.FechaEliminacion)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Estatus)
+            Estatus
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.Estatus)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.IdUsuarioNavigation)
+            Usuario
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.IdUsuarioNavigation.NombreUsuario)
@@ -97,6 +98,6 @@
     </dl>
 </div>
 <div>
-    <a asp-action="Edit" asp-route-id="@Model?.IdExportacionDatos">Edit</a> |
-    <a asp-action="Index">Back to List</a>
+    <a asp-action="Edit" asp-route-id="@Model?.IdExportacionDatos">Editar</a> |
+    <a asp-action="Index">Volver a la lista</a>
 </div>

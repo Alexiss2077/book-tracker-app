@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using BookTracker.Web.Data;
 using BookTracker.Web.Models;
+using BookTracker.Web.Security;
 
 namespace BookTracker.Web.Controllers_Admin
 {
@@ -26,7 +27,7 @@ namespace BookTracker.Web.Controllers_Admin
         {
             page = Math.Max(1, page);
             pageSize = Math.Clamp(pageSize, 5, 100);
-            var query = _context.SolicitudArco.Include(s => s.IdTipoSolicitudArcoNavigation).Include(s => s.IdUsuarioNavigation);
+            var query = _context.SolicitudArco.Include(s => s.IdTipoSolicitudArcoNavigation).Include(s => s.IdUsuarioNavigation).AsNoTracking();
             var totalCount = await query.CountAsync();
             var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
             page = Math.Min(page, totalPages);
@@ -41,6 +42,7 @@ namespace BookTracker.Web.Controllers_Admin
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();
+            SensitiveFieldProtector.MaskIfNotOwner(User, items);
             return View(items);
         }
 
@@ -55,12 +57,14 @@ namespace BookTracker.Web.Controllers_Admin
             var solicitudArco = await _context.SolicitudArco
                 .Include(s => s.IdTipoSolicitudArcoNavigation)
                 .Include(s => s.IdUsuarioNavigation)
+                .AsNoTracking()
                 .FirstOrDefaultAsync(m => m.IdSolicitudArco == id);
             if (solicitudArco == null)
             {
                 return NotFound();
             }
 
+            SensitiveFieldProtector.MaskIfNotOwner(User, solicitudArco);
             return View(solicitudArco);
         }
 
@@ -99,11 +103,12 @@ namespace BookTracker.Web.Controllers_Admin
                 return NotFound();
             }
 
-            var solicitudArco = await _context.SolicitudArco.FindAsync(id);
+            var solicitudArco = await _context.SolicitudArco.AsNoTracking().FirstOrDefaultAsync(x => x.IdSolicitudArco == id);
             if (solicitudArco == null)
             {
                 return NotFound();
             }
+            if (!SensitiveFieldProtector.IsOwner(User, solicitudArco)) return Forbid();
             ViewData["IdTipoSolicitudArco"] = new SelectList(_context.TipoSolicitudArco, "IdTipoSolicitudArco", "NombreTipo", solicitudArco.IdTipoSolicitudArco);
             ViewData["IdUsuario"] = new SelectList(_context.Usuario, "IdUsuario", "NombreUsuario", solicitudArco.IdUsuario);
             return View(solicitudArco);
@@ -120,6 +125,12 @@ namespace BookTracker.Web.Controllers_Admin
             {
                 return NotFound();
             }
+            var existingRow = await _context.SolicitudArco.AsNoTracking().FirstOrDefaultAsync(x => x.IdSolicitudArco == id);
+            if (existingRow == null) return NotFound();
+            if (!SensitiveFieldProtector.IsOwner(User, existingRow)) return Forbid();
+            solicitudArco.CreadoPor = existingRow.CreadoPor;
+            solicitudArco.FechaCreacion = existingRow.FechaCreacion;
+            solicitudArco.Estatus = existingRow.Estatus;
 
             ModelState.Remove("Estatus");
             if (ModelState.IsValid)
@@ -158,11 +169,13 @@ namespace BookTracker.Web.Controllers_Admin
             var solicitudArco = await _context.SolicitudArco
                 .Include(s => s.IdTipoSolicitudArcoNavigation)
                 .Include(s => s.IdUsuarioNavigation)
+                .AsNoTracking()
                 .FirstOrDefaultAsync(m => m.IdSolicitudArco == id);
             if (solicitudArco == null)
             {
                 return NotFound();
             }
+            if (!SensitiveFieldProtector.IsOwner(User, solicitudArco)) return Forbid();
 
             return View(solicitudArco);
         }
@@ -172,9 +185,10 @@ namespace BookTracker.Web.Controllers_Admin
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(long id)
         {
-            var solicitudArco = await _context.SolicitudArco.FindAsync(id);
+            var solicitudArco = await _context.SolicitudArco.FirstOrDefaultAsync(x => x.IdSolicitudArco == id);
             if (solicitudArco != null)
             {
+                if (!SensitiveFieldProtector.IsOwner(User, solicitudArco)) return Forbid();
                 _context.SolicitudArco.Remove(solicitudArco);
             }
 

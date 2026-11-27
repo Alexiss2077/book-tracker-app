@@ -1,12 +1,12 @@
 @model BookTracker.Web.Models.LibroGenero
 
 @{
-    ViewData["Title"] = "Edit";
+    ViewData["Title"] = "Libro género — Editar";
 }
 
-<h1>Edit</h1>
+<h1>Editar</h1>
 
-<h4>LibroGenero</h4>
+<h4>Libro género</h4>
 <hr />
 <div class="row">
     <div class="col-md-4">
@@ -14,29 +14,29 @@
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <input type="hidden" asp-for="IdLibroGenero" />
             <div class="form-group">
-                <label asp-for="IdLibro" class="control-label"></label>
+                <label asp-for="IdLibro" class="control-label">ID libro</label>
                 <select asp-for="IdLibro" class="form-control" asp-items="ViewBag.IdLibro"><option value="">-- Seleccione --</option></select>
                 <span asp-validation-for="IdLibro" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="IdGenero" class="control-label"></label>
+                <label asp-for="IdGenero" class="control-label">ID género</label>
                 <select asp-for="IdGenero" class="form-control" asp-items="ViewBag.IdGenero"><option value="">-- Seleccione --</option></select>
                 <span asp-validation-for="IdGenero" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="Descripcion" class="control-label"></label>
+                <label asp-for="Descripcion" class="control-label">Descripción</label>
                 <input asp-for="Descripcion" class="form-control" />
                 <span asp-validation-for="Descripcion" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <input type="submit" value="Save" class="btn btn-primary" />
+                <input type="submit" value="Guardar" class="btn btn-primary" />
             </div>
         </form>
     </div>
 </div>
 
 <div>
-    <a asp-action="Index">Back to List</a>
+    <a asp-action="Index">Volver a la lista</a>
 </div>
 
 @section Scripts {

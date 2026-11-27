@@ -1,27 +1,27 @@
 @model BookTracker.Web.Models.CopiaFisica
 
 @{
-    ViewData["Title"] = "Create";
+    ViewData["Title"] = "Copia física — Crear nuevo";
 }
 
-<h1>Create</h1>
+<h1>Crear nuevo</h1>
 
-<h4>CopiaFisica</h4>
+<h4>Copia física</h4>
 <hr />
 <div class="row">
     <div class="col-md-4">
         <form asp-action="Create">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <div class="form-group">
-                <label asp-for="IdEjemplarUsuario" class="control-label"></label>
+                <label asp-for="IdEjemplarUsuario" class="control-label">ID ejemplar usuario</label>
                 <select asp-for="IdEjemplarUsuario" class ="form-control" asp-items="ViewBag.IdEjemplarUsuario"><option value="">-- Seleccione --</option></select>
             </div>
             <div class="form-group">
-                <label asp-for="IdUbicacionFisica" class="control-label"></label>
+                <label asp-for="IdUbicacionFisica" class="control-label">ID ubicación física</label>
                 <select asp-for="IdUbicacionFisica" class ="form-control" asp-items="ViewBag.IdUbicacionFisica"><option value="">-- Seleccione --</option></select>
             </div>
             <div class="form-group">
-                <label asp-for="EstadoConservacion" class="control-label"></label>
+                <label asp-for="EstadoConservacion" class="control-label">Estado conservación</label>
                 <input asp-for="EstadoConservacion" class="form-control" />
                 <span asp-validation-for="EstadoConservacion" class="text-danger"></span>
             </div>
@@ -31,24 +31,24 @@
                 </label>
             </div>
             <div class="form-group">
-                <label asp-for="CodigoInventario" class="control-label"></label>
+                <label asp-for="CodigoInventario" class="control-label">Código inventario</label>
                 <input asp-for="CodigoInventario" class="form-control" />
                 <span asp-validation-for="CodigoInventario" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="Descripcion" class="control-label"></label>
+                <label asp-for="Descripcion" class="control-label">Descripción</label>
                 <input asp-for="Descripcion" class="form-control" />
                 <span asp-validation-for="Descripcion" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <input type="submit" value="Create" class="btn btn-primary" />
+                <input type="submit" value="Crear nuevo" class="btn btn-primary" />
             </div>
         </form>
     </div>
 </div>
 
 <div>
-    <a asp-action="Index">Back to List</a>
+    <a asp-action="Index">Volver a la lista</a>
 </div>
 
 @section Scripts {

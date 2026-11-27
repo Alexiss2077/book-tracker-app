@@ -1,96 +1,97 @@
 @model BookTracker.Web.Models.RecomendacionLibro
+@inject BookTracker.Web.Services.IAuditUserResolver AuditUsers
 
 @{
-    ViewData["Title"] = "Delete";
+    ViewData["Title"] = "Recomendación libro — Eliminar (baja lógica)";
 }
 
-<h1>Delete</h1>
+<h1>Eliminar (baja lógica)</h1>
 
-<h3>Are you sure you want to delete this?</h3>
+<h3>¿Confirmas aplicar baja lógica a este registro?</h3>
 <div>
-    <h4>RecomendacionLibro</h4>
+    <h4>Recomendación libro</h4>
     <hr />
     <dl class="row">
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.MensajeRecomendacion)
+            Mensaje recomendación
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.MensajeRecomendacion)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Vista)
+            Vista
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.Vista)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.FechaRecomendacion)
+            Fecha recomendación
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.FechaRecomendacion)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Descripcion)
+            Descripción
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.Descripcion)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.CreadoPor)
+            Creado por
         </dt>
         <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.CreadoPor)
+            @(await AuditUsers.ResolveAsync(Model.CreadoPor))
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.FechaCreacion)
+            Fecha creación
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.FechaCreacion)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.ModificadoPor)
+            Modificado por
         </dt>
         <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.ModificadoPor)
+            @(await AuditUsers.ResolveAsync(Model.ModificadoPor))
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.FechaModificacion)
+            Fecha modificación
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.FechaModificacion)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.EliminadoPor)
+            Eliminado por
         </dt>
         <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.EliminadoPor)
+            @(await AuditUsers.ResolveAsync(Model.EliminadoPor))
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.FechaEliminacion)
+            Fecha eliminación
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.FechaEliminacion)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Estatus)
+            Estatus
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.Estatus)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.IdLibroNavigation)
+            Libro
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.IdLibroNavigation.TituloOriginal)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.IdUsuarioEmisorNavigation)
+            Usuario emisor
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.IdUsuarioEmisorNavigation.NombreUsuario)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.IdUsuarioReceptorNavigation)
+            Usuario receptor
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.IdUsuarioReceptorNavigation.NombreUsuario)
@@ -99,7 +100,7 @@
     
     <form asp-action="Delete">
         <input type="hidden" asp-for="IdRecomendacionLibro" />
-        <input type="submit" value="Delete" class="btn btn-danger" /> |
-        <a asp-action="Index">Back to List</a>
+        <input type="submit" value="Eliminar (baja lógica)" class="btn btn-danger" /> |
+        <a asp-action="Index">Volver a la lista</a>
     </form>
 </div>

@@ -1,8 +1,118 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@{
+    ViewData["Title"] = "Inicio";
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var hasAdminAccess = isAuthenticated && (
+        User.IsInRole("ADMIN_SISTEMA") ||
+        User.IsInRole("OFICIAL_PRIVACIDAD") ||
+        User.Claims.Any(c => c.Type == "permiso"));
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="container py-4">
+    <div class="p-4 p-md-5 mb-4 rounded-3 bg-dark text-white shadow-sm">
+        <div class="col-lg-9 px-0">
+            <h1 class="display-5 fw-bold">Book Tracker</h1>
+            <p class="lead my-3">
+                Plataforma integral para la gestión de biblioteca personal física y digital, registro cronometrado de sesiones de lectura, metas, hábitos, comunidad y cumplimiento normativo LFPDPPP / ARCO.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                @if (!isAuthenticated)
+                {
+                    <a class="btn btn-primary btn-lg" asp-controller="Security" asp-action="Login">Iniciar sesión</a>
+                    <a class="btn btn-outline-light btn-lg" asp-controller="Security" asp-action="Register">Crear cuenta</a>
+                }
+                else
+                {
+                    <a class="btn btn-primary btn-lg" asp-controller="Privacy" asp-action="Arco">Portal ARCO y Portabilidad</a>
+                    <a class="btn btn-outline-light btn-lg" asp-controller="Security" asp-action="TwoFactor">Seguridad y 2FA</a>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body d-flex flex-column">
+                    <h2 class="h5 card-title">Catálogo y Biblioteca</h2>
+                    <p class="card-text small text-muted flex-grow-1">
+                        Explora libros, ediciones por ISBN, estantes, colecciones, etiquetas, copias físicas, archivos digitales con SHA-256 y lista de deseos.
+                    </p>
+                    @if (hasAdminAccess)
+                    {
+                        <a class="btn btn-outline-primary btn-sm mt-2" asp-controller="Libro" asp-action="Index">Ir al catálogo</a>
+                    }
+                    else
+                    {
+                        <a class="btn btn-outline-secondary btn-sm mt-2" asp-controller="Security" asp-action="Login">Ingresar para gestionar</a>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body d-flex flex-column">
+                    <h2 class="h5 card-title">Lectura y Hábitos</h2>
+                    <p class="card-text small text-muted flex-grow-1">
+                        Controla sesiones con cronómetro, progreso por páginas, notas y citas privadas, metas diarias, rachas, logros y reseñas literarias.
+                    </p>
+                    @if (hasAdminAccess)
+                    {
+                        <a class="btn btn-outline-primary btn-sm mt-2" asp-controller="SesionLectura" asp-action="Index">Ver sesiones de lectura</a>
+                    }
+                    else
+                    {
+                        <a class="btn btn-outline-secondary btn-sm mt-2" asp-controller="Security" asp-action="Login">Ingresar para leer</a>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 shadow-sm border-info">
+                <div class="card-body d-flex flex-column">
+                    <h2 class="h5 card-title">Privacidad y Derechos ARCO</h2>
+                    <p class="card-text small text-muted flex-grow-1">
+                        Consulta el Aviso de Privacidad Integral, Términos/EULA, Créditos INDAUTOR y ejerce Acceso, Rectificación, Cancelación, Oposición y Portabilidad.
+                    </p>
+                    <div class="d-flex gap-2 mt-2">
+                        <a class="btn btn-outline-info btn-sm" asp-controller="Privacy" asp-action="Index">Aviso</a>
+                        <a class="btn btn-info btn-sm text-dark" asp-controller="Privacy" asp-action="Arco">Portal ARCO</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (hasAdminAccess)
+        {
+            <div class="col-md-6 col-lg-3">
+                <div class="card h-100 shadow-sm border-dark">
+                    <div class="card-body d-flex flex-column">
+                        <h2 class="h5 card-title">Panel Administrativo</h2>
+                        <p class="card-text small text-muted flex-grow-1">
+                            Gestión autorizada por RBAC de las 100 entidades (A1–A9 / B1–B9), bitácoras de auditoría e intercambio en caliente PostgreSQL / SQL Server.
+                        </p>
+                        <div class="d-flex gap-2 mt-2">
+                            <a class="btn btn-dark btn-sm" asp-controller="Admin" asp-action="Index">Admin (A1–B9)</a>
+                            <a class="btn btn-outline-dark btn-sm" asp-controller="HotSwap" asp-action="Index">Hot-Swap</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="col-md-6 col-lg-3">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body d-flex flex-column">
+                        <h2 class="h5 card-title">Créditos y Marco Legal</h2>
+                        <p class="card-text small text-muted flex-grow-1">
+                            Autoría original 50/50, cuerpo docente revisor, expediente INDAUTOR RPDA-01 y derechos morales conforme a la LFDA.
+                        </p>
+                        <a class="btn btn-outline-dark btn-sm mt-2" asp-controller="Privacy" asp-action="Credits">Ver créditos</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
 </div>

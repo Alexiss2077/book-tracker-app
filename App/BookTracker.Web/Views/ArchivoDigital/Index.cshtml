@@ -1,58 +1,40 @@
 @model IEnumerable<BookTracker.Web.Models.ArchivoDigital>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Archivo digital — Lista";
 }
 
-<h1>Index</h1>
+<h1>Archivo digital <small class="text-muted fs-5">&mdash; Lista</small></h1>
 
 <p>
-    <a asp-action="Create">Create New</a>
+    <a asp-action="Create">Crear nuevo</a>
 </p>
 <table class="table">
     <thead>
         <tr>
             <th>
-                @Html.DisplayNameFor(model => model.FormatoArchivo)
+                Formato archivo
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.RutaAlmacenamiento)
+                Ruta almacenamiento
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.TamanoBytes)
+                Tamaño bytes
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.HashSha256)
+                Hash SHA-256
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.Descripcion)
+                Descripción
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.CreadoPor)
+                Estatus
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.FechaCreacion)
+                Ejemplar usuario
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.ModificadoPor)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.FechaModificacion)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.EliminadoPor)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.FechaEliminacion)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Estatus)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.IdEjemplarUsuarioNavigation)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.IdSuscripcionLecturaNavigation)
+                Suscripción lectura
             </th>
             <th></th>
         </tr>
@@ -76,24 +58,6 @@
                 @Html.DisplayFor(modelItem => item.Descripcion)
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.CreadoPor)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.FechaCreacion)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.ModificadoPor)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.FechaModificacion)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.EliminadoPor)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.FechaEliminacion)
-            </td>
-            <td>
                 @Html.DisplayFor(modelItem => item.Estatus)
             </td>
             <td>
@@ -103,9 +67,9 @@
                 @Html.DisplayFor(modelItem => item.IdSuscripcionLecturaNavigation.NombrePlan)
             </td>
             <td>
-                <a asp-action="Edit" asp-route-id="@item.IdArchivoDigital">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.IdArchivoDigital">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.IdArchivoDigital">Delete</a>
+                <a asp-action="Edit" asp-route-id="@item.IdArchivoDigital">Editar</a> |
+                <a asp-action="Details" asp-route-id="@item.IdArchivoDigital">Detalles</a> |
+                <a asp-action="Delete" asp-route-id="@item.IdArchivoDigital">Eliminar (baja lógica)</a>
             </td>
         </tr>
 }

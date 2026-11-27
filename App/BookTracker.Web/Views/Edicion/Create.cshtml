@@ -1,72 +1,72 @@
 @model BookTracker.Web.Models.Edicion
 
 @{
-    ViewData["Title"] = "Create";
+    ViewData["Title"] = "Edición — Crear nuevo";
 }
 
-<h1>Create</h1>
+<h1>Crear nuevo</h1>
 
-<h4>Edicion</h4>
+<h4>Edición</h4>
 <hr />
 <div class="row">
     <div class="col-md-4">
         <form asp-action="Create">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <div class="form-group">
-                <label asp-for="IdLibro" class="control-label"></label>
+                <label asp-for="IdLibro" class="control-label">ID libro</label>
                 <select asp-for="IdLibro" class ="form-control" asp-items="ViewBag.IdLibro"><option value="">-- Seleccione --</option></select>
             </div>
             <div class="form-group">
-                <label asp-for="IdEditorial" class="control-label"></label>
+                <label asp-for="IdEditorial" class="control-label">ID editorial</label>
                 <select asp-for="IdEditorial" class ="form-control" asp-items="ViewBag.IdEditorial"><option value="">-- Seleccione --</option></select>
             </div>
             <div class="form-group">
-                <label asp-for="IdIdioma" class="control-label"></label>
+                <label asp-for="IdIdioma" class="control-label">ID idioma</label>
                 <select asp-for="IdIdioma" class ="form-control" asp-items="ViewBag.IdIdioma"><option value="">-- Seleccione --</option></select>
             </div>
             <div class="form-group">
-                <label asp-for="IdFormatoLibro" class="control-label"></label>
+                <label asp-for="IdFormatoLibro" class="control-label">ID formato libro</label>
                 <select asp-for="IdFormatoLibro" class ="form-control" asp-items="ViewBag.IdFormatoLibro"><option value="">-- Seleccione --</option></select>
             </div>
             <div class="form-group">
-                <label asp-for="Isbn10" class="control-label"></label>
+                <label asp-for="Isbn10" class="control-label">ISBN-10</label>
                 <input asp-for="Isbn10" class="form-control" />
                 <span asp-validation-for="Isbn10" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="Isbn13" class="control-label"></label>
+                <label asp-for="Isbn13" class="control-label">ISBN-13</label>
                 <input asp-for="Isbn13" class="form-control" />
                 <span asp-validation-for="Isbn13" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="AnioEdicion" class="control-label"></label>
+                <label asp-for="AnioEdicion" class="control-label">Año edición</label>
                 <input asp-for="AnioEdicion" class="form-control" />
                 <span asp-validation-for="AnioEdicion" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="NumeroPaginas" class="control-label"></label>
+                <label asp-for="NumeroPaginas" class="control-label">Número páginas</label>
                 <input asp-for="NumeroPaginas" class="form-control" />
                 <span asp-validation-for="NumeroPaginas" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="UrlPortada" class="control-label"></label>
+                <label asp-for="UrlPortada" class="control-label">URL portada</label>
                 <input asp-for="UrlPortada" class="form-control" />
                 <span asp-validation-for="UrlPortada" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="Descripcion" class="control-label"></label>
+                <label asp-for="Descripcion" class="control-label">Descripción</label>
                 <input asp-for="Descripcion" class="form-control" />
                 <span asp-validation-for="Descripcion" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <input type="submit" value="Create" class="btn btn-primary" />
+                <input type="submit" value="Crear nuevo" class="btn btn-primary" />
             </div>
         </form>
     </div>
 </div>
 
 <div>
-    <a asp-action="Index">Back to List</a>
+    <a asp-action="Index">Volver a la lista</a>
 </div>
 
 @section Scripts {

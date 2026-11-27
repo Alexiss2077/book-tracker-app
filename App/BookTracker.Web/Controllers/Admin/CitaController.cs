@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using BookTracker.Web.Data;
 using BookTracker.Web.Models;
+using BookTracker.Web.Security;
 
 namespace BookTracker.Web.Controllers_Admin
 {
@@ -26,7 +27,8 @@ namespace BookTracker.Web.Controllers_Admin
         {
             page = Math.Max(1, page);
             pageSize = Math.Clamp(pageSize, 5, 100);
-            var query = _context.Cita.Include(c => c.IdCicloLecturaNavigation);
+            var query = _context.Cita.Include(c => c.IdCicloLecturaNavigation)
+                .ThenInclude(c => c.IdEjemplarUsuarioNavigation);
             var totalCount = await query.CountAsync();
             var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
             page = Math.Min(page, totalPages);
@@ -41,6 +43,7 @@ namespace BookTracker.Web.Controllers_Admin
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();
+            SensitiveFieldProtector.MaskIfNotOwner(User, items);
             return View(items);
         }
 
@@ -54,12 +57,14 @@ namespace BookTracker.Web.Controllers_Admin
 
             var cita = await _context.Cita
                 .Include(c => c.IdCicloLecturaNavigation)
+                .ThenInclude(c => c.IdEjemplarUsuarioNavigation)
                 .FirstOrDefaultAsync(m => m.IdCita == id);
             if (cita == null)
             {
                 return NotFound();
             }
 
+            SensitiveFieldProtector.MaskIfNotOwner(User, cita);
             return View(cita);
         }
 
@@ -96,11 +101,12 @@ namespace BookTracker.Web.Controllers_Admin
                 return NotFound();
             }
 
-            var cita = await _context.Cita.FindAsync(id);
+            var cita = await _context.Cita.AsNoTracking().Include(x => x.IdCicloLecturaNavigation).ThenInclude(c => c.IdEjemplarUsuarioNavigation).FirstOrDefaultAsync(x => x.IdCita == id);
             if (cita == null)
             {
                 return NotFound();
             }
+            if (!SensitiveFieldProtector.IsOwner(User, cita)) return Forbid();
             ViewData["IdCicloLectura"] = new SelectList(_context.CicloLectura, "IdCicloLectura", "EstadoCiclo", cita.IdCicloLectura);
             return View(cita);
         }
@@ -116,6 +122,12 @@ namespace BookTracker.Web.Controllers_Admin
             {
                 return NotFound();
             }
+            var existingRow = await _context.Cita.AsNoTracking().Include(x => x.IdCicloLecturaNavigation).ThenInclude(c => c.IdEjemplarUsuarioNavigation).FirstOrDefaultAsync(x => x.IdCita == id);
+            if (existingRow == null) return NotFound();
+            if (!SensitiveFieldProtector.IsOwner(User, existingRow)) return Forbid();
+            cita.CreadoPor = existingRow.CreadoPor;
+            cita.FechaCreacion = existingRow.FechaCreacion;
+            cita.Estatus = existingRow.Estatus;
 
             ModelState.Remove("Estatus");
             if (ModelState.IsValid)
@@ -152,11 +164,13 @@ namespace BookTracker.Web.Controllers_Admin
 
             var cita = await _context.Cita
                 .Include(c => c.IdCicloLecturaNavigation)
+                .ThenInclude(c => c.IdEjemplarUsuarioNavigation)
                 .FirstOrDefaultAsync(m => m.IdCita == id);
             if (cita == null)
             {
                 return NotFound();
             }
+            if (!SensitiveFieldProtector.IsOwner(User, cita)) return Forbid();
 
             return View(cita);
         }
@@ -166,9 +180,10 @@ namespace BookTracker.Web.Controllers_Admin
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(long id)
         {
-            var cita = await _context.Cita.FindAsync(id);
+            var cita = await _context.Cita.Include(x => x.IdCicloLecturaNavigation).ThenInclude(c => c.IdEjemplarUsuarioNavigation).FirstOrDefaultAsync(x => x.IdCita == id);
             if (cita != null)
             {
+                if (!SensitiveFieldProtector.IsOwner(User, cita)) return Forbid();
                 _context.Cita.Remove(cita);
             }
 

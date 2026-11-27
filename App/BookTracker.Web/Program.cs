@@ -29,6 +29,7 @@ builder.Services.AddScoped<AuditSaveChangesInterceptor>();
 builder.Services.AddScoped<IHotSwapService, HotSwapService>();
 builder.Services.AddScoped<ISecurityService, SecurityService>();
 builder.Services.AddScoped<IPrivacyArcoService, PrivacyArcoService>();
+builder.Services.AddScoped<IAuditUserResolver, AuditUserResolver>();
 builder.Services.AddScoped<PrivacyReacceptanceFilter>();
 
 // Configuración dinámica del DbContext en cada resolución según IOptionsMonitor<HotSwapOptions>
@@ -167,6 +168,90 @@ if (args.Contains("seed-demo-passwords", StringComparer.OrdinalIgnoreCase))
         var sec = new SecurityService(ctx, crypto, clock, epochProvider, email, loggerFactory.CreateLogger<SecurityService>());
         var updated = await sec.SeedDemoPasswordsAsync(demoPassword);
         Console.WriteLine($"[{engineName}] Credenciales actualizadas con Argon2id: {updated}");
+    }
+
+    return;
+}
+
+if (args.Contains("seed-rbac-permissions", StringComparer.OrdinalIgnoreCase))
+{
+    using var scope = app.Services.CreateScope();
+    var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+    var clock = scope.ServiceProvider.GetRequiredService<IClock>();
+    var currentUser = scope.ServiceProvider.GetRequiredService<ICurrentUser>();
+
+    var officerPermissions = new[] { "ARCO_RESOLVER", "ARCO_VER_CONSENTIMIENTOS", "AUD_CONSULTAR_BITACORA" };
+
+    foreach (var (engineName, connKey) in new[] { ("PostgreSQL 18", "Postgres"), ("SQL Server 2022", "SqlServer") })
+    {
+        var connStr = config.GetConnectionString(connKey);
+        if (string.IsNullOrWhiteSpace(connStr)) continue;
+
+        var dbOpts = new DbContextOptionsBuilder<BookTrackerContext>();
+        if (connKey == "Postgres") dbOpts.UseNpgsql(connStr); else dbOpts.UseSqlServer(connStr);
+        dbOpts.AddInterceptors(new AuditSaveChangesInterceptor(currentUser, clock));
+
+        await using var ctx = new BookTrackerContext(dbOpts.Options);
+
+        // Asegurar existencia de los permisos oficiales en la tabla permiso
+        foreach (var code in AdminCatalogRegistry.AllPermissionCodes)
+        {
+            if (!await ctx.Permiso.IgnoreQueryFilters().AnyAsync(p => p.CodigoPermiso == code))
+            {
+                ctx.Permiso.Add(new BookTracker.Web.Models.Permiso
+                {
+                    CodigoPermiso = code,
+                    Modulo = code.Split('_')[0],
+                    Accion = code.Replace('_', ' '),
+                    Descripcion = "Permiso oficial sincronizado por CLI seed-rbac-permissions"
+                });
+            }
+        }
+        await ctx.SaveChangesAsync();
+
+        var permMap = await ctx.Permiso.ToDictionaryAsync(p => p.CodigoPermiso, p => p.IdPermiso);
+        var officerRole = await ctx.Rol.FirstOrDefaultAsync(r => r.CodigoRol == "OFICIAL_PRIVACIDAD");
+        var adminRole = await ctx.Rol.FirstOrDefaultAsync(r => r.CodigoRol == "ADMIN_SISTEMA");
+
+        var inserted = 0;
+        if (officerRole is not null)
+        {
+            foreach (var code in officerPermissions)
+            {
+                if (permMap.TryGetValue(code, out var permId) &&
+                    !await ctx.RolPermiso.IgnoreQueryFilters().AnyAsync(rp => rp.IdRol == officerRole.IdRol && rp.IdPermiso == permId))
+                {
+                    ctx.RolPermiso.Add(new BookTracker.Web.Models.RolPermiso
+                    {
+                        IdRol = officerRole.IdRol,
+                        IdPermiso = permId,
+                        Descripcion = $"Permiso {code} asignado a OFICIAL_PRIVACIDAD"
+                    });
+                    inserted++;
+                }
+            }
+        }
+
+        if (adminRole is not null)
+        {
+            foreach (var code in AdminCatalogRegistry.AllPermissionCodes)
+            {
+                if (permMap.TryGetValue(code, out var permId) &&
+                    !await ctx.RolPermiso.IgnoreQueryFilters().AnyAsync(rp => rp.IdRol == adminRole.IdRol && rp.IdPermiso == permId))
+                {
+                    ctx.RolPermiso.Add(new BookTracker.Web.Models.RolPermiso
+                    {
+                        IdRol = adminRole.IdRol,
+                        IdPermiso = permId,
+                        Descripcion = $"Permiso {code} asignado a ADMIN_SISTEMA"
+                    });
+                    inserted++;
+                }
+            }
+        }
+
+        await ctx.SaveChangesAsync();
+        Console.WriteLine($"[{engineName}] Filas agregadas en permiso/rol_permiso: {inserted}");
     }
 
     return;

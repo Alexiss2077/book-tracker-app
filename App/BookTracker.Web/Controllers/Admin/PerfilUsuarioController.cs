@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using BookTracker.Web.Data;
 using BookTracker.Web.Models;
+using BookTracker.Web.Security;
 
 namespace BookTracker.Web.Controllers_Admin
 {
@@ -26,7 +27,7 @@ namespace BookTracker.Web.Controllers_Admin
         {
             page = Math.Max(1, page);
             pageSize = Math.Clamp(pageSize, 5, 100);
-            var query = _context.PerfilUsuario.Include(p => p.IdUsuarioNavigation);
+            var query = _context.PerfilUsuario.Include(p => p.IdUsuarioNavigation).AsNoTracking();
             var totalCount = await query.CountAsync();
             var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
             page = Math.Min(page, totalPages);
@@ -41,6 +42,7 @@ namespace BookTracker.Web.Controllers_Admin
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();
+            SensitiveFieldProtector.MaskIfNotOwner(User, items);
             return View(items);
         }
 
@@ -54,12 +56,14 @@ namespace BookTracker.Web.Controllers_Admin
 
             var perfilUsuario = await _context.PerfilUsuario
                 .Include(p => p.IdUsuarioNavigation)
+                .AsNoTracking()
                 .FirstOrDefaultAsync(m => m.IdPerfilUsuario == id);
             if (perfilUsuario == null)
             {
                 return NotFound();
             }
 
+            SensitiveFieldProtector.MaskIfNotOwner(User, perfilUsuario);
             return View(perfilUsuario);
         }
 
@@ -96,11 +100,12 @@ namespace BookTracker.Web.Controllers_Admin
                 return NotFound();
             }
 
-            var perfilUsuario = await _context.PerfilUsuario.FindAsync(id);
+            var perfilUsuario = await _context.PerfilUsuario.AsNoTracking().FirstOrDefaultAsync(x => x.IdPerfilUsuario == id);
             if (perfilUsuario == null)
             {
                 return NotFound();
             }
+            if (!SensitiveFieldProtector.IsOwner(User, perfilUsuario)) return Forbid();
             ViewData["IdUsuario"] = new SelectList(_context.Usuario, "IdUsuario", "NombreUsuario", perfilUsuario.IdUsuario);
             return View(perfilUsuario);
         }
@@ -116,6 +121,12 @@ namespace BookTracker.Web.Controllers_Admin
             {
                 return NotFound();
             }
+            var existingRow = await _context.PerfilUsuario.AsNoTracking().FirstOrDefaultAsync(x => x.IdPerfilUsuario == id);
+            if (existingRow == null) return NotFound();
+            if (!SensitiveFieldProtector.IsOwner(User, existingRow)) return Forbid();
+            perfilUsuario.CreadoPor = existingRow.CreadoPor;
+            perfilUsuario.FechaCreacion = existingRow.FechaCreacion;
+            perfilUsuario.Estatus = existingRow.Estatus;
 
             ModelState.Remove("Estatus");
             if (ModelState.IsValid)
@@ -152,11 +163,13 @@ namespace BookTracker.Web.Controllers_Admin
 
             var perfilUsuario = await _context.PerfilUsuario
                 .Include(p => p.IdUsuarioNavigation)
+                .AsNoTracking()
                 .FirstOrDefaultAsync(m => m.IdPerfilUsuario == id);
             if (perfilUsuario == null)
             {
                 return NotFound();
             }
+            if (!SensitiveFieldProtector.IsOwner(User, perfilUsuario)) return Forbid();
 
             return View(perfilUsuario);
         }
@@ -166,9 +179,10 @@ namespace BookTracker.Web.Controllers_Admin
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(long id)
         {
-            var perfilUsuario = await _context.PerfilUsuario.FindAsync(id);
+            var perfilUsuario = await _context.PerfilUsuario.FirstOrDefaultAsync(x => x.IdPerfilUsuario == id);
             if (perfilUsuario != null)
             {
+                if (!SensitiveFieldProtector.IsOwner(User, perfilUsuario)) return Forbid();
                 _context.PerfilUsuario.Remove(perfilUsuario);
             }
 

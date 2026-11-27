@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using BookTracker.Web.Data;
 using BookTracker.Web.Models;
+using BookTracker.Web.Security;
 
 namespace BookTracker.Web.Controllers_Admin
 {
@@ -26,7 +27,8 @@ namespace BookTracker.Web.Controllers_Admin
         {
             page = Math.Max(1, page);
             pageSize = Math.Clamp(pageSize, 5, 100);
-            var query = _context.Resena.Include(r => r.IdCicloLecturaNavigation);
+            var query = _context.Resena.Include(r => r.IdCicloLecturaNavigation)
+                .ThenInclude(c => c.IdEjemplarUsuarioNavigation);
             var totalCount = await query.CountAsync();
             var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
             page = Math.Min(page, totalPages);
@@ -41,6 +43,7 @@ namespace BookTracker.Web.Controllers_Admin
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();
+            SensitiveFieldProtector.MaskIfNotOwner(User, items);
             return View(items);
         }
 
@@ -54,12 +57,14 @@ namespace BookTracker.Web.Controllers_Admin
 
             var resena = await _context.Resena
                 .Include(r => r.IdCicloLecturaNavigation)
+                .ThenInclude(c => c.IdEjemplarUsuarioNavigation)
                 .FirstOrDefaultAsync(m => m.IdResena == id);
             if (resena == null)
             {
                 return NotFound();
             }
 
+            SensitiveFieldProtector.MaskIfNotOwner(User, resena);
             return View(resena);
         }
 
@@ -96,11 +101,12 @@ namespace BookTracker.Web.Controllers_Admin
                 return NotFound();
             }
 
-            var resena = await _context.Resena.FindAsync(id);
+            var resena = await _context.Resena.AsNoTracking().Include(x => x.IdCicloLecturaNavigation).ThenInclude(c => c.IdEjemplarUsuarioNavigation).FirstOrDefaultAsync(x => x.IdResena == id);
             if (resena == null)
             {
                 return NotFound();
             }
+            if (!SensitiveFieldProtector.IsOwner(User, resena)) return Forbid();
             ViewData["IdCicloLectura"] = new SelectList(_context.CicloLectura, "IdCicloLectura", "EstadoCiclo", resena.IdCicloLectura);
             return View(resena);
         }
@@ -116,6 +122,12 @@ namespace BookTracker.Web.Controllers_Admin
             {
                 return NotFound();
             }
+            var existingRow = await _context.Resena.AsNoTracking().Include(x => x.IdCicloLecturaNavigation).ThenInclude(c => c.IdEjemplarUsuarioNavigation).FirstOrDefaultAsync(x => x.IdResena == id);
+            if (existingRow == null) return NotFound();
+            if (!SensitiveFieldProtector.IsOwner(User, existingRow)) return Forbid();
+            resena.CreadoPor = existingRow.CreadoPor;
+            resena.FechaCreacion = existingRow.FechaCreacion;
+            resena.Estatus = existingRow.Estatus;
 
             ModelState.Remove("Estatus");
             if (ModelState.IsValid)
@@ -152,11 +164,13 @@ namespace BookTracker.Web.Controllers_Admin
 
             var resena = await _context.Resena
                 .Include(r => r.IdCicloLecturaNavigation)
+                .ThenInclude(c => c.IdEjemplarUsuarioNavigation)
                 .FirstOrDefaultAsync(m => m.IdResena == id);
             if (resena == null)
             {
                 return NotFound();
             }
+            if (!SensitiveFieldProtector.IsOwner(User, resena)) return Forbid();
 
             return View(resena);
         }
@@ -166,9 +180,10 @@ namespace BookTracker.Web.Controllers_Admin
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(long id)
         {
-            var resena = await _context.Resena.FindAsync(id);
+            var resena = await _context.Resena.Include(x => x.IdCicloLecturaNavigation).ThenInclude(c => c.IdEjemplarUsuarioNavigation).FirstOrDefaultAsync(x => x.IdResena == id);
             if (resena != null)
             {
+                if (!SensitiveFieldProtector.IsOwner(User, resena)) return Forbid();
                 _context.Resena.Remove(resena);
             }
 

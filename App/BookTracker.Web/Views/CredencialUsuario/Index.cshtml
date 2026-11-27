@@ -1,52 +1,34 @@
 @model IEnumerable<BookTracker.Web.Models.CredencialUsuario>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Credencial usuario — Lista";
 }
 
-<h1>Index</h1>
+<h1>Credencial usuario <small class="text-muted fs-5">&mdash; Lista</small></h1>
 
 <table class="table">
     <thead>
         <tr>
             <th>
-                @Html.DisplayNameFor(model => model.AlgoritmoHash)
+                Algoritmo hash
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.CostoHash)
+                Costo hash
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.FechaUltimoCambio)
+                Fecha último cambio
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.RequiereCambio)
+                Requiere cambio
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.Descripcion)
+                Descripción
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.CreadoPor)
+                Estatus
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.FechaCreacion)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.ModificadoPor)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.FechaModificacion)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.EliminadoPor)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.FechaEliminacion)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Estatus)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.IdUsuarioNavigation)
+                Usuario
             </th>
             <th></th>
         </tr>
@@ -70,31 +52,13 @@
                 @Html.DisplayFor(modelItem => item.Descripcion)
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.CreadoPor)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.FechaCreacion)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.ModificadoPor)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.FechaModificacion)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.EliminadoPor)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.FechaEliminacion)
-            </td>
-            <td>
                 @Html.DisplayFor(modelItem => item.Estatus)
             </td>
             <td>
                 @Html.DisplayFor(modelItem => item.IdUsuarioNavigation.NombreUsuario)
             </td>
             <td>
-<a asp-action="Details" asp-route-id="@item.IdCredencialUsuario">Details</a>
+<a asp-action="Details" asp-route-id="@item.IdCredencialUsuario">Detalles</a>
             </td>
         </tr>
 }

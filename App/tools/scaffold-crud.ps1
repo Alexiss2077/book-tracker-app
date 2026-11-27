@@ -1,4 +1,4 @@
-﻿[CmdletBinding()]
+[CmdletBinding()]
 param(
     [int]$MaxParallel = 6,
     [switch]$ForceScaffold,
@@ -72,6 +72,71 @@ $secretTables = [System.Collections.Generic.HashSet[string]]::new([string[]]@(
 
 $secretProperties = @('HashContrasena', 'HashAnterior', 'HashToken', 'SecretoCifrado', 'HashCodigo', 'HuellaDispositivo')
 $auditFields = @('CreadoPor', 'FechaCreacion', 'ModificadoPor', 'FechaModificacion', 'EliminadoPor', 'FechaEliminacion', 'Estatus')
+$hiddenIndexAuditFields = @('CreadoPor', 'FechaCreacion', 'ModificadoPor', 'FechaModificacion', 'EliminadoPor', 'FechaEliminacion')
+$auditUserRefFields = @('CreadoPor', 'ModificadoPor', 'EliminadoPor')
+
+$wordAccentMap = @{
+    'Accion' = 'acción'; 'Aceptacion' = 'aceptación'; 'Activacion' = 'activación'; 'Adquisicion' = 'adquisición'
+    'Anio' = 'año'; 'Arco' = 'ARCO'; 'Asignacion' = 'asignación'; 'Auditoria' = 'auditoría'
+    'Biografia' = 'biografía'; 'Calificacion' = 'calificación'; 'Capitulo' = 'capítulo'; 'Catalogo' = 'catálogo'
+    'Codigo' = 'código'; 'Coleccion' = 'colección'; 'Confirmacion' = 'confirmación'; 'Conservacion' = 'conservación'
+    'Contrasena' = 'contraseña'; 'Creacion' = 'creación'; 'Credito' = 'crédito'
+    'Descripcion' = 'descripción'; 'Dia' = 'día'; 'Dias' = 'días'; 'Edicion' = 'edición'
+    'Eliminacion' = 'eliminación'; 'Estadistica' = 'estadística'; 'Expiracion' = 'expiración'; 'Exportacion' = 'exportación'
+    'Fisica' = 'física'; 'Generacion' = 'generación'; 'Genero' = 'género'
+    'Habiles' = 'hábiles'; 'Habito' = 'hábito'; 'Horaria' = 'horaria'
+    'Importacion' = 'importación'; 'Inscripcion' = 'inscripción'; 'Ip' = 'IP'; 'Isbn10' = 'ISBN-10'; 'Isbn13' = 'ISBN-13'; 'Iso' = 'ISO'
+    'Jerarquia' = 'jerarquía'; 'Leida' = 'leída'; 'Leidas' = 'leídas'; 'Leidos' = 'leídos'; 'Limite' = 'límite'
+    'Max' = 'máx.'; 'Maximos' = 'máximos'; 'Metodo' = 'método'; 'Metodo2fa' = 'método 2FA'; 'Mime' = 'MIME'
+    'Minima' = 'mínima'; 'Minimos' = 'mínimos'; 'Modificacion' = 'modificación'; 'Modulo' = 'módulo'
+    'Notificacion' = 'notificación'; 'Numero' = 'número'; 'Operacion' = 'operación'
+    'Pagina' = 'página'; 'Paginas' = 'páginas'; 'Pais' = 'país'; 'Politica' = 'política'
+    'Programacion' = 'programación'; 'Publica' = 'pública'; 'Publicacion' = 'publicación'; 'Publico' = 'público'
+    'Reaccion' = 'reacción'; 'Recomendacion' = 'recomendación'; 'Recuperacion' = 'recuperación'
+    'Resena' = 'reseña'; 'Resolucion' = 'resolución'; 'Respaldo2fa' = 'respaldo 2FA'; 'Reunion' = 'reunión'
+    'Sesion' = 'sesión'; 'Sesiones' = 'sesiones'; 'Sha256' = 'SHA-256'; 'Simbolo' = 'símbolo'; 'Sincronizacion' = 'sincronización'
+    'Suscripcion' = 'suscripción'; 'Tamano' = 'tamaño'; 'Titulo' = 'título'; 'Transaccion' = 'transacción'
+    'Ubicacion' = 'ubicación'; 'Ultimo' = 'último'; 'Url' = 'URL'; 'Volumen' = 'volumen'; 'Volumenes' = 'volúmenes'
+    '2fa' = '2FA'
+}
+
+function ConvertTo-SpanishLabel {
+    param([string]$PropName)
+
+    if ([string]::IsNullOrWhiteSpace($PropName)) { return $PropName }
+
+    $clean = $PropName
+    $isNav = $false
+    if ($clean -match '^Id([A-Z][A-Za-z0-9_]*?)Navigation$') {
+        $clean = $Matches[1]
+        $isNav = $true
+    }
+    elseif ($clean.EndsWith('Navigation')) {
+        $clean = $clean.Substring(0, $clean.Length - 'Navigation'.Length)
+        $isNav = $true
+    }
+
+    $rawTokens = [regex]::Matches($clean, '[A-Z][a-z0-9]*') | ForEach-Object { $_.Value }
+    if ($rawTokens.Count -eq 0) { return $clean }
+
+    # Quitar prefijo "Id" de llaves para lectura amigable si es navegación; para escalares dejar "ID ..."
+    if ($isNav -and $rawTokens[0] -eq 'Id' -and $rawTokens.Count -gt 1) {
+        $rawTokens = $rawTokens[1..($rawTokens.Count - 1)]
+    }
+
+    $mapped = @()
+    foreach ($t in $rawTokens) {
+        if ($t -eq 'Id') { $mapped += 'ID' }
+        elseif ($wordAccentMap.ContainsKey($t)) { $mapped += $wordAccentMap[$t] }
+        else { $mapped += $t.ToLowerInvariant() }
+    }
+
+    $phrase = ($mapped -join ' ').Trim()
+    if ($phrase.Length -gt 0) {
+        $phrase = $phrase.Substring(0, 1).ToUpperInvariant() + $phrase.Substring(1)
+    }
+    return $phrase
+}
 
 # Analizar los 100 modelos para obtener PK, propiedad descriptiva (no secreta) y submódulo
 $entities = @()
@@ -298,9 +363,92 @@ public async Task<IActionResult> Index(int page = 1, int pageSize = 20)
         $ctrlText = [regex]::Replace($ctrlText, '\n{3,}', "`n`n")
     }
 
+    # 1f. Protección Categoría F (TLI 6.1): Cita, Resena, MensajeClub, SolicitudArco y PerfilUsuario
+    if ($cls -in @('Cita', 'Resena', 'MensajeClub', 'SolicitudArco', 'PerfilUsuario') -and ($ctrlText -notmatch 'SensitiveFieldProtector')) {
+        if ($ctrlText -notmatch 'using BookTracker\.Web\.Security;') {
+            $ctrlText = $ctrlText -replace '(using BookTracker\.Web\.Models;\n)', "`$1using BookTracker.Web.Security;`n"
+        }
+
+        if ($cls -in @('Cita', 'Resena')) {
+            $navShort = $cls.Substring(0, 1).ToLowerInvariant()
+            $ctrlText = $ctrlText -replace "(\.Include\($navShort => $navShort\.IdCicloLecturaNavigation\))", "`$1`n                .ThenInclude(c => c.IdEjemplarUsuarioNavigation)"
+            # En Index la línea original está en una sola línea: var query = _context.Cita.Include(...);
+            $ctrlText = $ctrlText -replace "var query = _context\.$cls\.Include\($navShort => $navShort\.IdCicloLecturaNavigation\);", "var query = _context.$cls`n                .AsNoTracking()`n                .Include($navShort => $navShort.IdCicloLecturaNavigation)`n                    .ThenInclude(c => c.IdEjemplarUsuarioNavigation);"
+        }
+        else {
+            $ctrlText = [regex]::Replace($ctrlText, "(var query = _context\.$cls(?:\.[^;]+)?);", "`$1.AsNoTracking();")
+            $ctrlText = [regex]::Replace($ctrlText, "(_context\.$cls(?:\s*\n\s*\.Include\([^\)]+\))+)\s*\n(\s*\.FirstOrDefaultAsync)", "`$1`n                .AsNoTracking()`n`$2")
+        }
+
+        # En Index: enmascarar contenido ajeno antes de return View(items);
+        $ctrlText = $ctrlText -replace '([ \t]*)(return View\(items\);)', "`$1SensitiveFieldProtector.MaskIfNotOwner(User, items);`n`$1`$2"
+
+        # En Details: enmascarar entidad devuelta antes de return View(varName);
+        $ctrlText = [regex]::Replace($ctrlText, '(// GET: [^\n]+/Details/5[\s\S]*?)([ \t]*return View\(([A-Za-z0-9_]+)\);)', {
+            param($m)
+            $varName = $m.Groups[3].Value
+            "$($m.Groups[1].Value)            SensitiveFieldProtector.MaskIfNotOwner(User, $varName);`n$($m.Groups[2].Value)"
+        })
+
+        # En Edit GET: validar pertenencia y cargar con navegación si es Cita/Resena
+        $editLoadExpr = if ($cls -in @('Cita', 'Resena')) {
+            "_context.$cls.AsNoTracking().Include(x => x.IdCicloLecturaNavigation).ThenInclude(c => c.IdEjemplarUsuarioNavigation).FirstOrDefaultAsync(x => x.$pk == id)"
+        }
+        else {
+            "_context.$cls.AsNoTracking().FirstOrDefaultAsync(x => x.$pk == id)"
+        }
+        $ctrlText = [regex]::Replace($ctrlText, '(// GET: [^\n]+/Edit/5[\s\S]*?var ([A-Za-z0-9_]+) = await )_context\.' + $cls + '\.FindAsync\(id\);(\s*if \(\2 == null\)\s*\{\s*return NotFound\(\);\s*\})', {
+            param($m)
+            $vName = $m.Groups[2].Value
+            "$($m.Groups[1].Value)$editLoadExpr;$($m.Groups[3].Value)`n            if (!SensitiveFieldProtector.IsOwner(User, $vName)) return Forbid();"
+        })
+
+        # En Edit POST: validar pertenencia y conservar metadatos de auditoría de creación
+        $postCheckExpr = if ($cls -in @('Cita', 'Resena')) {
+            "_context.$cls.AsNoTracking().Include(x => x.IdCicloLecturaNavigation).ThenInclude(c => c.IdEjemplarUsuarioNavigation).FirstOrDefaultAsync(x => x.$pk == id)"
+        }
+        else {
+            "_context.$cls.AsNoTracking().FirstOrDefaultAsync(x => x.$pk == id)"
+        }
+        $ctrlText = [regex]::Replace($ctrlText, '(// POST: [^\n]+/Edit/5[\s\S]*?public async Task<IActionResult> Edit\(long id, \[Bind\([^\)]+\)\] ' + $cls + ' ([A-Za-z0-9_]+)\)[\s\S]*?if \(id != \2\.' + $pk + '\)\s*\{\s*return NotFound\(\);\s*\})', {
+            param($m)
+            $vName = $m.Groups[2].Value
+            @"
+$($m.Groups[1].Value)
+            var existingRow = await $postCheckExpr;
+            if (existingRow == null) return NotFound();
+            if (!SensitiveFieldProtector.IsOwner(User, existingRow)) return Forbid();
+            $vName.CreadoPor = existingRow.CreadoPor;
+            $vName.FechaCreacion = existingRow.FechaCreacion;
+            $vName.Estatus = existingRow.Estatus;
+"@
+        })
+
+        # En Delete GET: validar pertenencia
+        $ctrlText = [regex]::Replace($ctrlText, '(// GET: [^\n]+/Delete/5[\s\S]*?var ([A-Za-z0-9_]+) = await _context\.' + $cls + '[\s\S]*?if \(\2 == null\)\s*\{\s*return NotFound\(\);\s*\})', {
+            param($m)
+            $vName = $m.Groups[2].Value
+            "$($m.Groups[1].Value)`n            if (!SensitiveFieldProtector.IsOwner(User, $vName)) return Forbid();"
+        })
+
+        # En DeleteConfirmed POST: validar pertenencia antes de Remove
+        $delLoadExpr = if ($cls -in @('Cita', 'Resena')) {
+            "_context.$cls.Include(x => x.IdCicloLecturaNavigation).ThenInclude(c => c.IdEjemplarUsuarioNavigation).FirstOrDefaultAsync(x => x.$pk == id)"
+        }
+        else {
+            "_context.$cls.FirstOrDefaultAsync(x => x.$pk == id)"
+        }
+        $ctrlText = [regex]::Replace($ctrlText, '(public async Task<IActionResult> DeleteConfirmed\(long id\)\s*\{\s*var ([A-Za-z0-9_]+) = await )_context\.' + $cls + '\.FindAsync\(id\);(\s*if \(\2 != null\)\s*\{)', {
+            param($m)
+            $vName = $m.Groups[2].Value
+            "$($m.Groups[1].Value)$delLoadExpr;$($m.Groups[3].Value)`n                if (!SensitiveFieldProtector.IsOwner(User, $vName)) return Forbid();"
+        })
+    }
+
     [System.IO.File]::WriteAllText($ctrlPath, ($ctrlText -replace "`n", "`r`n").TrimEnd() + "`r`n", $utf8NoBom)
 
     # 2. Parchear Vistas de la entidad
+    $entityDisplayTitle = ConvertTo-SpanishLabel -PropName $cls
     if ($ent.IsSecret) {
         foreach ($vName in @('Create.cshtml', 'Edit.cshtml', 'Delete.cshtml')) {
             $vp = Join-Path $entViewsDir $vName
@@ -308,7 +456,7 @@ public async Task<IActionResult> Index(int page = 1, int pageSize = 20)
         }
     }
 
-    # 2a. Create.cshtml y Edit.cshtml (quitar campos de auditoria)
+    # 2a. Create.cshtml y Edit.cshtml (quitar campos de auditoria, localizar etiquetas y botones)
     foreach ($vName in @('Create.cshtml', 'Edit.cshtml')) {
         $vp = Join-Path $entViewsDir $vName
         if (-not (Test-Path $vp)) { continue }
@@ -319,6 +467,29 @@ public async Task<IActionResult> Index(int page = 1, int pageSize = 20)
         }
         # Agregar opcion vacia a selects para permitir FKs opcionales y evitar errores de seleccion
         $vt = [regex]::Replace($vt, '(<select asp-for="[^"]+" class\s*="form-control" asp-items="[^"]+">)(</select>)', '$1<option value="">-- Seleccione --</option>$2')
+
+        # Encabezados legibles en labels (sin sufijos Navigation)
+        $vt = [regex]::Replace($vt, '<label asp-for="([A-Za-z0-9_]+)"([^>]*)></label>', {
+            param($m)
+            $lbl = ConvertTo-SpanishLabel -PropName $m.Groups[1].Value
+            "<label asp-for=`"$($m.Groups[1].Value)`"$($m.Groups[2].Value)>$lbl</label>"
+        })
+
+        # Textos en español
+        if ($vName -eq 'Create.cshtml') {
+            $vt = $vt -replace 'ViewData\["Title"\] = "Create";', "ViewData[`"Title`"] = `"$entityDisplayTitle — Crear nuevo`";"
+            $vt = $vt -replace '<h1>Create</h1>', "<h1>Crear nuevo</h1>"
+            $vt = $vt -replace "<h4>$cls</h4>", "<h4>$entityDisplayTitle</h4>"
+            $vt = $vt -replace 'value="Create"', 'value="Crear nuevo"'
+        }
+        else {
+            $vt = $vt -replace 'ViewData\["Title"\] = "Edit";', "ViewData[`"Title`"] = `"$entityDisplayTitle — Editar`";"
+            $vt = $vt -replace '<h1>Edit</h1>', "<h1>Editar</h1>"
+            $vt = $vt -replace "<h4>$cls</h4>", "<h4>$entityDisplayTitle</h4>"
+            $vt = $vt -replace 'value="Save"', 'value="Guardar"'
+        }
+        $vt = $vt -replace '>Back to List<', '>Volver a la lista<'
+
         [System.IO.File]::WriteAllText($vp, ($vt -replace "`n", "`r`n").TrimEnd() + "`r`n", $utf8NoBom)
     }
 
@@ -339,24 +510,74 @@ public async Task<IActionResult> Index(int page = 1, int pageSize = 20)
         # Si es entidad con secretos: quitar columnas secretas y enlaces Create/Edit/Delete
         if ($ent.IsSecret) {
             foreach ($sp in $secretProperties) {
+                $spLabel = [regex]::Escape((ConvertTo-SpanishLabel -PropName $sp))
                 if ($vName -eq 'Index.cshtml') {
-                    $vt = [regex]::Replace($vt, "(?s)[ \t]*<th>\s*@Html\.DisplayNameFor\(model => model\.$sp\)\s*</th>\n?", '')
+                    $vt = [regex]::Replace($vt, "(?s)[ \t]*<th>\s*(?:@Html\.DisplayNameFor\(model => model\.$sp\)|$spLabel)\s*</th>\n?", '')
                     $vt = [regex]::Replace($vt, "(?s)[ \t]*<td>\s*@Html\.DisplayFor\(modelItem => item\.$sp\)\s*</td>\n?", '')
                 }
                 else {
-                    $vt = [regex]::Replace($vt, "(?s)[ \t]*<dt class = `"col-sm-2`">\s*@Html\.DisplayNameFor\(model => model\.$sp\)\s*</dt>\s*<dd class = `"col-sm-10`">\s*@Html\.DisplayFor\(model => model\.$sp\)\s*</dd>\n?", '')
+                    $vt = [regex]::Replace($vt, "(?s)[ \t]*<dt class = `"col-sm-2`">\s*(?:@Html\.DisplayNameFor\(model => model\.$sp\)|$spLabel)\s*</dt>\s*<dd class = `"col-sm-10`">\s*@Html\.DisplayFor\(model => model\.$sp\)\s*</dd>\n?", '')
                 }
             }
 
             if ($vName -eq 'Index.cshtml') {
-                $vt = [regex]::Replace($vt, '(?s)[ \t]*<p>\s*<a asp-action="Create">Create New</a>\s*</p>\n?', '')
-                $vt = [regex]::Replace($vt, '[ \t]*<a asp-action="Edit"[^>]*>Edit</a>\s*\|\s*\n?', '')
-                $vt = [regex]::Replace($vt, '\s*\|\s*<a asp-action="Delete"[^>]*>Delete</a>', '')
+                $vt = [regex]::Replace($vt, '(?s)[ \t]*<p>\s*<a asp-action="Create">(?:Create New|Crear nuevo)</a>\s*</p>\n?', '')
+                $vt = [regex]::Replace($vt, '[ \t]*<a asp-action="Edit"[^>]*>(?:Edit|Editar)</a>\s*\|\s*\n?', '')
+                $vt = [regex]::Replace($vt, '\s*\|\s*<a asp-action="Delete"[^>]*>(?:Delete|Eliminar \(baja lógica\))</a>', '')
             }
             elseif ($vName -eq 'Details.cshtml') {
-                $vt = [regex]::Replace($vt, '[ \t]*<a asp-action="Edit"[^>]*>Edit</a>\s*\|\s*', '')
+                $vt = [regex]::Replace($vt, '[ \t]*<a asp-action="Edit"[^>]*>(?:Edit|Editar)</a>\s*\|\s*', '')
             }
         }
+
+        # En Index: ocultar columnas de auditoria excepto Estatus
+        if ($vName -eq 'Index.cshtml') {
+            foreach ($haf in $hiddenIndexAuditFields) {
+                $hafLabel = [regex]::Escape((ConvertTo-SpanishLabel -PropName $haf))
+                $vt = [regex]::Replace($vt, "(?s)[ \t]*<th>\s*(?:@Html\.DisplayNameFor\(model => model\.$haf\)|$hafLabel)\s*</th>\n?", '')
+                $vt = [regex]::Replace($vt, "(?s)[ \t]*<td>\s*@Html\.DisplayFor\(modelItem => item\.$haf\)\s*</td>\n?", '')
+            }
+        }
+
+        # En Details y Delete: mostrar CreadoPor/ModificadoPor/EliminadoPor con nombre de usuario en vez del id
+        if ($vName -in @('Details.cshtml', 'Delete.cshtml')) {
+            if ($vt -notmatch '@inject BookTracker\.Web\.Services\.IAuditUserResolver AuditUsers') {
+                $vt = [regex]::Replace($vt, '(@model [^\n]+\n)', "`$1@inject BookTracker.Web.Services.IAuditUserResolver AuditUsers`n")
+            }
+            foreach ($auf in $auditUserRefFields) {
+                $vt = $vt -replace "@Html\.DisplayFor\(model => model\.$auf\)", "@(await AuditUsers.ResolveAsync(Model.$auf))"
+            }
+        }
+
+        # Encabezados legibles en español sin sufijos "Navigation"
+        $vt = [regex]::Replace($vt, '@Html\.DisplayNameFor\(model => model\.([A-Za-z0-9_]+)\)', {
+            param($m)
+            ConvertTo-SpanishLabel -PropName $m.Groups[1].Value
+        })
+
+        # Textos en español
+        if ($vName -eq 'Index.cshtml') {
+            $vt = $vt -replace 'ViewData\["Title"\] = "Index";', "ViewData[`"Title`"] = `"$entityDisplayTitle — Lista`";"
+            $vt = $vt -replace '<h1>Index</h1>', "<h1>$entityDisplayTitle <small class=`"text-muted fs-5`">&mdash; Lista</small></h1>"
+            $vt = $vt -replace '>Create New<', '>Crear nuevo<'
+        }
+        elseif ($vName -eq 'Details.cshtml') {
+            $vt = $vt -replace 'ViewData\["Title"\] = "Details";', "ViewData[`"Title`"] = `"$entityDisplayTitle — Detalles`";"
+            $vt = $vt -replace '<h1>Details</h1>', "<h1>Detalles</h1>"
+            $vt = $vt -replace "<h4>$cls</h4>", "<h4>$entityDisplayTitle</h4>"
+        }
+        elseif ($vName -eq 'Delete.cshtml') {
+            $vt = $vt -replace 'ViewData\["Title"\] = "Delete";', "ViewData[`"Title`"] = `"$entityDisplayTitle — Eliminar (baja lógica)`";"
+            $vt = $vt -replace '<h1>Delete</h1>', "<h1>Eliminar (baja lógica)</h1>"
+            $vt = $vt -replace '<h3>Are you sure you want to delete this\?</h3>', '<h3>¿Confirmas aplicar baja lógica a este registro?</h3>'
+            $vt = $vt -replace "<h4>$cls</h4>", "<h4>$entityDisplayTitle</h4>"
+            $vt = $vt -replace 'value="Delete"', 'value="Eliminar (baja lógica)"'
+        }
+
+        $vt = $vt -replace '>Edit<', '>Editar<'
+        $vt = $vt -replace '>Details<', '>Detalles<'
+        $vt = $vt -replace '>Delete<', '>Eliminar (baja lógica)<'
+        $vt = $vt -replace '>Back to List<', '>Volver a la lista<'
 
         # Agregar paginacion al final de Index.cshtml
         if ($vName -eq 'Index.cshtml' -and $vt -notmatch '_Pagination') {

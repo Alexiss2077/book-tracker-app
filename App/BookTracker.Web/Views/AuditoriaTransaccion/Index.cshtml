@@ -1,58 +1,40 @@
 @model IEnumerable<BookTracker.Web.Models.AuditoriaTransaccion>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Auditoría transacción — Lista";
 }
 
-<h1>Index</h1>
+<h1>Auditoría transacción <small class="text-muted fs-5">&mdash; Lista</small></h1>
 
 <p>
-    <a asp-action="Create">Create New</a>
+    <a asp-action="Create">Crear nuevo</a>
 </p>
 <table class="table">
     <thead>
         <tr>
             <th>
-                @Html.DisplayNameFor(model => model.NombreTabla)
+                Nombre tabla
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.IdRegistroAfectado)
+                ID registro afectado
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.TipoOperacion)
+                Tipo operación
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.IpOrigen)
+                IP origen
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.FechaOperacion)
+                Fecha operación
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.Descripcion)
+                Descripción
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.CreadoPor)
+                Estatus
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.FechaCreacion)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.ModificadoPor)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.FechaModificacion)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.EliminadoPor)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.FechaEliminacion)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Estatus)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.IdUsuarioNavigation)
+                Usuario
             </th>
             <th></th>
         </tr>
@@ -79,33 +61,15 @@
                 @Html.DisplayFor(modelItem => item.Descripcion)
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.CreadoPor)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.FechaCreacion)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.ModificadoPor)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.FechaModificacion)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.EliminadoPor)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.FechaEliminacion)
-            </td>
-            <td>
                 @Html.DisplayFor(modelItem => item.Estatus)
             </td>
             <td>
                 @Html.DisplayFor(modelItem => item.IdUsuarioNavigation.NombreUsuario)
             </td>
             <td>
-                <a asp-action="Edit" asp-route-id="@item.IdAuditoriaTransaccion">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.IdAuditoriaTransaccion">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.IdAuditoriaTransaccion">Delete</a>
+                <a asp-action="Edit" asp-route-id="@item.IdAuditoriaTransaccion">Editar</a> |
+                <a asp-action="Details" asp-route-id="@item.IdAuditoriaTransaccion">Detalles</a> |
+                <a asp-action="Delete" asp-route-id="@item.IdAuditoriaTransaccion">Eliminar (baja lógica)</a>
             </td>
         </tr>
 }

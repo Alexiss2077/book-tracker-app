@@ -1,55 +1,37 @@
 @model IEnumerable<BookTracker.Web.Models.ParticipanteReto>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Participante reto — Lista";
 }
 
-<h1>Index</h1>
+<h1>Participante reto <small class="text-muted fs-5">&mdash; Lista</small></h1>
 
 <p>
-    <a asp-action="Create">Create New</a>
+    <a asp-action="Create">Crear nuevo</a>
 </p>
 <table class="table">
     <thead>
         <tr>
             <th>
-                @Html.DisplayNameFor(model => model.AvanceLibros)
+                Avance libros
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.Completado)
+                Completado
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.FechaInscripcion)
+                Fecha inscripción
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.Descripcion)
+                Descripción
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.CreadoPor)
+                Estatus
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.FechaCreacion)
+                Reto lectura
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.ModificadoPor)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.FechaModificacion)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.EliminadoPor)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.FechaEliminacion)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Estatus)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.IdRetoLecturaNavigation)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.IdUsuarioNavigation)
+                Usuario
             </th>
             <th></th>
         </tr>
@@ -70,24 +52,6 @@
                 @Html.DisplayFor(modelItem => item.Descripcion)
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.CreadoPor)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.FechaCreacion)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.ModificadoPor)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.FechaModificacion)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.EliminadoPor)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.FechaEliminacion)
-            </td>
-            <td>
                 @Html.DisplayFor(modelItem => item.Estatus)
             </td>
             <td>
@@ -97,9 +61,9 @@
                 @Html.DisplayFor(modelItem => item.IdUsuarioNavigation.NombreUsuario)
             </td>
             <td>
-                <a asp-action="Edit" asp-route-id="@item.IdParticipanteReto">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.IdParticipanteReto">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.IdParticipanteReto">Delete</a>
+                <a asp-action="Edit" asp-route-id="@item.IdParticipanteReto">Editar</a> |
+                <a asp-action="Details" asp-route-id="@item.IdParticipanteReto">Detalles</a> |
+                <a asp-action="Delete" asp-route-id="@item.IdParticipanteReto">Eliminar (baja lógica)</a>
             </td>
         </tr>
 }

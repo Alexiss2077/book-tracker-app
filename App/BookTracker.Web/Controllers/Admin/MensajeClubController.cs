@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using BookTracker.Web.Data;
 using BookTracker.Web.Models;
+using BookTracker.Web.Security;
 
 namespace BookTracker.Web.Controllers_Admin
 {
@@ -26,7 +27,7 @@ namespace BookTracker.Web.Controllers_Admin
         {
             page = Math.Max(1, page);
             pageSize = Math.Clamp(pageSize, 5, 100);
-            var query = _context.MensajeClub.Include(m => m.IdClubLecturaNavigation).Include(m => m.IdUsuarioNavigation);
+            var query = _context.MensajeClub.Include(m => m.IdClubLecturaNavigation).Include(m => m.IdUsuarioNavigation).AsNoTracking();
             var totalCount = await query.CountAsync();
             var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
             page = Math.Min(page, totalPages);
@@ -41,6 +42,7 @@ namespace BookTracker.Web.Controllers_Admin
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();
+            SensitiveFieldProtector.MaskIfNotOwner(User, items);
             return View(items);
         }
 
@@ -55,12 +57,14 @@ namespace BookTracker.Web.Controllers_Admin
             var mensajeClub = await _context.MensajeClub
                 .Include(m => m.IdClubLecturaNavigation)
                 .Include(m => m.IdUsuarioNavigation)
+                .AsNoTracking()
                 .FirstOrDefaultAsync(m => m.IdMensajeClub == id);
             if (mensajeClub == null)
             {
                 return NotFound();
             }
 
+            SensitiveFieldProtector.MaskIfNotOwner(User, mensajeClub);
             return View(mensajeClub);
         }
 
@@ -99,11 +103,12 @@ namespace BookTracker.Web.Controllers_Admin
                 return NotFound();
             }
 
-            var mensajeClub = await _context.MensajeClub.FindAsync(id);
+            var mensajeClub = await _context.MensajeClub.AsNoTracking().FirstOrDefaultAsync(x => x.IdMensajeClub == id);
             if (mensajeClub == null)
             {
                 return NotFound();
             }
+            if (!SensitiveFieldProtector.IsOwner(User, mensajeClub)) return Forbid();
             ViewData["IdClubLectura"] = new SelectList(_context.ClubLectura, "IdClubLectura", "NombreClub", mensajeClub.IdClubLectura);
             ViewData["IdUsuario"] = new SelectList(_context.Usuario, "IdUsuario", "NombreUsuario", mensajeClub.IdUsuario);
             return View(mensajeClub);
@@ -120,6 +125,12 @@ namespace BookTracker.Web.Controllers_Admin
             {
                 return NotFound();
             }
+            var existingRow = await _context.MensajeClub.AsNoTracking().FirstOrDefaultAsync(x => x.IdMensajeClub == id);
+            if (existingRow == null) return NotFound();
+            if (!SensitiveFieldProtector.IsOwner(User, existingRow)) return Forbid();
+            mensajeClub.CreadoPor = existingRow.CreadoPor;
+            mensajeClub.FechaCreacion = existingRow.FechaCreacion;
+            mensajeClub.Estatus = existingRow.Estatus;
 
             ModelState.Remove("Estatus");
             if (ModelState.IsValid)
@@ -158,11 +169,13 @@ namespace BookTracker.Web.Controllers_Admin
             var mensajeClub = await _context.MensajeClub
                 .Include(m => m.IdClubLecturaNavigation)
                 .Include(m => m.IdUsuarioNavigation)
+                .AsNoTracking()
                 .FirstOrDefaultAsync(m => m.IdMensajeClub == id);
             if (mensajeClub == null)
             {
                 return NotFound();
             }
+            if (!SensitiveFieldProtector.IsOwner(User, mensajeClub)) return Forbid();
 
             return View(mensajeClub);
         }
@@ -172,9 +185,10 @@ namespace BookTracker.Web.Controllers_Admin
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(long id)
         {
-            var mensajeClub = await _context.MensajeClub.FindAsync(id);
+            var mensajeClub = await _context.MensajeClub.FirstOrDefaultAsync(x => x.IdMensajeClub == id);
             if (mensajeClub != null)
             {
+                if (!SensitiveFieldProtector.IsOwner(User, mensajeClub)) return Forbid();
                 _context.MensajeClub.Remove(mensajeClub);
             }
 

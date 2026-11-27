@@ -1,49 +1,31 @@
 @model IEnumerable<BookTracker.Web.Models.Libro>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Libro — Lista";
 }
 
-<h1>Index</h1>
+<h1>Libro <small class="text-muted fs-5">&mdash; Lista</small></h1>
 
 <p>
-    <a asp-action="Create">Create New</a>
+    <a asp-action="Create">Crear nuevo</a>
 </p>
 <table class="table">
     <thead>
         <tr>
             <th>
-                @Html.DisplayNameFor(model => model.TituloOriginal)
+                Título original
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.AnioPublicacionOriginal)
+                Año publicación original
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.Sinopsis)
+                Sinopsis
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.Descripcion)
+                Descripción
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.CreadoPor)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.FechaCreacion)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.ModificadoPor)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.FechaModificacion)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.EliminadoPor)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.FechaEliminacion)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Estatus)
+                Estatus
             </th>
             <th></th>
         </tr>
@@ -64,30 +46,12 @@
                 @Html.DisplayFor(modelItem => item.Descripcion)
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.CreadoPor)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.FechaCreacion)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.ModificadoPor)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.FechaModificacion)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.EliminadoPor)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.FechaEliminacion)
-            </td>
-            <td>
                 @Html.DisplayFor(modelItem => item.Estatus)
             </td>
             <td>
-                <a asp-action="Edit" asp-route-id="@item.IdLibro">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.IdLibro">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.IdLibro">Delete</a>
+                <a asp-action="Edit" asp-route-id="@item.IdLibro">Editar</a> |
+                <a asp-action="Details" asp-route-id="@item.IdLibro">Detalles</a> |
+                <a asp-action="Delete" asp-route-id="@item.IdLibro">Eliminar (baja lógica)</a>
             </td>
         </tr>
 }
