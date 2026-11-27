@@ -24,7 +24,13 @@
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Privacy" asp-action="Index">Privacidad</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Privacy" asp-action="Arco">Derechos ARCO</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Privacy" asp-action="Credits">Créditos</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-controller="Admin" asp-action="Index">Admin (A1–B9)</a>
@@ -87,10 +93,49 @@
     </div>
 
     <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - BookTracker.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+        <div class="container d-flex flex-wrap justify-content-between gap-2">
+            <span>&copy; 2026 - Book Tracker &mdash; Cesar Alexis De Luna Jiménez &amp; Gabriela Natalia De León Alvarez</span>
+            <span>
+                <a asp-area="" asp-controller="Privacy" asp-action="Index">Aviso de Privacidad</a> &middot;
+                <a asp-area="" asp-controller="Privacy" asp-action="Terms">Términos / EULA</a> &middot;
+                <a asp-area="" asp-controller="Privacy" asp-action="Arco">Portal ARCO</a> &middot;
+                <a asp-area="" asp-controller="Privacy" asp-action="Credits">Créditos (INDAUTOR)</a>
+            </span>
         </div>
     </footer>
+    @if (Context.Items[BookTracker.Web.Filters.PrivacyReacceptanceFilter.HttpContextItemKey] is BookTracker.Web.Models.VersionAvisoPrivacidad pendingPrivacyVersion)
+    {
+        <div class="modal fade show d-block" id="privacyReacceptModal" tabindex="-1" style="background: rgba(0,0,0,0.65);" role="dialog" aria-modal="true" aria-labelledby="privacyReacceptTitle">
+            <div class="modal-dialog modal-dialog-centered modal-lg">
+                <div class="modal-content border-warning shadow-lg">
+                    <div class="modal-header bg-dark text-white">
+                        <h5 class="modal-title" id="privacyReacceptTitle">Actualización del Aviso de Privacidad (Versión @pendingPrivacyVersion.NumeroVersion)</h5>
+                    </div>
+                    <form asp-controller="Privacy" asp-action="AcceptNewVersion" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                        <div class="modal-body">
+                            <p class="small text-muted mb-2">
+                                Conforme a los Lineamientos de Aviso de Privacidad y el Art. 80 del Código de Comercio, es necesario renovar tu consentimiento expreso para la versión vigente desde <strong>@pendingPrivacyVersion.FechaVigencia.ToString("yyyy-MM-dd")</strong>.
+                            </p>
+                            <div class="alert alert-light border small" style="max-height: 180px; overflow-y: auto; white-space: pre-line;">@pendingPrivacyVersion.ContenidoLegal</div>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" id="ModalAceptaAviso" name="aceptaAvisoPrivacidad" value="true" required />
+                                <label class="form-check-label small fw-semibold" for="ModalAceptaAviso">He leído y acepto el Aviso de Privacidad Integral (v@pendingPrivacyVersion.NumeroVersion)</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="ModalAceptaEula" name="aceptaEula" value="true" required />
+                                <label class="form-check-label small fw-semibold" for="ModalAceptaEula">Acepto los Términos de Servicio y Contrato EULA vigentes</label>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="submit" class="btn btn-primary">Aceptar y Continuar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

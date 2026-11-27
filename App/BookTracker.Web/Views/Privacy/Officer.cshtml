@@ -1,0 +1,141 @@
+@model BookTracker.Web.Models.Privacy.ArcoOfficerDashboardViewModel
+@{
+    ViewData["Title"] = "Oficial de Privacidad ARCO";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h3 mb-1">Bandeja del Oficial de Privacidad ARCO</h1>
+            <p class="text-muted mb-0">Resolución de solicitudes conforme al Art. 32 LFPDPPP y publicación de nuevas versiones del Aviso Integral.</p>
+        </div>
+        <a class="btn btn-outline-secondary btn-sm" asp-action="Arco">Volver al Portal ARCO</a>
+    </div>
+
+    @if (TempData["PrivacyNotice"] is string okMsg)
+    {
+        <div class="alert alert-success">@okMsg</div>
+    }
+    @if (TempData["PrivacyError"] is string errMsg)
+    {
+        <div class="alert alert-danger">@errMsg</div>
+    }
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card text-bg-light"><div class="card-body"><div class="small text-muted">Pendientes ARCO</div><div class="h4 mb-0">@Model.PendingRequests.Count</div></div></div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-bg-light"><div class="card-body"><div class="small text-muted">Versión Aviso Vigente</div><div class="h4 mb-0">@Model.ActiveVersion.NumeroVersion</div></div></div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-bg-light"><div class="card-body"><div class="small text-muted">Usuarios con Versión Vigente</div><div class="h4 mb-0">@Model.ActiveUsersAcceptedCount / @Model.TotalActiveUsersCount</div></div></div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-bg-light"><div class="card-body"><div class="small text-muted">Consentimientos Históricos</div><div class="h4 mb-0">@Model.TotalConsentsCount</div></div></div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-dark text-white">Solicitudes Pendientes de Resolución</div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Folio</th>
+                        <th>Titular</th>
+                        <th>Tipo</th>
+                        <th>Límite Legal</th>
+                        <th>Detalle</th>
+                        <th style="min-width: 320px;">Dictamen del Oficial</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.PendingRequests.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center text-muted py-3">Sin solicitudes pendientes.</td></tr>
+                    }
+                    else
+                    {
+                        @foreach (var req in Model.PendingRequests)
+                        {
+                            <tr>
+                                <td><code>@req.Folio</code></td>
+                                <td class="small">@req.SolicitanteUsuario<br /><span class="text-muted">@req.SolicitanteCorreo</span></td>
+                                <td><span class="badge bg-primary">@req.CodigoArco</span></td>
+                                <td class="small">@req.FechaLimiteHabil.ToString("yyyy-MM-dd")<br /><span class="text-muted">(@req.PlazoDiasHabiles días hábiles)</span></td>
+                                <td class="small">@req.DetalleSolicitud</td>
+                                <td>
+                                    <form asp-action="ResolveArco" method="post" class="d-flex flex-column gap-1">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="IdSolicitudArco" value="@req.IdSolicitudArco" />
+                                        <input class="form-control form-control-sm" name="Resolucion" required minlength="5" placeholder="Fundamento Art. 32 LFPDPPP..." value="Procedente conforme al Art. 32 LFPDPPP." />
+                                        <div class="d-flex gap-1">
+                                            <button type="submit" name="Accion" value="RESUELTA" class="btn btn-success btn-sm">Aprobar y Ejecutar</button>
+                                            <button type="submit" name="Accion" value="RECHAZADA" class="btn btn-outline-danger btn-sm">Rechazar</button>
+                                        </div>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card shadow-sm">
+                <div class="card-header">Publicar Nueva Versión del Aviso Integral (Modal Obligatorio)</div>
+                <div class="card-body">
+                    <form asp-action="PublishVersion" method="post">
+                        @Html.AntiForgeryToken()
+                        <div class="mb-2">
+                            <label class="form-label small" for="NumeroVersion">Número de versión</label>
+                            <input class="form-control form-control-sm" id="NumeroVersion" name="NumeroVersion" value="@Model.NewVersion.NumeroVersion" required />
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small" for="DescripcionVersion">Resumen del cambio</label>
+                            <input class="form-control form-control-sm" id="DescripcionVersion" name="Descripcion" placeholder="Actualización de finalidades y seguridad" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small" for="ContenidoLegal">Contenido legal</label>
+                            <textarea class="form-control form-control-sm" id="ContenidoLegal" name="ContenidoLegal" rows="4" required>@Model.NewVersion.ContenidoLegal</textarea>
+                        </div>
+                        <button type="submit" class="btn btn-warning btn-sm fw-semibold">Publicar Nueva Versión Vigente</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card shadow-sm">
+                <div class="card-header">Últimas Solicitudes Resueltas / Cerradas</div>
+                <div class="table-responsive" style="max-height: 360px;">
+                    <table class="table table-sm table-striped mb-0">
+                        <thead>
+                            <tr>
+                                <th>Folio</th>
+                                <th>Tipo</th>
+                                <th>Estado</th>
+                                <th>Resolución</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var c in Model.ClosedRequests.Take(20))
+                            {
+                                <tr>
+                                    <td><code>@c.Folio</code></td>
+                                    <td class="small">@c.CodigoArco</td>
+                                    <td><span class="badge @(c.EstadoSolicitud == "RESUELTA" ? "bg-success" : "bg-danger")">@c.EstadoSolicitud</span></td>
+                                    <td class="small">@c.Resolucion</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

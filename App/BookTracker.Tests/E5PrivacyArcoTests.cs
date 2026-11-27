@@ -1,0 +1,610 @@
+using System.Net;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.RegularExpressions;
+using BookTracker.Web.Configuration;
+using BookTracker.Web.Data;
+using BookTracker.Web.Models;
+using BookTracker.Web.Services;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace BookTracker.Tests;
+
+public class E5PrivacyArcoTests
+{
+    private static WebApplicationFactory<Program> CreateFactory(string engine = HotSwapOptions.PostgresEngine) =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureAppConfiguration((_, cfg) =>
+            {
+                cfg.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["active_engine"] = engine,
+                    ["Security:LoginRateLimitPerMinute"] = "200"
+                });
+            });
+        });
+
+    private static HttpClient CreateHttpsClient(WebApplicationFactory<Program> factory) =>
+        factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false,
+            HandleCookies = true
+        });
+
+    private static string ExtractAntiForgeryToken(string html, string? formActionSubstring = null)
+    {
+        var searchArea = html;
+        if (!string.IsNullOrEmpty(formActionSubstring))
+        {
+            var idx = html.IndexOf(formActionSubstring, StringComparison.OrdinalIgnoreCase);
+            if (idx >= 0)
+            {
+                searchArea = html[idx..];
+            }
+        }
+
+        var match = Regex.Match(
+            searchArea,
+            @"name=""__RequestVerificationToken""[^>]*value=""([^""]+)""",
+            RegexOptions.IgnoreCase);
+        Assert.True(match.Success, "No se encontró el token antiforgery __RequestVerificationToken en el HTML.");
+        return WebUtility.HtmlDecode(match.Groups[1].Value);
+    }
+
+    private sealed class OfficerTestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
+    {
+        public OfficerTestAuthHandler(
+            IOptionsMonitor<AuthenticationSchemeOptions> options,
+            ILoggerFactory logger,
+            UrlEncoder encoder) : base(options, logger, encoder) { }
+
+        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+        {
+            if (!Request.Headers.TryGetValue("X-Test-Officer", out var val) || val != "1")
+            {
+                return Task.FromResult(AuthenticateResult.NoResult());
+            }
+
+            // Simula sesión del Oficial de Privacidad (gabriela_deleon, id=2, rol OFICIAL_PRIVACIDAD)
+            var claims = new List<Claim>
+            {
+                new(ClaimTypes.NameIdentifier, "2"),
+                new(ClaimTypes.Name, "gabriela_deleon"),
+                new(ClaimTypes.Role, "OFICIAL_PRIVACIDAD"),
+                new("permiso", "ARCO_RESOLVER"),
+                new("permiso", "ARCO_VER_CONSENTIMIENTOS"),
+                new("permiso", "AUD_CONSULTAR_BITACORA")
+            };
+
+            var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, "TestOfficerScheme"));
+            return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, "TestOfficerScheme")));
+        }
+    }
+
+    private static WebApplicationFactory<Program> CreateOfficerFactory(string engine = HotSwapOptions.PostgresEngine) =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureAppConfiguration((_, cfg) =>
+            {
+                cfg.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["active_engine"] = engine,
+                    ["Security:LoginRateLimitPerMinute"] = "200"
+                });
+            });
+
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddAuthentication(options =>
+                {
+                    options.DefaultAuthenticateScheme = "TestOfficerScheme";
+                    options.DefaultChallengeScheme = "TestOfficerScheme";
+                    options.DefaultForbidScheme = "TestOfficerScheme";
+                })
+                .AddScheme<AuthenticationSchemeOptions, OfficerTestAuthHandler>("TestOfficerScheme", _ => { });
+            });
+        });
+
+    private static async Task<long> RegisterAndLoginUserAsync(
+        HttpClient client,
+        IServiceProvider services,
+        string username,
+        string password)
+    {
+        var email = $"{username}@booktracker.local";
+        var regHtml = await client.GetStringAsync("/Security/Register");
+        var regResp = await client.PostAsync("/Security/Register", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractAntiForgeryToken(regHtml),
+            ["NombreUsuario"] = username,
+            ["Correo"] = email,
+            ["Nombre"] = "Titular",
+            ["ApellidoPaterno"] = "Prueba",
+            ["Contrasena"] = password,
+            ["ConfirmarContrasena"] = password,
+            ["AceptaAvisoPrivacidad"] = "true",
+            ["AceptaEula"] = "true"
+        }));
+        Assert.Equal(HttpStatusCode.Redirect, regResp.StatusCode);
+
+        var loginHtml = await client.GetStringAsync("/Security/Login");
+        var loginResp = await client.PostAsync("/Security/Login", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractAntiForgeryToken(loginHtml),
+            ["CorreoOUsuario"] = username,
+            ["Contrasena"] = password
+        }));
+        Assert.Equal(HttpStatusCode.Redirect, loginResp.StatusCode);
+
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+        return await db.Usuario.IgnoreQueryFilters()
+            .Where(u => u.NombreUsuario == username)
+            .Select(u => u.IdUsuario)
+            .FirstAsync();
+    }
+
+    private static async Task CleanupArcoUserByIdAsync(IServiceProvider rootServices, long userId)
+    {
+        if (userId <= 20)
+        {
+            return;
+        }
+
+        using var scope = rootServices.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+
+        var auditIds = await db.AuditoriaTransaccion
+            .IgnoreQueryFilters()
+            .Where(a => a.IdUsuario == userId || a.CreadoPor == userId || (a.NombreTabla == "usuario" && a.IdRegistroAfectado == userId))
+            .Select(a => a.IdAuditoriaTransaccion)
+            .ToListAsync();
+
+        if (auditIds.Count > 0)
+        {
+            await db.AuditoriaDetalleCambio.IgnoreQueryFilters()
+                .Where(d => auditIds.Contains(d.IdAuditoriaTransaccion))
+                .ExecuteDeleteAsync();
+
+            await db.AuditoriaTransaccion.IgnoreQueryFilters()
+                .Where(a => auditIds.Contains(a.IdAuditoriaTransaccion))
+                .ExecuteDeleteAsync();
+        }
+
+        var metodoIds = await db.Metodo2fa
+            .IgnoreQueryFilters()
+            .Where(m => m.IdUsuario == userId)
+            .Select(m => m.IdMetodo2fa)
+            .ToListAsync();
+
+        await db.SolicitudArco.IgnoreQueryFilters().Where(x => x.IdUsuario == userId).ExecuteDeleteAsync();
+        await db.ExportacionDatos.IgnoreQueryFilters().Where(x => x.IdUsuario == userId).ExecuteDeleteAsync();
+        await db.BitacoraAcceso.IgnoreQueryFilters().Where(x => x.IdUsuario == userId).ExecuteDeleteAsync();
+        await db.BloqueoCuenta.IgnoreQueryFilters().Where(x => x.IdUsuario == userId).ExecuteDeleteAsync();
+        await db.TokenRecuperacion.IgnoreQueryFilters().Where(x => x.IdUsuario == userId).ExecuteDeleteAsync();
+        if (metodoIds.Count > 0)
+        {
+            await db.CodigoRespaldo2fa.IgnoreQueryFilters().Where(x => metodoIds.Contains(x.IdMetodo2fa)).ExecuteDeleteAsync();
+        }
+        await db.Metodo2fa.IgnoreQueryFilters().Where(x => x.IdUsuario == userId).ExecuteDeleteAsync();
+        await db.SesionUsuario.IgnoreQueryFilters().Where(x => x.IdUsuario == userId).ExecuteDeleteAsync();
+        await db.DispositivoUsuario.IgnoreQueryFilters().Where(x => x.IdUsuario == userId).ExecuteDeleteAsync();
+        await db.ConsentimientoPrivacidad.IgnoreQueryFilters().Where(x => x.IdUsuario == userId).ExecuteDeleteAsync();
+        await db.PreferenciaNotificacion.IgnoreQueryFilters().Where(x => x.IdUsuario == userId).ExecuteDeleteAsync();
+        await db.PreferenciaUsuario.IgnoreQueryFilters().Where(x => x.IdUsuario == userId).ExecuteDeleteAsync();
+        await db.HistorialCredencial.IgnoreQueryFilters().Where(x => x.IdUsuario == userId).ExecuteDeleteAsync();
+        await db.CredencialUsuario.IgnoreQueryFilters().Where(x => x.IdUsuario == userId).ExecuteDeleteAsync();
+        await db.PerfilUsuario.IgnoreQueryFilters().Where(x => x.IdUsuario == userId).ExecuteDeleteAsync();
+        await db.UsuarioRol.IgnoreQueryFilters().Where(x => x.IdUsuario == userId).ExecuteDeleteAsync();
+        await db.Usuario.IgnoreQueryFilters().Where(x => x.IdUsuario == userId).ExecuteDeleteAsync();
+    }
+
+    [Fact]
+    public async Task LegalPages_ServeDbPrivacyNotice_TermsEula_AndCreditsWithMoralRights()
+    {
+        await using var factory = CreateFactory();
+        var client = CreateHttpsClient(factory);
+
+        var homePrivacy = await client.GetAsync("/Home/Privacy");
+        Assert.Equal(HttpStatusCode.Redirect, homePrivacy.StatusCode);
+        Assert.StartsWith("/Privacy", homePrivacy.Headers.Location?.OriginalString);
+
+        var privacyResp = await client.GetAsync("/Privacy");
+        Assert.Equal(HttpStatusCode.OK, privacyResp.StatusCode);
+        var privacyHtml = WebUtility.HtmlDecode(await privacyResp.Content.ReadAsStringAsync());
+        Assert.Contains("Aviso de Privacidad Integral", privacyHtml);
+        Assert.Contains("20 días hábiles", privacyHtml);
+        Assert.Contains("version_aviso_privacidad", privacyHtml);
+
+        var termsResp = await client.GetAsync("/Privacy/Terms");
+        Assert.Equal(HttpStatusCode.OK, termsResp.StatusCode);
+        var termsHtml = WebUtility.HtmlDecode(await termsResp.Content.ReadAsStringAsync());
+        Assert.Contains("EULA", termsHtml);
+        Assert.Contains("Argon2id", termsHtml);
+
+        var creditsResp = await client.GetAsync("/Privacy/Credits");
+        Assert.Equal(HttpStatusCode.OK, creditsResp.StatusCode);
+        var creditsHtml = WebUtility.HtmlDecode(await creditsResp.Content.ReadAsStringAsync());
+        Assert.Contains("Cesar Alexis De Luna Jiménez", creditsHtml);
+        Assert.Contains("Gabriela Natalia De León Alvarez", creditsHtml);
+        Assert.Contains("24050023", creditsHtml);
+        Assert.Contains("24050024", creditsHtml);
+        Assert.Contains("INDAUTOR", creditsHtml);
+        Assert.Contains("Derechos Morales", creditsHtml);
+    }
+
+    [Fact]
+    public async Task PrivacyNoticeVersioning_ShowsReacceptanceModal_AndPersistsNewConsent()
+    {
+        var tempVersion = $"2.99-{Guid.NewGuid().ToString("N")[..6]}";
+        var username = $"e5ver_{Guid.NewGuid().ToString("N")[..8]}";
+        long userId = 0;
+
+        await using var factory = CreateFactory();
+        await using var officerFactory = CreateOfficerFactory();
+
+        var userClient = CreateHttpsClient(factory);
+        var officerClient = CreateHttpsClient(officerFactory);
+        officerClient.DefaultRequestHeaders.Add("X-Test-Officer", "1");
+
+        try
+        {
+            userId = await RegisterAndLoginUserAsync(userClient, factory.Services, username, "BookTracker#E5Ver1!");
+
+            // Con la versión ya aceptada en el registro, no debe mostrarse el modal
+            var beforeHtml = await userClient.GetStringAsync("/");
+            Assert.DoesNotContain("id=\"privacyReacceptModal\"", beforeHtml);
+
+            // Oficial de Privacidad publica nueva versión
+            var officerHtml = await officerClient.GetStringAsync("/Privacy/Officer");
+            var publishResp = await officerClient.PostAsync("/Privacy/PublishVersion", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ExtractAntiForgeryToken(officerHtml, "PublishVersion"),
+                ["NumeroVersion"] = tempVersion,
+                ["Descripcion"] = "Prueba automatizada E5 de re-aceptación",
+                ["ContenidoLegal"] = "Actualización de prueba E5 para verificación modal."
+            }));
+            Assert.Equal(HttpStatusCode.Redirect, publishResp.StatusCode);
+
+            // Al navegar de nuevo, aparece el modal obligatorio con la nueva versión
+            var withModalHtml = WebUtility.HtmlDecode(await userClient.GetStringAsync("/"));
+            Assert.Contains("id=\"privacyReacceptModal\"", withModalHtml);
+            Assert.Contains(tempVersion, withModalHtml);
+
+            // El usuario acepta la nueva versión desde el modal
+            var acceptResp = await userClient.PostAsync("/Privacy/AcceptNewVersion", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ExtractAntiForgeryToken(withModalHtml, "AcceptNewVersion"),
+                ["aceptaAvisoPrivacidad"] = "true",
+                ["aceptaEula"] = "true",
+                ["returnUrl"] = "/"
+            }));
+            Assert.Equal(HttpStatusCode.Redirect, acceptResp.StatusCode);
+
+            var afterAcceptHtml = await userClient.GetStringAsync("/");
+            Assert.DoesNotContain("id=\"privacyReacceptModal\"", afterAcceptHtml);
+
+            using var scope = factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+            var vRow = await db.VersionAvisoPrivacidad.FirstAsync(v => v.NumeroVersion == tempVersion);
+            Assert.True(await db.ConsentimientoPrivacidad.AnyAsync(c => c.IdUsuario == userId && c.IdVersionAvisoPrivacidad == vRow.IdVersionAvisoPrivacidad));
+        }
+        finally
+        {
+            await CleanupArcoUserByIdAsync(factory.Services, userId);
+
+            using var scope = factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+            var tempRow = await db.VersionAvisoPrivacidad.IgnoreQueryFilters()
+                .FirstOrDefaultAsync(v => v.NumeroVersion == tempVersion);
+            if (tempRow is not null)
+            {
+                var audIds = await db.AuditoriaTransaccion.IgnoreQueryFilters()
+                    .Where(a => a.NombreTabla == "version_aviso_privacidad" && a.IdRegistroAfectado == tempRow.IdVersionAvisoPrivacidad)
+                    .Select(a => a.IdAuditoriaTransaccion)
+                    .ToListAsync();
+                if (audIds.Count > 0)
+                {
+                    await db.AuditoriaDetalleCambio.IgnoreQueryFilters()
+                        .Where(d => audIds.Contains(d.IdAuditoriaTransaccion))
+                        .ExecuteDeleteAsync();
+                    await db.AuditoriaTransaccion.IgnoreQueryFilters()
+                        .Where(a => audIds.Contains(a.IdAuditoriaTransaccion))
+                        .ExecuteDeleteAsync();
+                }
+
+                await db.ConsentimientoPrivacidad.IgnoreQueryFilters()
+                    .Where(c => c.IdVersionAvisoPrivacidad == tempRow.IdVersionAvisoPrivacidad)
+                    .ExecuteDeleteAsync();
+                await db.VersionAvisoPrivacidad.IgnoreQueryFilters()
+                    .Where(v => v.IdVersionAvisoPrivacidad == tempRow.IdVersionAvisoPrivacidad)
+                    .ExecuteDeleteAsync();
+            }
+
+            await db.VersionAvisoPrivacidad.IgnoreQueryFilters()
+                .Where(v => v.NumeroVersion == "2.0")
+                .ExecuteUpdateAsync(s => s.SetProperty(v => v.EsVigente, true));
+        }
+    }
+
+    [Theory]
+    [InlineData(HotSwapOptions.PostgresEngine)]
+    [InlineData(HotSwapOptions.SqlServerEngine)]
+    public async Task Arco_PortabilidadAccesoRectificacionOposicion_LeaveDbAndAuditTrace_OnBothEngines(string engine)
+    {
+        var username = $"e5arco_{Guid.NewGuid().ToString("N")[..8]}";
+        long userId = 0;
+
+        await using var factory = CreateFactory(engine);
+        await using var officerFactory = CreateOfficerFactory(engine);
+
+        var userClient = CreateHttpsClient(factory);
+        var officerClient = CreateHttpsClient(officerFactory);
+        officerClient.DefaultRequestHeaders.Add("X-Test-Officer", "1");
+
+        try
+        {
+            userId = await RegisterAndLoginUserAsync(userClient, factory.Services, username, "BookTracker#Arco2026!");
+
+            // 1) Portabilidad previa a cancelar -> JSON + CSV con SHA-256
+            var portalHtml = await userClient.GetStringAsync("/Privacy/Arco");
+            var portResp = await userClient.PostAsync("/Privacy/ExportPortability", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ExtractAntiForgeryToken(portalHtml, "ExportPortability")
+            }));
+            Assert.Equal(HttpStatusCode.Redirect, portResp.StatusCode);
+
+            List<ExportacionDatos> exports;
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+                exports = await db.ExportacionDatos
+                    .Where(e => e.IdUsuario == userId)
+                    .OrderBy(e => e.IdExportacionDatos)
+                    .ToListAsync();
+                Assert.Equal(2, exports.Count);
+                Assert.Contains(exports, e => e.FormatoArchivo == "JSON" && e.HashSha256.Length == 64);
+                Assert.Contains(exports, e => e.FormatoArchivo == "CSV" && e.HashSha256.Length == 64);
+            }
+
+            foreach (var exp in exports)
+            {
+                var dl = await userClient.GetAsync($"/Privacy/DownloadExport/{exp.IdExportacionDatos}");
+                Assert.Equal(HttpStatusCode.OK, dl.StatusCode);
+                var bytes = await dl.Content.ReadAsByteArrayAsync();
+                var computed = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(bytes))));
+                Assert.Equal(exp.HashSha256, computed);
+                Assert.Contains(username, Encoding.UTF8.GetString(bytes));
+            }
+
+            // 2) Radicar Acceso + Rectificación
+            portalHtml = await userClient.GetStringAsync("/Privacy/Arco");
+            var accesoResp = await userClient.PostAsync("/Privacy/SubmitArco", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ExtractAntiForgeryToken(portalHtml, "SubmitArco"),
+                ["CodigoArco"] = "ACCESO",
+                ["DetalleSolicitud"] = "Solicito copia integral de mis datos en Book Tracker conforme al Art. 23 LFPDPPP."
+            }));
+            Assert.Equal(HttpStatusCode.Redirect, accesoResp.StatusCode);
+
+            portalHtml = await userClient.GetStringAsync("/Privacy/Arco");
+            var rectResp = await userClient.PostAsync("/Privacy/SubmitArco", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ExtractAntiForgeryToken(portalHtml, "SubmitArco"),
+                ["CodigoArco"] = "RECTIFICACION",
+                ["DetalleSolicitud"] = "Corregir mi nombre de perfil y país de residencia conforme a documento oficial.",
+                ["RectificarNombre"] = "TitularRectificado",
+                ["RectificarPais"] = "México"
+            }));
+            Assert.Equal(HttpStatusCode.Redirect, rectResp.StatusCode);
+
+            long accesoId;
+            long rectId;
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+                var reqs = await db.SolicitudArco
+                    .Include(s => s.IdTipoSolicitudArcoNavigation)
+                    .Where(s => s.IdUsuario == userId)
+                    .ToListAsync();
+
+                var accesoReq = Assert.Single(reqs, r => r.IdTipoSolicitudArcoNavigation.CodigoArco == "ACCESO");
+                var rectReq = Assert.Single(reqs, r => r.IdTipoSolicitudArcoNavigation.CodigoArco == "RECTIFICACION");
+                Assert.Matches(@"^ARCO-\d{4}-\d{4}$", accesoReq.Folio);
+                Assert.Matches(@"^ARCO-\d{4}-\d{4}$", rectReq.Folio);
+                accesoId = accesoReq.IdSolicitudArco;
+                rectId = rectReq.IdSolicitudArco;
+            }
+
+            // 3) Oficial de Privacidad resuelve Acceso (genera 2 exportaciones más) y Rectificación (deja auditoria_detalle_cambio)
+            var officerHtml = await officerClient.GetStringAsync("/Privacy/Officer");
+            var resolveToken = ExtractAntiForgeryToken(officerHtml, "ResolveArco");
+            var r1 = await officerClient.PostAsync("/Privacy/ResolveArco", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = resolveToken,
+                ["IdSolicitudArco"] = accesoId.ToString(),
+                ["Accion"] = "RESUELTA",
+                ["Resolucion"] = "Acceso concedido: archivos JSON/CSV generados."
+            }));
+            Assert.Equal(HttpStatusCode.Redirect, r1.StatusCode);
+
+            var r2 = await officerClient.PostAsync("/Privacy/ResolveArco", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = resolveToken,
+                ["IdSolicitudArco"] = rectId.ToString(),
+                ["Accion"] = "RESUELTA",
+                ["Resolucion"] = "Rectificación aplicada sobre perfil_usuario."
+            }));
+            Assert.Equal(HttpStatusCode.Redirect, r2.StatusCode);
+
+            // 4) Derecho de Oposición directo -> preferencia_usuario + folio OPOSICION resuelto
+            portalHtml = await userClient.GetStringAsync("/Privacy/Arco");
+            var oppResp = await userClient.PostAsync("/Privacy/UpdateOpposition", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ExtractAntiForgeryToken(portalHtml, "UpdateOpposition"),
+                ["PermitirFinalidadesSecundarias"] = "false",
+                ["PermitirNotificacionesOpcionales"] = "false",
+                ["Motivo"] = "Me opongo a tratamiento secundario."
+            }));
+            Assert.Equal(HttpStatusCode.Redirect, oppResp.StatusCode);
+
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+                var exportCount = await db.ExportacionDatos.CountAsync(e => e.IdUsuario == userId);
+                Assert.Equal(4, exportCount);
+
+                var perfil = await db.PerfilUsuario.FirstAsync(p => p.IdUsuario == userId);
+                Assert.Equal("TitularRectificado", perfil.Nombre);
+                Assert.Equal("México", perfil.Pais);
+
+                var rectAudit = await db.AuditoriaDetalleCambio
+                    .AnyAsync(d => d.IdAuditoriaTransaccionNavigation.NombreTabla == "perfil_usuario" &&
+                                   d.IdAuditoriaTransaccionNavigation.IdRegistroAfectado == perfil.IdPerfilUsuario &&
+                                   d.NombreColumna == "nombre" &&
+                                   d.ValorNuevo == "TitularRectificado");
+                Assert.True(rectAudit);
+
+                var pref = await db.PreferenciaUsuario.FirstAsync(p => p.IdUsuario == userId);
+                Assert.Equal("PRIVADO", pref.VisibilidadPerfil);
+                Assert.Contains("OPOSICION_FINALIDADES_SECUNDARIAS=REVOCADA", pref.Descripcion);
+
+                var oppArco = await db.SolicitudArco
+                    .Include(s => s.IdTipoSolicitudArcoNavigation)
+                    .FirstOrDefaultAsync(s => s.IdUsuario == userId && s.IdTipoSolicitudArcoNavigation.CodigoArco == "OPOSICION");
+                Assert.NotNull(oppArco);
+                Assert.Equal("RESUELTA", oppArco!.EstadoSolicitud);
+            }
+        }
+        finally
+        {
+            await CleanupArcoUserByIdAsync(factory.Services, userId);
+        }
+    }
+
+    [Fact]
+    public async Task ArcoCancelacion_SoftDeletesAnonymizesLocksAccount_AndBlocksFutureLogin()
+    {
+        var username = $"e5can_{Guid.NewGuid().ToString("N")[..8]}";
+        var email = $"{username}@booktracker.local";
+        const string pass = "BookTracker#Cancel2026!";
+        long userId = 0;
+
+        await using var factory = CreateFactory();
+        await using var officerFactory = CreateOfficerFactory();
+
+        var userClient = CreateHttpsClient(factory);
+        var officerClient = CreateHttpsClient(officerFactory);
+        officerClient.DefaultRequestHeaders.Add("X-Test-Officer", "1");
+
+        try
+        {
+            userId = await RegisterAndLoginUserAsync(userClient, factory.Services, username, pass);
+
+            // Un usuario estándar no puede entrar a la bandeja del Oficial de Privacidad
+            var unauthOfficer = await userClient.GetAsync("/Privacy/Officer");
+            Assert.Equal(HttpStatusCode.Redirect, unauthOfficer.StatusCode);
+            Assert.Contains("/Security/AccessDenied", unauthOfficer.Headers.Location?.OriginalString);
+
+            // Radicar Cancelación
+            var portalHtml = await userClient.GetStringAsync("/Privacy/Arco");
+            var cancelResp = await userClient.PostAsync("/Privacy/SubmitArco", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ExtractAntiForgeryToken(portalHtml, "SubmitArco"),
+                ["CodigoArco"] = "CANCELACION",
+                ["DetalleSolicitud"] = "Solicito cancelación definitiva de mi cuenta y baja lógica de mis datos."
+            }));
+            Assert.Equal(HttpStatusCode.Redirect, cancelResp.StatusCode);
+
+            long solicitudId;
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+                solicitudId = await db.SolicitudArco
+                    .Where(s => s.IdUsuario == userId)
+                    .Select(s => s.IdSolicitudArco)
+                    .FirstAsync();
+            }
+
+            // Oficial resuelve Cancelación -> anonimización + bloqueo + INACTIVO
+            var officerHtml = await officerClient.GetStringAsync("/Privacy/Officer");
+            var resResp = await officerClient.PostAsync("/Privacy/ResolveArco", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ExtractAntiForgeryToken(officerHtml, "ResolveArco"),
+                ["IdSolicitudArco"] = solicitudId.ToString(),
+                ["Accion"] = "RESUELTA",
+                ["Resolucion"] = "Cancelación ejecutada conforme al Art. 25 LFPDPPP."
+            }));
+            Assert.Equal(HttpStatusCode.Redirect, resResp.StatusCode);
+
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+                var userRow = await db.Usuario.IgnoreQueryFilters().FirstAsync(u => u.IdUsuario == userId);
+                Assert.Equal("INACTIVO", userRow.Estatus);
+                Assert.NotNull(userRow.EliminadoPor);
+                Assert.NotNull(userRow.FechaEliminacion);
+                Assert.Equal($"anon_u{userId}", userRow.NombreUsuario);
+                Assert.Equal($"anon_u{userId}@anon.invalid", userRow.Correo);
+
+                var perfil = await db.PerfilUsuario.IgnoreQueryFilters().FirstAsync(p => p.IdUsuario == userId);
+                Assert.Equal("INACTIVO", perfil.Estatus);
+                Assert.Equal("Titular", perfil.Nombre);
+                Assert.Equal("Anonimizado", perfil.ApellidoPaterno);
+
+                var cred = await db.CredencialUsuario.IgnoreQueryFilters().FirstAsync(c => c.IdUsuario == userId);
+                Assert.Equal("INACTIVO", cred.Estatus);
+
+                var pref = await db.PreferenciaUsuario.IgnoreQueryFilters().FirstAsync(p => p.IdUsuario == userId);
+                Assert.Equal("INACTIVO", pref.Estatus);
+
+                var block = await db.BloqueoCuenta.IgnoreQueryFilters()
+                    .FirstOrDefaultAsync(b => b.IdUsuario == userId && b.TipoBloqueo == "PERMANENTE");
+                Assert.NotNull(block);
+                Assert.Null(block!.FechaDesbloqueo);
+
+                var sol = await db.SolicitudArco.IgnoreQueryFilters().FirstAsync(s => s.IdSolicitudArco == solicitudId);
+                Assert.Equal("RESUELTA", sol.EstadoSolicitud);
+
+                Assert.True(await db.AuditoriaTransaccion.AnyAsync(a =>
+                    a.NombreTabla == "usuario" &&
+                    a.IdRegistroAfectado == userId &&
+                    a.TipoOperacion == "BAJA_LOGICA"));
+            }
+
+            // La cookie previa queda invalidada inmediatamente
+            var staleSessionResp = await userClient.GetAsync("/Privacy/Arco");
+            Assert.Equal(HttpStatusCode.Redirect, staleSessionResp.StatusCode);
+            Assert.Contains("/Security/Login", staleSessionResp.Headers.Location?.OriginalString);
+
+            // Tampoco puede volver a iniciar sesión ni con usuario original ni anonimizado
+            foreach (var candidateId in new[] { username, email, $"anon_u{userId}" })
+            {
+                var loginHtml = await userClient.GetStringAsync("/Security/Login");
+                var attempt = await userClient.PostAsync("/Security/Login", new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = ExtractAntiForgeryToken(loginHtml),
+                    ["CorreoOUsuario"] = candidateId,
+                    ["Contrasena"] = pass
+                }));
+                Assert.Equal(HttpStatusCode.OK, attempt.StatusCode);
+                Assert.Contains(SecurityService.GenericLoginError, WebUtility.HtmlDecode(await attempt.Content.ReadAsStringAsync()));
+            }
+        }
+        finally
+        {
+            await CleanupArcoUserByIdAsync(factory.Services, userId);
+        }
+    }
+}

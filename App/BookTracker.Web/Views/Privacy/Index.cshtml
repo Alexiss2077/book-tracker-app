@@ -1,0 +1,151 @@
+@model BookTracker.Web.Models.Privacy.PrivacyNoticePageViewModel
+@{
+    ViewData["Title"] = "Aviso de Privacidad Integral";
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h3 mb-1">Aviso de Privacidad Integral</h1>
+            <p class="text-muted mb-0">
+                Versión vigente: <span class="badge bg-primary">@Model.ActiveVersion.NumeroVersion</span>
+                &middot; Vigencia desde: <strong>@Model.ActiveVersion.FechaVigencia.ToString("yyyy-MM-dd")</strong>
+            </p>
+        </div>
+        <div class="d-flex gap-2 mt-2 mt-md-0">
+            <a class="btn btn-outline-secondary btn-sm" asp-action="Terms">Términos / EULA</a>
+            <a class="btn btn-outline-primary btn-sm" asp-action="Arco">Portal ARCO y Portabilidad</a>
+            <a class="btn btn-outline-dark btn-sm" asp-action="Credits">Créditos / INDAUTOR</a>
+        </div>
+    </div>
+
+    @if (TempData["PrivacyNotice"] is string okMsg)
+    {
+        <div class="alert alert-success">@okMsg</div>
+    }
+    @if (TempData["PrivacyError"] is string errMsg)
+    {
+        <div class="alert alert-danger">@errMsg</div>
+    }
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+            <span>Texto Oficial Registrado en Base de Datos (<code>version_aviso_privacidad</code>)</span>
+            @if (Model.IsAuthenticated)
+            {
+                <span class="badge @(Model.HasAcceptedActiveVersion ? "bg-success" : "bg-warning text-dark")">
+                    @(Model.HasAcceptedActiveVersion ? "Versión aceptada" : "Pendiente de re-aceptación")
+                </span>
+            }
+        </div>
+        <div class="card-body">
+            <div class="alert alert-light border mb-3">
+                <strong>Texto vigente v@Model.ActiveVersion.NumeroVersion:</strong>
+                <p class="mb-0 mt-1" style="white-space: pre-line;">@Model.ActiveVersion.ContenidoLegal</p>
+            </div>
+
+            <h2 class="h5 mt-3">1. Identidad y Domicilio del Responsable</h2>
+            <p>
+                <strong>Operadora Tecnológica de Monclova S.A.S. de C.V.</strong> (comercialmente <strong>Book Tracker</strong>), con domicilio en Boulevard Harold R. Pape No. 4500, Colonia Obrera, C.P. 25700, Monclova, Coahuila de Zaragoza, es responsable del tratamiento, custodia y protección de sus datos personales conforme al Art. 16 Constitucional, la LFPDPPP y su Reglamento.
+            </p>
+
+            <h2 class="h5">2. Datos Personales Recabados</h2>
+            <ul>
+                <li><strong>Identificación y contacto:</strong> nombre, apellidos, alias de usuario, correo electrónico, fecha de nacimiento y país.</li>
+                <li><strong>Conectividad y seguridad:</strong> IP de origen, navegador (<code>User-Agent</code>), huella de dispositivo, hashes Argon2id/SHA-256 (sin contraseñas ni tokens en claro) y secretos TOTP cifrados con AES-256-GCM.</li>
+                <li><strong>Actividad lectora y sensibles:</strong> biblioteca personal, sesiones cronometradas, metas, notas, citas, reseñas y mensajes en clubes.</li>
+            </ul>
+
+            <h2 class="h5">3. Finalidades Primarias y Secundarias</h2>
+            <p class="mb-1"><strong>Primarias (necesarias para el servicio):</strong> autenticación, gestión de biblioteca personal, hábitos de lectura, auditoría de integridad y atención de solicitudes ARCO.</p>
+            <p><strong>Secundarias (optativas):</strong> analítica agregada disociada, recomendaciones literarias personalizadas y notificaciones promocionales/optativas. Puede ejercer su <strong>derecho de Oposición</strong> en el <a asp-action="Arco">Portal ARCO</a>.</p>
+
+            <h2 class="h5">4. Derechos ARCO, Revocación y Plazo Legal</h2>
+            <p class="mb-0">
+                El titular tiene derecho de <strong>Acceso, Rectificación, Cancelación y Oposición</strong> conforme a los Arts. 22–35 de la LFPDPPP. El Oficial de Privacidad comunicará la resolución dentro de un plazo máximo de <strong>20 días hábiles</strong> a partir del acuse con folio <code>ARCO-AAAA-NNNN</code>.
+            </p>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header">Historial de Versiones (<code>version_aviso_privacidad</code>)</div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped mb-0">
+                        <thead>
+                            <tr>
+                                <th>Versión</th>
+                                <th>Vigencia</th>
+                                <th>Estado</th>
+                                <th>Descripción</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var v in Model.AllVersions)
+                            {
+                                <tr>
+                                    <td><strong>@v.NumeroVersion</strong></td>
+                                    <td>@v.FechaVigencia.ToString("yyyy-MM-dd")</td>
+                                    <td>
+                                        @if (v.EsVigente)
+                                        {
+                                            <span class="badge bg-success">Vigente</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">Histórica</span>
+                                        }
+                                    </td>
+                                    <td class="small">@(v.Descripcion ?? v.ContenidoLegal)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header">Tus Consentimientos Registrados (<code>consentimiento_privacidad</code>)</div>
+                <div class="card-body">
+                    @if (!Model.IsAuthenticated)
+                    {
+                        <p class="text-muted mb-0">Inicia sesión para consultar tu historial de consentimientos y evidencia IP.</p>
+                    }
+                    else if (Model.UserConsents.Count == 0)
+                    {
+                        <p class="text-warning mb-0">Aún no has registrado aceptación expresa en la base de datos.</p>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Folio</th>
+                                        <th>Versión</th>
+                                        <th>Fecha UTC</th>
+                                        <th>IP</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var c in Model.UserConsents)
+                                    {
+                                        <tr>
+                                            <td><code>CONS-@c.FechaAceptacion.Year-@c.IdConsentimientoPrivacidad</code></td>
+                                            <td>@c.IdVersionAvisoPrivacidadNavigation?.NumeroVersion</td>
+                                            <td class="small">@c.FechaAceptacion.ToString("yyyy-MM-dd HH:mm")</td>
+                                            <td class="small"><code>@c.IpAceptacion</code></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -91,6 +91,15 @@ public sealed class DynamicPermissionAuthorizationHandler : AuthorizationHandler
             return;
         }
 
+        var isPrivacyOfficer = await db.Rol
+            .AnyAsync(r => activeRoleIds.Contains(r.IdRol) && r.CodigoRol == "OFICIAL_PRIVACIDAD");
+
+        if (isPrivacyOfficer && requirement.CodigoPermiso is "ARCO_RESOLVER" or "ARCO_VER_CONSENTIMIENTOS" or "AUD_CONSULTAR_BITACORA")
+        {
+            context.Succeed(requirement);
+            return;
+        }
+
         var hasPerm = await db.RolPermiso
             .Where(rp => activeRoleIds.Contains(rp.IdRol))
             .AnyAsync(rp => rp.IdPermisoNavigation.CodigoPermiso == requirement.CodigoPermiso &&

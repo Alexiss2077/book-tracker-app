@@ -81,7 +81,7 @@ public class E3CrudScaffoldTests
 
         var viewFolders = Directory.GetDirectories(Path.Combine(webRoot, "Views"))
             .Select(Path.GetFileName)
-            .Where(n => n is not ("Home" or "Shared" or "Admin" or "Security"))
+            .Where(n => n is not ("Home" or "Shared" or "Admin" or "Security" or "Privacy"))
             .OrderBy(n => n)
             .ToList();
 

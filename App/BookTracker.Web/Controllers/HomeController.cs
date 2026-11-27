@@ -11,10 +11,9 @@ public class HomeController : Controller
         return View();
     }
 
-    public IActionResult Privacy()
-    {
-        return View();
-    }
+    public IActionResult Privacy() => RedirectToAction("Index", "Privacy");
+
+    public IActionResult Credits() => RedirectToAction("Credits", "Privacy");
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()

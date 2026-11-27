@@ -1,0 +1,38 @@
+@model BookTracker.Web.Models.Privacy.TermsEulaViewModel
+@{
+    ViewData["Title"] = "Términos de Servicio y Contrato EULA";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h3 mb-1">Términos de Servicio y Contrato de Licencia (EULA / SaaS)</h1>
+            <p class="text-muted mb-0">
+                Versión contractual vinculada: <span class="badge bg-primary">@Model.ActiveVersion.NumeroVersion</span>
+                &middot; Vigencia: <strong>@Model.ActiveVersion.FechaVigencia.ToString("yyyy-MM-dd")</strong>
+            </p>
+        </div>
+        <a class="btn btn-outline-secondary btn-sm" asp-action="Index">Ver Aviso de Privacidad</a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <p class="text-muted small">Fundamento jurídico: Arts. 1803 del Código Civil Federal, 80 y 89 del Código de Comercio (consentimiento electrónico clickwrap).</p>
+
+            <h2 class="h5">Cláusula 1. Licencia Limitada de Uso (SaaS)</h2>
+            <p>Se otorga al Usuario una licencia personal, no exclusiva, revocable e intransferible para acceder a la plataforma web <strong>Book Tracker</strong>. El licenciamiento no implica transmisión del código fuente ni de la arquitectura de 100 tablas.</p>
+
+            <h2 class="h5">Cláusula 2. Seguridad, Contraseñas y Conductas Prohibidas</h2>
+            <p>Queda prohibido el uso de ingeniería inversa, scraping masivo, inyección SQL, elusión de controles RBAC o ataques de denegación de servicio. Las credenciales se protegen con <code>Argon2id</code> y verificación 2FA TOTP cifrada con <code>AES-256-GCM</code>.</p>
+
+            <h2 class="h5">Cláusula 3. Contenido Generado por el Usuario y Notas Privadas</h2>
+            <p>El usuario conserva sus derechos de autor sobre reseñas, citas y notas. Toda nota marcada con <code>es_privada = true</code> permanece estrictamente aislada frente a terceros y personal de soporte.</p>
+
+            <h2 class="h5">Cláusula 4. Baja Lógica y Portabilidad</h2>
+            <p>Antes de solicitar la cancelación definitiva (baja lógica simbólica con estatus <code>INACTIVO</code> y bloqueo legal conforme al Art. 25 LFPDPPP), el usuario puede descargar su expediente completo en formatos JSON y CSV con firma de integridad SHA-256 desde el <a asp-action="Arco">Portal ARCO</a>.</p>
+
+            <h2 class="h5">Cláusula 5. Jurisdicción</h2>
+            <p class="mb-0">Regido por la legislación federal mexicana (LFPDPPP, LFDA, Código de Comercio y competencia de PROFECO), con jurisdicción en los tribunales competentes de Monclova, Coahuila de Zaragoza.</p>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,220 @@
+@model BookTracker.Web.Models.Privacy.ArcoPortalViewModel
+@{
+    ViewData["Title"] = "Portal de Derechos ARCO y Portabilidad";
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h3 mb-1">Portal de Derechos ARCO y Portabilidad (LFPDPPP)</h1>
+            <p class="text-muted mb-0">Ejerce Acceso, Rectificación, Cancelación y Oposición con seguimiento por folio y plazo legal de 20 días hábiles.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary btn-sm" asp-action="Index">Aviso de Privacidad</a>
+            @if (User.IsInRole("ADMIN_SISTEMA") || User.IsInRole("OFICIAL_PRIVACIDAD") || User.HasClaim("permiso", "ARCO_RESOLVER"))
+            {
+                <a class="btn btn-dark btn-sm" asp-action="Officer">Bandeja Oficial de Privacidad</a>
+            }
+        </div>
+    </div>
+
+    @if (TempData["PrivacyNotice"] is string okMsg)
+    {
+        <div class="alert alert-success">@okMsg</div>
+    }
+    @if (TempData["PrivacyError"] is string errMsg)
+    {
+        <div class="alert alert-danger">@errMsg</div>
+    }
+
+    <!-- Bloque 1: Portabilidad antes de cancelar -->
+    <div class="card shadow-sm border-info mb-4">
+        <div class="card-header bg-info text-dark fw-semibold d-flex justify-content-between align-items-center">
+            <span>Portabilidad de Datos (Descarga previa recomendada antes de Cancelación)</span>
+            <form asp-action="ExportPortability" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-dark btn-sm">Generar paquete JSON + CSV (SHA-256)</button>
+            </form>
+        </div>
+        <div class="card-body">
+            <p class="small text-muted mb-2">
+                Descarga en formatos estándar abiertos (<strong>JSON</strong> y <strong>CSV</strong>) tu perfil, biblioteca personal, notas, metas y consentimientos verificados con digest <code>SHA-256</code> en <code>exportacion_datos</code>.
+            </p>
+            @if (Model.MyExports.Count > 0)
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered mb-0">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Formato</th>
+                                <th>Estado</th>
+                                <th>Hash SHA-256 (Integridad)</th>
+                                <th>Fecha UTC</th>
+                                <th>Descarga</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var exp in Model.MyExports)
+                            {
+                                <tr>
+                                    <td>@exp.IdExportacionDatos</td>
+                                    <td><span class="badge bg-secondary">@exp.FormatoArchivo</span></td>
+                                    <td>@exp.EstadoExportacion</td>
+                                    <td class="small"><code>@exp.HashSha256</code></td>
+                                    <td class="small">@exp.FechaSolicitud.ToString("yyyy-MM-dd HH:mm")</td>
+                                    <td>
+                                        <a class="btn btn-outline-primary btn-sm" asp-action="DownloadExport" asp-route-id="@exp.IdExportacionDatos">Descargar</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <!-- Bloque 2: Nueva solicitud ARCO (A / R / C / O) -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-dark text-white">Radicar Nueva Solicitud ARCO</div>
+                <div class="card-body">
+                    <form asp-action="SubmitArco" method="post">
+                        @Html.AntiForgeryToken()
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold" for="CodigoArco">Tipo de Derecho ARCO</label>
+                            <select class="form-select" id="CodigoArco" name="CodigoArco">
+                                @foreach (var t in Model.AvailableTypes)
+                                {
+                                    <option value="@t.CodigoArco" selected="@(Model.NewRequest.CodigoArco == t.CodigoArco)">
+                                        @t.CodigoArco &mdash; @t.NombreTipo (Plazo: @t.PlazoDiasHabiles días hábiles)
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold" for="DetalleSolicitud">Motivo y precisión de datos</label>
+                            <textarea class="form-control" id="DetalleSolicitud" name="DetalleSolicitud" rows="3" required minlength="10">@Model.NewRequest.DetalleSolicitud</textarea>
+                        </div>
+
+                        <div class="border rounded p-3 bg-light mb-3">
+                            <h2 class="h6 mb-2">Datos a corregir (solo si solicitas RECTIFICACION)</h2>
+                            <div class="row g-2">
+                                <div class="col-md-4">
+                                    <input class="form-control form-control-sm" name="RectificarNombre" placeholder="Nuevo nombre (actual: @Model.CurrentProfile?.Nombre)" value="@Model.NewRequest.RectificarNombre" />
+                                </div>
+                                <div class="col-md-4">
+                                    <input class="form-control form-control-sm" name="RectificarApellidoPaterno" placeholder="Apellido paterno (actual: @Model.CurrentProfile?.ApellidoPaterno)" value="@Model.NewRequest.RectificarApellidoPaterno" />
+                                </div>
+                                <div class="col-md-4">
+                                    <input class="form-control form-control-sm" name="RectificarApellidoMaterno" placeholder="Apellido materno" value="@Model.NewRequest.RectificarApellidoMaterno" />
+                                </div>
+                                <div class="col-md-4">
+                                    <input class="form-control form-control-sm" name="RectificarPais" placeholder="País" value="@Model.NewRequest.RectificarPais" />
+                                </div>
+                                <div class="col-md-8">
+                                    <input class="form-control form-control-sm" name="RectificarBiografia" placeholder="Biografía actualizada" value="@Model.NewRequest.RectificarBiografia" />
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (!Model.HasRecentPortabilityExport)
+                        {
+                            <div class="alert alert-warning small py-2">
+                                Sugerencia: si vas a solicitar <strong>CANCELACION</strong>, genera primero tu paquete de <strong>Portabilidad</strong> arriba antes de enviar la baja lógica.
+                            </div>
+                        }
+
+                        <button type="submit" class="btn btn-primary">Enviar Solicitud ARCO</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bloque 3: Oposición directa a finalidades secundarias -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-secondary text-white">Derecho de Oposición (Finalidades Secundarias)</div>
+                <div class="card-body">
+                    <p class="small text-muted">
+                        Estado actual en <code>preferencia_usuario</code>:
+                        <span class="badge @(Model.SecondaryPurposesAllowed ? "bg-success" : "bg-warning text-dark")">
+                            @(Model.SecondaryPurposesAllowed ? "Finalidades secundarias activas" : "Oposición aplicada (solo servicio primario)")
+                        </span>
+                        &middot; Visibilidad: <code>@(Model.CurrentPreferences?.VisibilidadPerfil ?? "PUBLICO")</code>
+                    </p>
+                    <form asp-action="UpdateOpposition" method="post">
+                        @Html.AntiForgeryToken()
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" id="PermitirFinalidadesSecundarias" name="PermitirFinalidadesSecundarias" value="true" checked="@Model.Opposition.PermitirFinalidadesSecundarias" />
+                            <label class="form-check-label small" for="PermitirFinalidadesSecundarias">Permitir analítica y recomendaciones personalizadas</label>
+                        </div>
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="PermitirNotificacionesOpcionales" name="PermitirNotificacionesOpcionales" value="true" checked="@Model.Opposition.PermitirNotificacionesOpcionales" />
+                            <label class="form-check-label small" for="PermitirNotificacionesOpcionales">Recibir notificaciones optativas (retos/clubes)</label>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small" for="MotivoOposicion">Observaciones (opcional)</label>
+                            <input class="form-control form-control-sm" id="MotivoOposicion" name="Motivo" placeholder="Ej. Me opongo al tratamiento para fines secundarios" />
+                        </div>
+                        <button type="submit" class="btn btn-outline-dark btn-sm">Guardar Preferencia de Oposición</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bloque 4: Historial y Acuses ARCO -->
+    <div class="card shadow-sm">
+        <div class="card-header">Historial y Acuses de tus Solicitudes ARCO</div>
+        <div class="table-responsive">
+            <table class="table table-striped table-sm mb-0">
+                <thead>
+                    <tr>
+                        <th>Folio</th>
+                        <th>Tipo</th>
+                        <th>Estado</th>
+                        <th>Fecha Solicitud UTC</th>
+                        <th>Plazo Límite (Días Hábiles)</th>
+                        <th>Detalle / Resolución</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.MyRequests.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center text-muted py-3">Aún no has presentado solicitudes ARCO.</td></tr>
+                    }
+                    else
+                    {
+                        @foreach (var r in Model.MyRequests)
+                        {
+                            <tr>
+                                <td><code>@r.Folio</code></td>
+                                <td>@r.CodigoArco</td>
+                                <td>
+                                    <span class="badge @(r.EstadoSolicitud == "RESUELTA" ? "bg-success" : r.EstadoSolicitud == "RECHAZADA" ? "bg-danger" : "bg-warning text-dark")">
+                                        @r.EstadoSolicitud
+                                    </span>
+                                </td>
+                                <td class="small">@r.FechaSolicitud.ToString("yyyy-MM-dd HH:mm")</td>
+                                <td class="small"><strong>@r.FechaLimiteHabil.ToString("yyyy-MM-dd")</strong> (@r.PlazoDiasHabiles días hábiles)</td>
+                                <td class="small">
+                                    <div>@r.DetalleSolicitud</div>
+                                    @if (!string.IsNullOrWhiteSpace(r.Resolucion))
+                                    {
+                                        <div class="text-success mt-1"><strong>Resolución:</strong> @r.Resolucion</div>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

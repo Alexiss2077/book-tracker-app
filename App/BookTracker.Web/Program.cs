@@ -3,6 +3,7 @@ using System.Threading.RateLimiting;
 using BookTracker.Web.Configuration;
 using BookTracker.Web.Data;
 using BookTracker.Web.Data.Interceptors;
+using BookTracker.Web.Filters;
 using BookTracker.Web.Security;
 using BookTracker.Web.Services;
 using Microsoft.AspNetCore.Authentication;
@@ -27,6 +28,8 @@ builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddScoped<AuditSaveChangesInterceptor>();
 builder.Services.AddScoped<IHotSwapService, HotSwapService>();
 builder.Services.AddScoped<ISecurityService, SecurityService>();
+builder.Services.AddScoped<IPrivacyArcoService, PrivacyArcoService>();
+builder.Services.AddScoped<PrivacyReacceptanceFilter>();
 
 // Configuración dinámica del DbContext en cada resolución según IOptionsMonitor<HotSwapOptions>
 builder.Services.AddDbContext<BookTrackerContext>((sp, options) =>
@@ -120,7 +123,10 @@ builder.Services.AddRateLimiter(options =>
     });
 });
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    options.Filters.AddService<PrivacyReacceptanceFilter>();
+});
 
 var app = builder.Build();
 
@@ -161,6 +167,55 @@ if (args.Contains("seed-demo-passwords", StringComparer.OrdinalIgnoreCase))
         var sec = new SecurityService(ctx, crypto, clock, epochProvider, email, loggerFactory.CreateLogger<SecurityService>());
         var updated = await sec.SeedDemoPasswordsAsync(demoPassword);
         Console.WriteLine($"[{engineName}] Credenciales actualizadas con Argon2id: {updated}");
+    }
+
+    return;
+}
+
+if (args.Contains("verify-demo-logins", StringComparer.OrdinalIgnoreCase))
+{
+    var demoPassword = Environment.GetEnvironmentVariable("BT_DEMO_PASSWORD");
+    if (string.IsNullOrWhiteSpace(demoPassword))
+    {
+        Console.Error.WriteLine("Error: define BT_DEMO_PASSWORD antes de ejecutar verify-demo-logins.");
+        Environment.ExitCode = 1;
+        return;
+    }
+
+    using var scope = app.Services.CreateScope();
+    var crypto = scope.ServiceProvider.GetRequiredService<ICryptoService>();
+    var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+    var clock = scope.ServiceProvider.GetRequiredService<IClock>();
+    var epochProvider = scope.ServiceProvider.GetRequiredService<HotSwapEpochProvider>();
+    var email = scope.ServiceProvider.GetRequiredService<ISimulatedEmailService>();
+    var loggerFactory = scope.ServiceProvider.GetRequiredService<ILoggerFactory>();
+    var currentUser = scope.ServiceProvider.GetRequiredService<ICurrentUser>();
+
+    foreach (var (engineName, connKey) in new[] { ("PostgreSQL 18", "Postgres"), ("SQL Server 2022", "SqlServer") })
+    {
+        var connStr = config.GetConnectionString(connKey);
+        if (string.IsNullOrWhiteSpace(connStr)) continue;
+
+        var dbOpts = new DbContextOptionsBuilder<BookTrackerContext>();
+        if (connKey == "Postgres") dbOpts.UseNpgsql(connStr); else dbOpts.UseSqlServer(connStr);
+        dbOpts.AddInterceptors(new AuditSaveChangesInterceptor(currentUser, clock));
+
+        await using var ctx = new BookTrackerContext(dbOpts.Options);
+        var sec = new SecurityService(ctx, crypto, clock, epochProvider, email, loggerFactory.CreateLogger<SecurityService>());
+        foreach (var uname in new[] { "cesar_deluna", "gabriela_deleon" })
+        {
+            var res = await sec.AuthenticatePasswordAsync(uname, demoPassword, "127.0.0.1", "DemoVerifier/1.0");
+            if (!res.Succeeded || res.Principal is null)
+            {
+                Console.Error.WriteLine($"[{engineName}] FALLO login de {uname}: {res.ErrorMessage}");
+                Environment.ExitCode = 1;
+                return;
+            }
+            var sh = res.Principal.FindFirstValue("bt:session_hash");
+            var roles = string.Join(", ", res.Principal.FindAll(ClaimTypes.Role).Select(c => c.Value));
+            Console.WriteLine($"[{engineName}] Login OK: {uname} (Roles: {roles})");
+            await sec.LogoutAsync(res.UserId!.Value, sh);
+        }
     }
 
     return;
