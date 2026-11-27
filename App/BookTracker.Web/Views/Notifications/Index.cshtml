@@ -1,0 +1,206 @@
+@model BookTracker.Web.Models.Community.NotificationsGamificationDashboardViewModel
+@{
+    ViewData["Title"] = "Notificaciones, Recordatorios y Logros";
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h1 class="h3 mb-1">Notificaciones, Recordatorios y Gamificación (B5–B6)</h1>
+            <p class="text-muted mb-0">Configura recordatorios por hábito/meta, preferencias por canal/evento, bandeja de alertas, nivel lector, logros e historial de puntos.</p>
+        </div>
+        <form asp-action="EvaluateAchievements" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-warning btn-sm fw-semibold">Evaluar y desbloquear logros</button>
+        </form>
+    </div>
+
+    @if (TempData["NotifNotice"] is string ok)
+    {
+        <div class="alert alert-success">@ok</div>
+    }
+    @if (TempData["NotifError"] is string err)
+    {
+        <div class="alert alert-danger">@err</div>
+    }
+
+    <div class="card shadow-sm mb-4 bg-dark text-white">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <div class="small text-white-50">Nivel Lector #@Model.NivelActualNumero</div>
+                    <div class="h4 mb-0">@Model.NivelActualNombre &mdash; @Model.TotalPuntos pts</div>
+                </div>
+                <div class="text-end">
+                    <span class="badge bg-info text-dark">Notificaciones sin leer: @Model.NoLeidasCount</span>
+                    <div class="small text-white-50 mt-1">Rango del nivel: @Model.NivelPuntosMin &ndash; @Model.NivelPuntosMax pts</div>
+                </div>
+            </div>
+            <div class="progress mt-2" style="height: 10px;">
+                <div class="progress-bar bg-warning" style="width: @Model.ProgresoNivelPorcentaje%"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header"><strong>Programar Recordatorio (B5)</strong></div>
+                <div class="card-body">
+                    <form asp-action="CreateReminder" method="post" class="row g-2">
+                        @Html.AntiForgeryToken()
+                        <div class="col-md-6">
+                            <label class="form-label small">Hábito (opcional)</label>
+                            <select name="idHabitoLectura" class="form-select form-select-sm" asp-items="Model.Habitos">
+                                <option value="">-- Ninguno --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small">O Meta (opcional)</label>
+                            <select name="idMetaLectura" class="form-select form-select-sm" asp-items="Model.Metas">
+                                <option value="">-- Ninguna --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Canal</label>
+                            <select name="idCanalNotificacion" class="form-select form-select-sm" asp-items="Model.Canales"></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Hora</label>
+                            <input name="horaRecordatorio" type="time" value="20:00" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Frecuencia</label>
+                            <select name="frecuencia" class="form-select form-select-sm">
+                                <option value="DIARIO">DIARIO</option>
+                                <option value="SEMANAL">SEMANAL</option>
+                                <option value="MENSUAL">MENSUAL</option>
+                            </select>
+                        </div>
+                        <div class="col-12 d-grid">
+                            <button type="submit" class="btn btn-primary btn-sm">Guardar recordatorio</button>
+                        </div>
+                    </form>
+
+                    @if (Model.Recordatorios.Count > 0)
+                    {
+                        <hr />
+                        @foreach (var r in Model.Recordatorios)
+                        {
+                            <div class="d-flex justify-content-between align-items-center small py-1 border-bottom">
+                                <span><strong>@r.ObjetivoNombre</strong> · @r.Canal · @r.Frecuencia @r.Hora.ToString("HH\\:mm")</span>
+                                <form asp-action="ToggleReminder" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="idRecordatorio" value="@r.IdRecordatorio" />
+                                    <button type="submit" class="btn btn-sm @(r.Activo ? "btn-outline-success" : "btn-outline-secondary")">@(r.Activo ? "Activo" : "Pausado")</button>
+                                </form>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+
+            <div class="card shadow-sm mb-3">
+                <div class="card-header"><strong>Preferencias por Canal y Evento</strong></div>
+                <div class="card-body">
+                    <form asp-action="SetPreference" method="post" class="row g-2 align-items-end mb-2">
+                        @Html.AntiForgeryToken()
+                        <div class="col-4">
+                            <select name="idCanalNotificacion" class="form-select form-select-sm" asp-items="Model.Canales"></select>
+                        </div>
+                        <div class="col-5">
+                            <select name="idTipoEventoNotificacion" class="form-select form-select-sm" asp-items="Model.TiposEvento"></select>
+                        </div>
+                        <div class="col-3 d-grid">
+                            <input type="hidden" name="habilitado" value="true" />
+                            <button type="submit" class="btn btn-outline-dark btn-sm">Activar</button>
+                        </div>
+                    </form>
+                    @foreach (var p in Model.Preferencias)
+                    {
+                        <div class="d-flex justify-content-between small py-1 border-bottom">
+                            <span>@p.CanalNombre &rarr; @p.EventoNombre</span>
+                            <form asp-action="SetPreference" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="idCanalNotificacion" value="@p.IdCanalNotificacion" />
+                                <input type="hidden" name="idTipoEventoNotificacion" value="@p.IdTipoEventoNotificacion" />
+                                <input type="hidden" name="habilitado" value="@(!p.Habilitado)" />
+                                <button type="submit" class="btn btn-link btn-sm p-0">@(p.Habilitado ? "Habilitada" : "Deshabilitada")</button>
+                            </form>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-header"><strong>Bandeja de Notificaciones (@Model.Notificaciones.Count)</strong></div>
+                <div class="card-body">
+                    @foreach (var n in Model.Notificaciones)
+                    {
+                        <div class="border rounded p-2 mb-2 @(n.Leida ? "bg-light" : "border-primary")">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div>
+                                    <strong>@n.Titulo</strong>
+                                    <span class="badge @(n.Leida ? "bg-secondary" : "bg-primary")">@(n.Leida ? "Leída" : "Nueva")</span>
+                                    <div class="small text-muted">@n.Evento · @n.Canal · @n.FechaEnvio.ToString("yyyy-MM-dd HH:mm") UTC</div>
+                                </div>
+                                @if (!n.Leida)
+                                {
+                                    <form asp-action="MarkRead" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="idNotificacion" value="@n.IdNotificacion" />
+                                        <button type="submit" class="btn btn-outline-primary btn-sm">Marcar leída</button>
+                                    </form>
+                                }
+                            </div>
+                            <div class="small mt-1">@n.Mensaje</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header"><strong>Logros / Insignias (B6)</strong></div>
+                <div class="card-body">
+                    <div class="row g-2">
+                        @foreach (var l in Model.Logros)
+                        {
+                            <div class="col-md-6">
+                                <div class="border rounded p-2 h-100 @(l.Obtenido ? "border-success bg-light" : "opacity-75")">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <strong class="small">@l.Nombre</strong>
+                                        <span class="badge @(l.Obtenido ? "bg-success" : "bg-secondary")">+@l.Puntos</span>
+                                    </div>
+                                    <div class="small text-muted">@l.Criterio</div>
+                                    <div class="small mt-1">@(l.Obtenido ? $"Obtenido: {l.FechaObtencion:yyyy-MM-dd}" : "Pendiente")</div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-header"><strong>Historial de Puntos (@Model.MovimientosPuntos.Count)</strong></div>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0 small">
+                        <thead><tr><th>Fecha</th><th>Tipo</th><th>Puntos</th><th>Motivo</th></tr></thead>
+                        <tbody>
+                            @foreach (var mp in Model.MovimientosPuntos)
+                            {
+                                <tr>
+                                    <td>@mp.FechaMovimiento.ToString("yyyy-MM-dd")</td>
+                                    <td>@mp.TipoMovimiento</td>
+                                    <td><strong>+@mp.CantidadPuntos</strong></td>
+                                    <td>@mp.Motivo</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
