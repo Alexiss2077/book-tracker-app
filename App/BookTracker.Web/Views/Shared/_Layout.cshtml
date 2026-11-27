@@ -37,6 +37,15 @@
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-controller="Library" asp-action="Index">Mi Biblioteca</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Reading" asp-action="Index">Lectura y Notas</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Reviews" asp-action="Index">Reseñas</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Habits" asp-action="Index">Metas y Hábitos</a>
+                            </li>
                         }
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Privacy" asp-action="Index">Privacidad</a>
@@ -81,7 +90,7 @@
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Security" asp-action="TwoFactor">2FA (@User.Identity.Name)</a>
+                                <a class="nav-link text-dark" asp-controller="Security" asp-action="TwoFactor">Mi cuenta (@User.Identity.Name)</a>
                             </li>
                             <li class="nav-item">
                                 <form asp-controller="Security" asp-action="Logout" method="post" class="d-inline">

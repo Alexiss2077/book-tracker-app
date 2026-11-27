@@ -31,6 +31,9 @@ builder.Services.AddScoped<IHotSwapService, HotSwapService>();
 builder.Services.AddScoped<ISecurityService, SecurityService>();
 builder.Services.AddScoped<IPrivacyArcoService, PrivacyArcoService>();
 builder.Services.AddScoped<ICatalogLibraryService, CatalogLibraryService>();
+builder.Services.AddScoped<IReadingTrackingService, ReadingTrackingService>();
+builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<IHabitGoalService, HabitGoalService>();
 builder.Services.AddScoped<IAuditUserResolver, AuditUserResolver>();
 builder.Services.AddScoped<PrivacyReacceptanceFilter>();
 

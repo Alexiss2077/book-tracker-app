@@ -1,0 +1,164 @@
+@model BookTracker.Web.Models.Reading.HabitsGoalsDashboardViewModel
+@{
+    ViewData["Title"] = "Metas, Hábitos y Rachas";
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h1 class="h3 mb-1">Metas de Lectura, Hábitos y Rachas (B4)</h1>
+            <p class="text-muted mb-0">Configura objetivos periódicos, programa días y horarios de hábito diario y da seguimiento a tu racha consecutiva.</p>
+        </div>
+        <a class="btn btn-outline-primary btn-sm" asp-controller="Reading" asp-action="Index">Ir al Cronómetro de Lectura</a>
+    </div>
+
+    @if (TempData["HabitNotice"] is string ok)
+    {
+        <div class="alert alert-success">@ok</div>
+    }
+    @if (TempData["HabitError"] is string err)
+    {
+        <div class="alert alert-danger">@err</div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header"><strong>Nueva Meta de Lectura</strong></div>
+                <div class="card-body">
+                    <form asp-action="CreateMeta" method="post" class="row g-2">
+                        @Html.AntiForgeryToken()
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Tipo de meta</label>
+                            <select name="NewMeta.IdTipoMeta" class="form-select form-select-sm" asp-items="Model.TiposMeta"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Valor objetivo</label>
+                            <input name="NewMeta.ValorObjetivo" type="number" min="1" class="form-control form-control-sm" value="@Model.NewMeta.ValorObjetivo" required />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Título de meta</label>
+                            <input name="NewMeta.TituloMeta" class="form-control form-control-sm" placeholder="Ej. Leer 300 páginas en noviembre" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Fecha inicio</label>
+                            <input name="NewMeta.FechaInicio" type="date" class="form-control form-control-sm" value="@Model.NewMeta.FechaInicio.ToString("yyyy-MM-dd")" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Fecha fin</label>
+                            <input name="NewMeta.FechaFin" type="date" class="form-control form-control-sm" value="@Model.NewMeta.FechaFin.ToString("yyyy-MM-dd")" required />
+                        </div>
+                        <div class="col-12 d-grid mt-2">
+                            <button type="submit" class="btn btn-primary btn-sm">Crear meta</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-header"><strong>Mis Metas (@Model.Metas.Count)</strong></div>
+                <div class="card-body">
+                    @foreach (var m in Model.Metas)
+                    {
+                        <div class="border rounded p-2 mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>@m.TituloMeta</strong>
+                                    <div class="small text-muted">@m.TipoMeta · @m.FechaInicio.ToString("yyyy-MM-dd") a @m.FechaFin.ToString("yyyy-MM-dd")</div>
+                                </div>
+                                <span class="badge @(m.EstadoMeta == "CUMPLIDA" ? "bg-success" : m.EstadoMeta == "EN_PROGRESO" ? "bg-primary" : "bg-secondary")">@m.EstadoMeta</span>
+                            </div>
+                            <div class="small mt-1 mb-1">@m.ValorAcumulado / @m.ValorObjetivo @m.Unidad (@m.PorcentajeCumplimiento.ToString("0.##")%)</div>
+                            <div class="progress mb-2" style="height: 8px;">
+                                <div class="progress-bar" style="width: @m.PorcentajeCumplimiento.ToString(System.Globalization.CultureInfo.InvariantCulture)%"></div>
+                            </div>
+                            @if (m.EstadoMeta == "EN_PROGRESO")
+                            {
+                                <div class="d-flex flex-wrap gap-2">
+                                    <form asp-action="AddMetaProgress" method="post" class="d-flex gap-1">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="idMetaLectura" value="@m.IdMetaLectura" />
+                                        <input name="incremento" type="number" min="1" value="1" class="form-control form-control-sm" style="max-width: 80px;" />
+                                        <button type="submit" class="btn btn-outline-primary btn-sm">+ Registrar avance</button>
+                                    </form>
+                                    <form asp-action="CloseMeta" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="idMetaLectura" value="@m.IdMetaLectura" />
+                                        <input type="hidden" name="estadoFinal" value="VENCIDA" />
+                                        <button type="submit" class="btn btn-outline-secondary btn-sm">Cerrar vencida</button>
+                                    </form>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header"><strong>Nuevo Hábito Programado</strong></div>
+                <div class="card-body">
+                    <form asp-action="CreateHabito" method="post" class="row g-2">
+                        @Html.AntiForgeryToken()
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Nombre del hábito</label>
+                            <input name="NewHabito.NombreHabito" class="form-control form-control-sm" placeholder="Ej. Lectura nocturna" required />
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold">Minutos / día</label>
+                            <input name="NewHabito.MinutosObjetivoDiario" type="number" min="1" class="form-control form-control-sm" value="25" required />
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold">Día semana</label>
+                            <select name="NewHabito.DiaSemana" class="form-select form-select-sm">
+                                <option value="1">Lunes</option>
+                                <option value="2">Martes</option>
+                                <option value="3">Miércoles</option>
+                                <option value="4">Jueves</option>
+                                <option value="5">Viernes</option>
+                                <option value="6">Sábado</option>
+                                <option value="7">Domingo</option>
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold">Hora</label>
+                            <input name="NewHabito.HoraProgramada" type="time" class="form-control form-control-sm" value="20:30" required />
+                        </div>
+                        <div class="col-12 d-grid mt-2">
+                            <button type="submit" class="btn btn-dark btn-sm">Crear hábito</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-header"><strong>Mis Hábitos y Rachas (@Model.Habitos.Count)</strong></div>
+                <div class="card-body">
+                    @foreach (var h in Model.Habitos)
+                    {
+                        <div class="border rounded p-2 mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>@h.NombreHabito</strong>
+                                    <div class="small text-muted">Meta diaria: @h.MinutosObjetivoDiario min · Hoy: @h.MinutosHoy min @(h.CumplidoHoy ? "(Cumplido)" : "")</div>
+                                    <div class="small text-muted">Horarios: @(h.Horarios.Count > 0 ? string.Join(", ", h.Horarios) : "Sin horario")</div>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge bg-warning text-dark">Racha: @h.DiasConsecutivosActual d</span>
+                                    <div class="small text-muted">Mejor: @h.MejorRachaDias d</div>
+                                </div>
+                            </div>
+                            <form asp-action="LogHabit" method="post" class="d-flex gap-2 mt-2">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="idHabitoLectura" value="@h.IdHabitoLectura" />
+                                <input name="minutosRegistrados" type="number" min="1" value="@h.MinutosObjetivoDiario" class="form-control form-control-sm" style="max-width: 110px;" />
+                                <button type="submit" class="btn btn-outline-success btn-sm">Registrar minutos hoy</button>
+                            </form>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

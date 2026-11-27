@@ -56,9 +56,9 @@
                     <p class="card-text small text-muted flex-grow-1">
                         Controla sesiones con cronómetro, progreso por páginas, notas y citas privadas, metas diarias, rachas, logros y reseñas literarias.
                     </p>
-                    @if (hasAdminAccess)
+                    @if (isAuthenticated)
                     {
-                        <a class="btn btn-outline-primary btn-sm mt-2" asp-controller="SesionLectura" asp-action="Index">Ver sesiones de lectura</a>
+                        <a class="btn btn-outline-primary btn-sm mt-2" asp-controller="Reading" asp-action="Index">Ir a sesiones y metas</a>
                     }
                     else
                     {

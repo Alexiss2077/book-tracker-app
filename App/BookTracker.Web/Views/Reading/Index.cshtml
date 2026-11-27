@@ -1,0 +1,385 @@
+@model BookTracker.Web.Models.Reading.ReadingDashboardViewModel
+@{
+    ViewData["Title"] = "Lectura, Cronómetro, Notas y Citas";
+    var nowUtcIso = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss");
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h1 class="h3 mb-1">Lectura Activa, Cronómetro y Cuaderno (B1–B2 / S04)</h1>
+            <p class="text-muted mb-0">Registro de sesiones cronometradas con pausas, páginas por minuto (PPM), avance porcentual, notas privadas/públicas y citas.</p>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+            <span class="badge bg-warning text-dark fs-6">Racha actual: @Model.RachaActualDias día(s)</span>
+            <a class="btn btn-outline-secondary btn-sm" asp-controller="Habits" asp-action="Index">Metas y Hábitos</a>
+            <a class="btn btn-outline-primary btn-sm" asp-controller="Reviews" asp-action="Index">Reseñas</a>
+        </div>
+    </div>
+
+    @if (TempData["ReadingNotice"] is string ok)
+    {
+        <div class="alert alert-success">@ok</div>
+    }
+    @if (TempData["ReadingError"] is string err)
+    {
+        <div class="alert alert-danger">@err</div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <strong>Cronómetro y Registro de Sesión (S04)</strong>
+                    @if (Model.ActiveCycle is not null)
+                    {
+                        <span class="badge bg-primary">Ciclo #@Model.ActiveCycle.NumeroLectura · @Model.ActiveCycle.EstadoCiclo</span>
+                    }
+                </div>
+                <div class="card-body">
+                    <form method="get" asp-action="Index" class="row g-2 align-items-end mb-3">
+                        <div class="col-md-8">
+                            <label class="form-label small fw-semibold">Ejemplar seleccionado</label>
+                            <select name="idEjemplar" class="form-select form-select-sm" asp-items="Model.Ejemplares"></select>
+                        </div>
+                        <div class="col-md-4 d-grid">
+                            <button type="submit" class="btn btn-outline-dark btn-sm">Cambiar libro</button>
+                        </div>
+                    </form>
+
+                    @if (Model.ActiveCycle is not null)
+                    {
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span><strong>@Model.ActiveCycle.TituloLibro</strong></span>
+                                <span>Pág. @Model.ActiveCycle.PaginaActual / @Model.ActiveCycle.TotalPaginas (@Model.ActiveCycle.PorcentajeAvance.ToString("0.##")%)</span>
+                            </div>
+                            <div class="progress" style="height: 10px;">
+                                <div class="progress-bar bg-success" style="width: @Model.ActiveCycle.PorcentajeAvance.ToString(System.Globalization.CultureInfo.InvariantCulture)%"></div>
+                            </div>
+                        </div>
+
+                        <div class="p-3 bg-light rounded border mb-3">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <div>
+                                    <div class="small text-muted">Cronómetro en vivo</div>
+                                    <div id="swDisplay" class="h4 font-monospace mb-0">00:00:00</div>
+                                    <div id="swState" class="small text-muted">Listo para iniciar (o captura fechas manualmente abajo)</div>
+                                </div>
+                                <div class="btn-group btn-group-sm">
+                                    <button type="button" id="btnSwStart" class="btn btn-success">Iniciar</button>
+                                    <button type="button" id="btnSwPause" class="btn btn-warning" disabled>Pausar</button>
+                                    <button type="button" id="btnSwFinish" class="btn btn-primary" disabled>Aplicar al formulario</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <form asp-action="CompleteSession" method="post" class="row g-2">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="IdEjemplarUsuario" value="@Model.ActiveCycle.IdEjemplarUsuario" />
+                            <input type="hidden" name="PausasJson" id="inputPausasJson" value="" />
+
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Inicio (UTC)</label>
+                                <input name="FechaInicio" id="inputFechaInicio" type="datetime-local" class="form-control form-control-sm" value="@DateTime.UtcNow.AddMinutes(-20).ToString("yyyy-MM-ddTHH:mm")" required />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Fin (UTC)</label>
+                                <input name="FechaFin" id="inputFechaFin" type="datetime-local" class="form-control form-control-sm" value="@DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm")" required />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Lugar</label>
+                                <select name="IdLugarLectura" class="form-select form-select-sm" asp-items="Model.LugaresLectura">
+                                    <option value="">-- Sin especificar --</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-semibold">Página inicio</label>
+                                <input name="PaginaInicio" type="number" min="0" class="form-control form-control-sm" value="@Model.ActiveCycle.PaginaActual" required />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-semibold">Página fin</label>
+                                <input name="PaginaFin" type="number" min="0" class="form-control form-control-sm" value="@Math.Min(Model.ActiveCycle.TotalPaginas, Model.ActiveCycle.PaginaActual + 15)" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small">Notas de sesión</label>
+                                <input name="Descripcion" class="form-control form-control-sm" placeholder="Lectura vespertina sin distracciones" />
+                            </div>
+                            <div class="col-12 d-flex justify-content-between align-items-center mt-2">
+                                <button type="submit" class="btn btn-primary btn-sm">Guardar sesión y calcular PPM</button>
+                                <span class="small text-muted" id="swPauseCount">0 pausa(s) registrada(s)</span>
+                            </div>
+                        </form>
+
+                        <hr />
+                        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                            <form asp-action="StartCycle" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="idEjemplarUsuario" value="@Model.ActiveCycle.IdEjemplarUsuario" />
+                                <input type="hidden" name="esRelectura" value="true" />
+                                <button type="submit" class="btn btn-outline-dark btn-sm">Iniciar ciclo de relectura</button>
+                            </form>
+
+                            <form asp-action="CreateLugar" method="post" class="d-flex gap-1">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="idEjemplar" value="@Model.ActiveCycle.IdEjemplarUsuario" />
+                                <input name="nombreLugar" class="form-control form-control-sm" placeholder="Nuevo lugar..." required style="max-width: 150px;" />
+                                <select name="tipoAmbiente" class="form-select form-select-sm" style="max-width: 115px;">
+                                    <option value="INTERIOR">INTERIOR</option>
+                                    <option value="EXTERIOR">EXTERIOR</option>
+                                    <option value="TRANSPORTE">TRANSPORTE</option>
+                                </select>
+                                <button type="submit" class="btn btn-outline-secondary btn-sm">+ Lugar</button>
+                            </form>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-info mb-0">
+                            Agrega primero un ejemplar desde <a asp-controller="Library" asp-action="Index">Mi Biblioteca</a> para iniciar tu lectura cronometrada.
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-header"><strong>Historial reciente de sesiones</strong></div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped mb-0">
+                        <thead>
+                            <tr>
+                                <th>Libro</th>
+                                <th>Páginas</th>
+                                <th>Min. netos</th>
+                                <th>PPM</th>
+                                <th>Pausas</th>
+                                <th>Lugar</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var s in Model.Sessions)
+                            {
+                                <tr>
+                                    <td>@s.TituloLibro <small class="text-muted">(#@s.NumeroLectura)</small></td>
+                                    <td>@s.PaginaInicio &rarr; @s.PaginaFin</td>
+                                    <td>@s.MinutosNetos min</td>
+                                    <td><span class="badge bg-info text-dark">@s.PaginasPorMinuto.ToString("0.00")</span></td>
+                                    <td>@s.CantidadPausas</td>
+                                    <td>@(s.Lugar ?? "—")</td>
+                                </tr>
+                            }
+                            @if (Model.Sessions.Count == 0)
+                            {
+                                <tr><td colspan="6" class="text-center text-muted py-3">Sin sesiones registradas aún.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            @if (Model.ActiveCycle is not null)
+            {
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header"><strong>Nueva Nota (B2 · respeta <code>es_privada</code>)</strong></div>
+                    <div class="card-body">
+                        <form asp-action="CreateNote" method="post" enctype="multipart/form-data" class="row g-2">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="idEjemplar" value="@Model.ActiveCycle.IdEjemplarUsuario" />
+                            <input type="hidden" name="IdCicloLectura" value="@Model.ActiveCycle.IdCicloLectura" />
+                            <div class="col-6">
+                                <select name="IdTipoNota" class="form-select form-select-sm" asp-items="Model.TiposNota"></select>
+                            </div>
+                            <div class="col-3">
+                                <input name="Capitulo" class="form-control form-control-sm" placeholder="Cap." />
+                            </div>
+                            <div class="col-3">
+                                <input name="NumeroPagina" type="number" min="1" class="form-control form-control-sm" placeholder="Pág." />
+                            </div>
+                            <div class="col-12">
+                                <input name="TituloNota" class="form-control form-control-sm" placeholder="Título de la nota" required />
+                            </div>
+                            <div class="col-12">
+                                <textarea name="Contenido" rows="2" class="form-control form-control-sm" placeholder="Reflexión o análisis..." required></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <select name="IdEtiqueta" class="form-select form-select-sm" asp-items="Model.Etiquetas">
+                                    <option value="">-- Sin etiqueta --</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <input name="Adjunto" type="file" accept=".jpg,.jpeg,.png" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-12 d-flex justify-content-between align-items-center">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="EsPrivada" value="true" id="chkNotaPrivada" checked />
+                                    <label class="form-check-label small" for="chkNotaPrivada">Nota privada (solo tú la ves)</label>
+                                </div>
+                                <button type="submit" class="btn btn-dark btn-sm">Guardar nota</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header"><strong>Guardar Cita Textual</strong></div>
+                    <div class="card-body">
+                        <form asp-action="CreateCita" method="post" class="row g-2">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="idEjemplar" value="@Model.ActiveCycle.IdEjemplarUsuario" />
+                            <input type="hidden" name="IdCicloLectura" value="@Model.ActiveCycle.IdCicloLectura" />
+                            <div class="col-12">
+                                <textarea name="TextoCita" rows="2" class="form-control form-control-sm" placeholder="Texto exacto de la cita..." required></textarea>
+                            </div>
+                            <div class="col-3">
+                                <input name="NumeroPagina" type="number" min="1" class="form-control form-control-sm" placeholder="Pág." />
+                            </div>
+                            <div class="col-9">
+                                <input name="ComentarioPersonal" class="form-control form-control-sm" placeholder="Comentario personal..." />
+                            </div>
+                            <div class="col-12 d-flex justify-content-between align-items-center">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="EsFavorita" value="true" id="chkCitaFav" />
+                                    <label class="form-check-label small" for="chkCitaFav">Cita favorita</label>
+                                </div>
+                                <button type="submit" class="btn btn-outline-primary btn-sm">Guardar cita</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            }
+
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <form method="get" asp-action="Index" class="d-flex gap-2">
+                        <input type="hidden" name="idEjemplar" value="@Model.SelectedEjemplarId" />
+                        <input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Buscar notas o citas..." />
+                        <button type="submit" class="btn btn-sm btn-outline-dark">Buscar</button>
+                    </form>
+                </div>
+                <div class="card-body">
+                    <h2 class="h6 fw-bold">Notas visibles (@Model.Notes.Count)</h2>
+                    @foreach (var n in Model.Notes)
+                    {
+                        <div class="border rounded p-2 mb-2">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div>
+                                    <strong>@n.TituloNota</strong>
+                                    <span class="badge @(n.EsPrivada ? "bg-secondary" : "bg-success")">@(n.EsPrivada ? "PRIVADA" : "PÚBLICA")</span>
+                                    <div class="small text-muted">@n.TituloLibro · @n.TipoNota · @(n.Capitulo ?? "") @(n.NumeroPagina.HasValue ? $"Pág. {n.NumeroPagina}" : "")</div>
+                                </div>
+                                @if (n.EsPropia)
+                                {
+                                    <form asp-action="ToggleNotePrivacy" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="idNota" value="@n.IdNota" />
+                                        <input type="hidden" name="idEjemplar" value="@Model.SelectedEjemplarId" />
+                                        <button type="submit" class="btn btn-link btn-sm p-0">@(n.EsPrivada ? "Hacer pública" : "Hacer privada")</button>
+                                    </form>
+                                }
+                            </div>
+                            <p class="small mb-1 mt-1">@n.Contenido</p>
+                            @if (n.IdAdjunto.HasValue)
+                            {
+                                <a class="small" asp-action="NoteAttachment" asp-route-id="@n.IdAdjunto.Value">Ver imagen adjunta (@n.AdjuntoNombre)</a>
+                            }
+                        </div>
+                    }
+
+                    <h2 class="h6 fw-bold mt-3">Mis Citas (@Model.Citas.Count)</h2>
+                    @foreach (var c in Model.Citas)
+                    {
+                        <blockquote class="blockquote border-start border-3 ps-2 mb-2 small">
+                            <p class="mb-0">"@c.TextoCita"</p>
+                            <footer class="blockquote-footer mt-1">@c.TituloLibro @(c.NumeroPagina.HasValue ? $"Pág. {c.NumeroPagina}" : "") @(c.ComentarioPersonal is not null ? $"— {c.ComentarioPersonal}" : "")</footer>
+                        </blockquote>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(() => {
+    let startTime = null;
+    let pauseStart = null;
+    let totalPausedMs = 0;
+    let timerId = null;
+    const pauses = [];
+
+    const display = document.getElementById('swDisplay');
+    const state = document.getElementById('swState');
+    const pauseCount = document.getElementById('swPauseCount');
+    const btnStart = document.getElementById('btnSwStart');
+    const btnPause = document.getElementById('btnSwPause');
+    const btnFinish = document.getElementById('btnSwFinish');
+    const inputIni = document.getElementById('inputFechaInicio');
+    const inputFin = document.getElementById('inputFechaFin');
+    const inputPausas = document.getElementById('inputPausasJson');
+
+    if (!btnStart) return;
+
+    const toLocalInputUtc = (d) => d.toISOString().slice(0, 16);
+    const fmt = (ms) => {
+        const s = Math.max(0, Math.floor(ms / 1000));
+        const h = String(Math.floor(s / 3600)).padStart(2, '0');
+        const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+        const sec = String(s % 60).padStart(2, '0');
+        return `${h}:${m}:${sec}`;
+    };
+
+    const tick = () => {
+        if (!startTime) return;
+        const pausedNow = pauseStart ? (Date.now() - pauseStart.getTime()) : 0;
+        display.textContent = fmt(Date.now() - startTime.getTime() - totalPausedMs - pausedNow);
+    };
+
+    btnStart.addEventListener('click', () => {
+        startTime = new Date();
+        totalPausedMs = 0;
+        pauses.length = 0;
+        pauseStart = null;
+        btnStart.disabled = true;
+        btnPause.disabled = false;
+        btnFinish.disabled = false;
+        state.textContent = 'Sesión en curso...';
+        timerId = setInterval(tick, 500);
+    });
+
+    btnPause.addEventListener('click', () => {
+        if (!pauseStart) {
+            pauseStart = new Date();
+            btnPause.textContent = 'Reanudar';
+            state.textContent = 'En pausa';
+        } else {
+            const pauseEnd = new Date();
+            const sec = Math.max(0, Math.round((pauseEnd - pauseStart) / 1000));
+            totalPausedMs += (pauseEnd - pauseStart);
+            pauses.push({ horaInicio: pauseStart.toISOString(), horaFin: pauseEnd.toISOString(), segundosPausa: sec, motivo: 'Pausa manual' });
+            pauseStart = null;
+            btnPause.textContent = 'Pausar';
+            state.textContent = 'Sesión en curso...';
+            pauseCount.textContent = `${pauses.length} pausa(s) registrada(s)`;
+        }
+    });
+
+    btnFinish.addEventListener('click', () => {
+        if (pauseStart) {
+            const pauseEnd = new Date();
+            pauses.push({ horaInicio: pauseStart.toISOString(), horaFin: pauseEnd.toISOString(), segundosPausa: Math.max(0, Math.round((pauseEnd - pauseStart) / 1000)), motivo: 'Cierre de pausa' });
+            pauseStart = null;
+        }
+        clearInterval(timerId);
+        const endTime = new Date();
+        inputIni.value = toLocalInputUtc(startTime);
+        inputFin.value = toLocalInputUtc(endTime);
+        inputPausas.value = JSON.stringify(pauses);
+        pauseCount.textContent = `${pauses.length} pausa(s) aplicada(s)`;
+        state.textContent = 'Tiempos aplicados al formulario.';
+    });
+})();
+</script>
+}
