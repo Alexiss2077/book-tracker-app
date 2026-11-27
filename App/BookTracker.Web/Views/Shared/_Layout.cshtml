@@ -53,6 +53,29 @@
                             <a class="nav-link text-dark" asp-controller="HotSwap" asp-action="Index">Hot-Swap</a>
                         </li>
                     </ul>
+                    <ul class="navbar-nav ms-auto align-items-center">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Security" asp-action="TwoFactor">2FA (@User.Identity.Name)</a>
+                            </li>
+                            <li class="nav-item">
+                                <form asp-controller="Security" asp-action="Logout" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-link nav-link text-danger">Salir</button>
+                                </form>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Security" asp-action="Login">Iniciar sesión</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-primary fw-semibold" asp-controller="Security" asp-action="Register">Registrarse</a>
+                            </li>
+                        }
+                    </ul>
                 </div>
             </div>
         </nav>

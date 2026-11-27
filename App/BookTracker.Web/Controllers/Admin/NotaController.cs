@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
@@ -21,12 +22,38 @@ namespace BookTracker.Web.Controllers_Admin
             _context = context;
         }
 
+        private long? CurrentDbUserId =>
+            User.HasClaim(c => c.Type == "bt:session_hash") &&
+            long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var uid)
+                ? uid
+                : null;
+
+        private bool CanAccessNota(Nota nota) =>
+            CurrentDbUserId is not long actorId ||
+            !nota.EsPrivada ||
+            nota.CreadoPor == actorId ||
+            nota.IdCicloLecturaNavigation?.IdEjemplarUsuarioNavigation?.IdUsuario == actorId;
+
         // GET: Nota
         public async Task<IActionResult> Index(int page = 1, int pageSize = 20)
         {
             page = Math.Max(1, page);
             pageSize = Math.Clamp(pageSize, 5, 100);
-            var query = _context.Nota.Include(n => n.IdCicloLecturaNavigation).Include(n => n.IdTipoNotaNavigation);
+            var query = _context.Nota
+                .Include(n => n.IdCicloLecturaNavigation)
+                    .ThenInclude(c => c.IdEjemplarUsuarioNavigation)
+                .Include(n => n.IdTipoNotaNavigation)
+                .AsQueryable();
+
+            // Regla 9 y E4: ningún rol administrativo/soporte ve notas privadas ajenas
+            if (CurrentDbUserId is long actorId)
+            {
+                query = query.Where(n =>
+                    !n.EsPrivada ||
+                    n.CreadoPor == actorId ||
+                    n.IdCicloLecturaNavigation.IdEjemplarUsuarioNavigation.IdUsuario == actorId);
+            }
+
             var totalCount = await query.CountAsync();
             var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
             page = Math.Min(page, totalPages);
@@ -54,11 +81,17 @@ namespace BookTracker.Web.Controllers_Admin
 
             var nota = await _context.Nota
                 .Include(n => n.IdCicloLecturaNavigation)
+                    .ThenInclude(c => c.IdEjemplarUsuarioNavigation)
                 .Include(n => n.IdTipoNotaNavigation)
                 .FirstOrDefaultAsync(m => m.IdNota == id);
             if (nota == null)
             {
                 return NotFound();
+            }
+
+            if (!CanAccessNota(nota))
+            {
+                return Forbid();
             }
 
             return View(nota);
@@ -99,10 +132,17 @@ namespace BookTracker.Web.Controllers_Admin
                 return NotFound();
             }
 
-            var nota = await _context.Nota.FindAsync(id);
+            var nota = await _context.Nota
+                .Include(n => n.IdCicloLecturaNavigation)
+                    .ThenInclude(c => c.IdEjemplarUsuarioNavigation)
+                .FirstOrDefaultAsync(m => m.IdNota == id);
             if (nota == null)
             {
                 return NotFound();
+            }
+            if (!CanAccessNota(nota))
+            {
+                return Forbid();
             }
             ViewData["IdCicloLectura"] = new SelectList(_context.CicloLectura, "IdCicloLectura", "EstadoCiclo", nota.IdCicloLectura);
             ViewData["IdTipoNota"] = new SelectList(_context.TipoNota, "IdTipoNota", "NombreTipo", nota.IdTipoNota);
@@ -121,11 +161,28 @@ namespace BookTracker.Web.Controllers_Admin
                 return NotFound();
             }
 
+            var existing = await _context.Nota
+                .AsNoTracking()
+                .Include(n => n.IdCicloLecturaNavigation)
+                    .ThenInclude(c => c.IdEjemplarUsuarioNavigation)
+                .FirstOrDefaultAsync(m => m.IdNota == id);
+            if (existing == null)
+            {
+                return NotFound();
+            }
+            if (!CanAccessNota(existing))
+            {
+                return Forbid();
+            }
+
             ModelState.Remove("Estatus");
             if (ModelState.IsValid)
             {
                 try
                 {
+                    nota.FechaCreacion = existing.FechaCreacion;
+                    nota.CreadoPor = existing.CreadoPor;
+                    nota.Estatus = existing.Estatus;
                     _context.Update(nota);
                     await _context.SaveChangesAsync();
                 }
@@ -157,11 +214,16 @@ namespace BookTracker.Web.Controllers_Admin
 
             var nota = await _context.Nota
                 .Include(n => n.IdCicloLecturaNavigation)
+                    .ThenInclude(c => c.IdEjemplarUsuarioNavigation)
                 .Include(n => n.IdTipoNotaNavigation)
                 .FirstOrDefaultAsync(m => m.IdNota == id);
             if (nota == null)
             {
                 return NotFound();
+            }
+            if (!CanAccessNota(nota))
+            {
+                return Forbid();
             }
 
             return View(nota);
@@ -172,13 +234,20 @@ namespace BookTracker.Web.Controllers_Admin
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(long id)
         {
-            var nota = await _context.Nota.FindAsync(id);
+            var nota = await _context.Nota
+                .Include(n => n.IdCicloLecturaNavigation)
+                    .ThenInclude(c => c.IdEjemplarUsuarioNavigation)
+                .FirstOrDefaultAsync(m => m.IdNota == id);
             if (nota != null)
             {
+                if (!CanAccessNota(nota))
+                {
+                    return Forbid();
+                }
                 _context.Nota.Remove(nota);
+                await _context.SaveChangesAsync();
             }
 
-            await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
 

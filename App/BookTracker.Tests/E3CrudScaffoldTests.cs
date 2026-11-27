@@ -81,7 +81,7 @@ public class E3CrudScaffoldTests
 
         var viewFolders = Directory.GetDirectories(Path.Combine(webRoot, "Views"))
             .Select(Path.GetFileName)
-            .Where(n => n is not ("Home" or "Shared" or "Admin"))
+            .Where(n => n is not ("Home" or "Shared" or "Admin" or "Security"))
             .OrderBy(n => n)
             .ToList();
 
@@ -224,7 +224,7 @@ public class E3CrudScaffoldTests
         var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
         // Verificar que sin autenticacion se bloquea
-        var unauth = await client.GetAsync("/Libro");
+        var unauth = await client.GetAsync("/Admin/Libro");
         Assert.NotEqual(HttpStatusCode.OK, unauth.StatusCode);
 
         client.DefaultRequestHeaders.Add("X-Test-Admin", "1");
@@ -237,16 +237,17 @@ public class E3CrudScaffoldTests
         Assert.Contains("A9", adminHtml);
         Assert.Contains("B1", adminHtml);
         Assert.Contains("B9", adminHtml);
+        Assert.Contains("/Admin/Libro", adminHtml);
 
-        // Hacer GET al Index de las 100 entidades en el motor activo
+        // Hacer GET al Index de las 100 entidades bajo /Admin/<Entidad> en el motor activo
         var entities = AdminCatalogRegistry.Submodules.SelectMany(s => s.Entities).ToList();
         Assert.Equal(100, entities.Count);
 
         foreach (var entity in entities)
         {
-            var resp = await client.GetAsync($"/{entity.ControllerName}");
+            var resp = await client.GetAsync($"/Admin/{entity.ControllerName}");
             Assert.True(resp.StatusCode == HttpStatusCode.OK,
-                $"Fallo GET /{entity.ControllerName} en {engine}: {(int)resp.StatusCode} {resp.StatusCode}");
+                $"Fallo GET /Admin/{entity.ControllerName} en {engine}: {(int)resp.StatusCode} {resp.StatusCode}");
         }
     }
 }

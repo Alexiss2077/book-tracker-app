@@ -1,10 +1,13 @@
 using System.Security.Claims;
+using System.Threading.RateLimiting;
 using BookTracker.Web.Configuration;
 using BookTracker.Web.Data;
 using BookTracker.Web.Data.Interceptors;
+using BookTracker.Web.Security;
 using BookTracker.Web.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -13,12 +16,17 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile("hotswap_config.json", optional: false, reloadOnChange: true);
 
 builder.Services.Configure<HotSwapOptions>(builder.Configuration);
+builder.Services.AddDataProtection();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IClock, BookTracker.Web.Services.SystemClock>();
 builder.Services.AddSingleton<HotSwapEpochProvider>();
+builder.Services.AddSingleton<ICryptoService, CryptoService>();
+builder.Services.AddSingleton<ISimulatedEmailService, SimulatedEmailService>();
+builder.Services.AddSingleton<IAuthorizationHandler, DynamicPermissionAuthorizationHandler>();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddScoped<AuditSaveChangesInterceptor>();
 builder.Services.AddScoped<IHotSwapService, HotSwapService>();
+builder.Services.AddScoped<ISecurityService, SecurityService>();
 
 // Configuración dinámica del DbContext en cada resolución según IOptionsMonitor<HotSwapOptions>
 builder.Services.AddDbContext<BookTrackerContext>((sp, options) =>
@@ -52,9 +60,10 @@ builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
+        options.Cookie.Name = "BookTracker.Session";
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Strict;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
         options.LoginPath = "/Security/Login";
         options.AccessDeniedPath = "/Security/AccessDenied";
         options.Events = new CookieAuthenticationEvents
@@ -63,7 +72,20 @@ builder.Services
             {
                 var epochProvider = context.HttpContext.RequestServices.GetRequiredService<HotSwapEpochProvider>();
                 var tokenEpoch = context.Principal?.FindFirstValue("bt:hotswap_epoch");
-                if (!string.Equals(tokenEpoch, epochProvider.CurrentEpoch, StringComparison.Ordinal))
+                var sessionHash = context.Principal?.FindFirstValue("bt:session_hash");
+                var rawUserId = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+
+                if (!string.Equals(tokenEpoch, epochProvider.CurrentEpoch, StringComparison.Ordinal) ||
+                    string.IsNullOrWhiteSpace(sessionHash) ||
+                    !long.TryParse(rawUserId, out var userId))
+                {
+                    context.RejectPrincipal();
+                    await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                    return;
+                }
+
+                var securitySvc = context.HttpContext.RequestServices.GetRequiredService<ISecurityService>();
+                if (!await securitySvc.IsSessionValidAsync(userId, sessionHash))
                 {
                     context.RejectPrincipal();
                     await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
@@ -76,18 +98,73 @@ builder.Services.AddAuthorization(options =>
 {
     foreach (var permissionCode in AdminCatalogRegistry.AllPermissionCodes)
     {
-        var code = permissionCode;
-        options.AddPolicy($"Permiso:{code}", policy =>
-            policy.RequireAuthenticatedUser()
-                  .RequireAssertion(ctx =>
-                      ctx.User.HasClaim("permiso", code) ||
-                      ctx.User.IsInRole("ADMIN_SISTEMA")));
+        options.AddPolicy($"Permiso:{permissionCode}", policy =>
+            policy.Requirements.Add(new PermisoRequirement(permissionCode)));
     }
+});
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("login-ip", httpContext =>
+    {
+        var cfg = httpContext.RequestServices.GetRequiredService<IConfiguration>();
+        var loginLimitPerMinute = cfg.GetValue<int?>("Security:LoginRateLimitPerMinute") ?? 30;
+        var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = loginLimitPerMinute,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        });
+    });
 });
 
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
+
+// Comando CLI: dotnet run -- seed-demo-passwords (toma contraseña de BT_DEMO_PASSWORD)
+if (args.Contains("seed-demo-passwords", StringComparer.OrdinalIgnoreCase))
+{
+    var demoPassword = Environment.GetEnvironmentVariable("BT_DEMO_PASSWORD");
+    if (string.IsNullOrWhiteSpace(demoPassword))
+    {
+        Console.Error.WriteLine("Error: define la variable de entorno BT_DEMO_PASSWORD antes de ejecutar seed-demo-passwords.");
+        Environment.ExitCode = 1;
+        return;
+    }
+
+    using var scope = app.Services.CreateScope();
+    var crypto = scope.ServiceProvider.GetRequiredService<ICryptoService>();
+    var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+    var clock = scope.ServiceProvider.GetRequiredService<IClock>();
+    var epochProvider = scope.ServiceProvider.GetRequiredService<HotSwapEpochProvider>();
+    var email = scope.ServiceProvider.GetRequiredService<ISimulatedEmailService>();
+    var loggerFactory = scope.ServiceProvider.GetRequiredService<ILoggerFactory>();
+    var currentUser = scope.ServiceProvider.GetRequiredService<ICurrentUser>();
+
+    foreach (var (engineName, connKey) in new[] { ("PostgreSQL 18", "Postgres"), ("SQL Server 2022", "SqlServer") })
+    {
+        var connStr = config.GetConnectionString(connKey);
+        if (string.IsNullOrWhiteSpace(connStr))
+        {
+            Console.WriteLine($"[{engineName}] Omitido: falta ConnectionStrings:{connKey}.");
+            continue;
+        }
+
+        var dbOpts = new DbContextOptionsBuilder<BookTrackerContext>();
+        if (connKey == "Postgres") dbOpts.UseNpgsql(connStr); else dbOpts.UseSqlServer(connStr);
+        dbOpts.AddInterceptors(new AuditSaveChangesInterceptor(currentUser, clock));
+
+        await using var ctx = new BookTrackerContext(dbOpts.Options);
+        var sec = new SecurityService(ctx, crypto, clock, epochProvider, email, loggerFactory.CreateLogger<SecurityService>());
+        var updated = await sec.SeedDemoPasswordsAsync(demoPassword);
+        Console.WriteLine($"[{engineName}] Credenciales actualizadas con Argon2id: {updated}");
+    }
+
+    return;
+}
 
 if (!app.Environment.IsDevelopment())
 {
@@ -96,7 +173,21 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Encabezados de seguridad HTTP
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-Frame-Options"] = "DENY";
+    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    context.Response.Headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()";
+    context.Response.Headers["Content-Security-Policy"] =
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+    await next();
+});
+
 app.UseRouting();
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
@@ -104,10 +195,27 @@ app.UseAuthorization();
 app.MapStaticAssets();
 
 app.MapControllerRoute(
+    name: "admin_crud",
+    pattern: "Admin/{controller}/{action=Index}/{id?}",
+    defaults: null,
+    constraints: new { controller = new AdminEntityRouteConstraint() });
+
+app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
 app.Run();
+
+public sealed class AdminEntityRouteConstraint : IRouteConstraint
+{
+    public bool Match(
+        HttpContext? httpContext,
+        IRouter? route,
+        string routeKey,
+        RouteValueDictionary values,
+        RouteDirection routeDirection) =>
+        AdminCatalogRegistry.IsAdminEntityController(values[routeKey]?.ToString());
+}
 
 public partial class Program { }

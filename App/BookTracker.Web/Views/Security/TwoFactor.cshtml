@@ -1,0 +1,59 @@
+@model BookTracker.Web.Models.Security.Enable2faViewModel
+@{
+    ViewData["Title"] = "Configurar 2FA (TOTP)";
+}
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+            <div class="card shadow-sm">
+                <div class="card-header bg-dark text-white">
+                    <h1 class="h5 mb-0">Autenticación en dos pasos (TOTP)</h1>
+                </div>
+                <div class="card-body">
+                    @if (TempData["SecurityNotice"] is string notice)
+                    {
+                        <div class="alert alert-success">@notice</div>
+                    }
+
+                    @if (Model.BackupCodes.Count > 0)
+                    {
+                        <div class="alert alert-warning">
+                            <h2 class="h6 fw-bold">Códigos de respaldo de un solo uso (guárdalos ahora):</h2>
+                            <p class="small mb-2">Solo se almacenan como hash SHA-256 y no volverán a mostrarse.</p>
+                            <div class="row g-2">
+                                @foreach (var code in Model.BackupCodes)
+                                {
+                                    <div class="col-6 col-md-3"><code>@code</code></div>
+                                }
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="small text-muted">Configura tu aplicación autenticadora (Google Authenticator / FreeOTP) con este secreto cifrado con AES-256-GCM en servidor:</p>
+                        <div class="alert alert-light border small">
+                            <div><strong>Secreto Base32:</strong> <code>@Model.SecretBase32</code></div>
+                            <div class="mt-1 text-break"><strong>URI OtpAuth:</strong> <code>@Model.OtpAuthUri</code></div>
+                        </div>
+
+                        <form asp-action="TwoFactor" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" asp-for="SecretBase32" />
+                            <input type="hidden" asp-for="OtpAuthUri" />
+                            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                            <div class="mb-3">
+                                <label asp-for="CodigoVerificacion" class="form-label"></label>
+                                <input asp-for="CodigoVerificacion" class="form-control" autocomplete="one-time-code" />
+                                <span asp-validation-for="CodigoVerificacion" class="text-danger"></span>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary">Activar 2FA</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

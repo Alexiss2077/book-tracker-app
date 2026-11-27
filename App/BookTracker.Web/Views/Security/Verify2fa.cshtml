@@ -1,0 +1,31 @@
+@model BookTracker.Web.Models.Security.Verify2faViewModel
+@{
+    ViewData["Title"] = "Verificación en dos pasos (2FA)";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <div class="card shadow-sm">
+                <div class="card-header bg-dark text-white">
+                    <h1 class="h5 mb-0">Verificación 2FA (TOTP o código de respaldo)</h1>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Verify2fa" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="ReturnUrl" />
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="Codigo" class="form-label"></label>
+                            <input asp-for="Codigo" class="form-control" autocomplete="one-time-code" />
+                            <span asp-validation-for="Codigo" class="text-danger"></span>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">Verificar</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

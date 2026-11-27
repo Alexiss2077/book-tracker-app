@@ -1,0 +1,11 @@
+@{
+    ViewData["Title"] = "Acceso denegado (403)";
+}
+
+<div class="container py-5">
+    <div class="alert alert-danger">
+        <h1 class="h4">Acceso denegado (403)</h1>
+        <p class="mb-0">Tu rol actual no cuenta con el permiso requerido para consultar o modificar este recurso.</p>
+    </div>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Volver al inicio</a>
+</div>
