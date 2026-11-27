@@ -289,14 +289,15 @@ public sealed class SecurityService : ISecurityService
 
         // Verificar si tiene 2FA TOTP real configurado
         var activeTotp = await _db.Metodo2fa
-            .FirstOrDefaultAsync(m =>
+            .AsNoTracking()
+            .AnyAsync(m =>
                 m.IdUsuario == user.IdUsuario &&
                 m.Confirmado &&
                 m.TipoMetodo == "TOTP" &&
                 m.SecretoCifrado.StartsWith("aes256gcm:v1:"),
                 cancellationToken);
 
-        if (activeTotp is not null)
+        if (activeTotp)
         {
             return new AuthResult(true, true, user.IdUsuario, null, null);
         }
@@ -625,7 +626,6 @@ public sealed class SecurityService : ISecurityService
                 UltimoAcceso = utcNow
             };
             _db.DispositivoUsuario.Add(device);
-            await _db.SaveChangesAsync(cancellationToken);
         }
         else
         {
@@ -638,7 +638,7 @@ public sealed class SecurityService : ISecurityService
         var sesion = new SesionUsuario
         {
             IdUsuario = user.IdUsuario,
-            IdDispositivoUsuario = device.IdDispositivoUsuario,
+            IdDispositivoUsuarioNavigation = device,
             HashToken = sessionHash,
             IpOrigen = ip,
             AgenteUsuario = ua,
@@ -646,14 +646,13 @@ public sealed class SecurityService : ISecurityService
             FechaExpiracion = utcNow.AddHours(8)
         };
         _db.SesionUsuario.Add(sesion);
-        await _db.SaveChangesAsync(cancellationToken);
 
         user.UltimoAcceso = utcNow;
 
         _db.BitacoraAcceso.Add(new BitacoraAcceso
         {
             IdUsuario = user.IdUsuario,
-            IdSesionUsuario = sesion.IdSesionUsuario,
+            IdSesionUsuarioNavigation = sesion,
             CorreoIntentado = user.Correo,
             IpOrigen = ip,
             Resultado = "EXITOSO",
@@ -663,12 +662,14 @@ public sealed class SecurityService : ISecurityService
         await _db.SaveChangesAsync(cancellationToken);
 
         var roles = await _db.UsuarioRol
+            .AsNoTracking()
             .Where(ur => ur.IdUsuario == user.IdUsuario && (ur.FechaExpiracion == null || ur.FechaExpiracion > utcNow))
             .Select(ur => new { ur.IdRol, ur.IdRolNavigation.CodigoRol })
             .ToListAsync(cancellationToken);
 
         var roleIds = roles.Select(r => r.IdRol).ToList();
         var permissions = await _db.RolPermiso
+            .AsNoTracking()
             .Where(rp => roleIds.Contains(rp.IdRol))
             .Select(rp => rp.IdPermisoNavigation.CodigoPermiso)
             .Distinct()

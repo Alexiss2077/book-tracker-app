@@ -314,7 +314,7 @@ public class E7bCommunityStatsAlgebraTests
         Assert.Equal(
             sqlQ9.Select(r => (Convert.ToString(r["origen_evento"]), Convert.ToString(r["tipo_evento"]), Convert.ToString(r["detalle"])))
                  .OrderBy(x => x.Item1).ThenBy(x => x.Item2).ThenBy(x => x.Item3),
-            report.Q9.Select(r => (r.OrigenEvento, r.TipoEvento, r.Detalle))
+            report.Q9.Select(r => ((string?)r.OrigenEvento, (string?)r.TipoEvento, (string?)r.Detalle))
                  .OrderBy(x => x.Item1).ThenBy(x => x.Item2).ThenBy(x => x.Item3));
 
         // Q10 (División relacional FISICO + EBOOK)

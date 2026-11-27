@@ -19,11 +19,6 @@ public sealed record AdminSubmoduleGroup(
 /// </summary>
 public static class AdminCatalogRegistry
 {
-    private static readonly Lazy<HashSet<string>> EntityControllerSet = new(() =>
-        Submodules.SelectMany(s => s.Entities)
-            .Select(e => e.ControllerName)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase));
-
     public static bool IsAdminEntityController(string? controllerName) =>
         !string.IsNullOrWhiteSpace(controllerName) && EntityControllerSet.Value.Contains(controllerName);
 
@@ -279,4 +274,9 @@ public static class AdminCatalogRegistry
             new(100, "exportacion_datos", "ExportacionDatos", "Exportaciones de datos", "AUD_CONSULTAR_BITACORA", false)
         ])
     ];
+
+    private static readonly Lazy<HashSet<string>> EntityControllerSet = new(() =>
+        Submodules.SelectMany(s => s.Entities)
+            .Select(e => e.ControllerName)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase));
 }
