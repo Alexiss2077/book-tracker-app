@@ -393,13 +393,13 @@ public sealed class ReadingTrackingService : IReadingTrackingService
 
         var inicioUtc = EnsureUtc(model.FechaInicio);
         var finUtc = EnsureUtc(model.FechaFin);
-        if (finUtc < inicioUtc)
+        if (finUtc <= inicioUtc)
         {
             return new SessionCompletionResult
             {
                 Succeeded = false,
                 StatusCode = StatusCodes.Status422UnprocessableEntity,
-                Message = "La hora de finalización debe ser posterior a la hora de inicio."
+                Message = "La hora de finalización debe ser estrictamente posterior a la hora de inicio."
             };
         }
 
@@ -459,11 +459,17 @@ public sealed class ReadingTrackingService : IReadingTrackingService
         }
 
         var netSeconds = Math.Max(0, totalSeconds - pausedSeconds);
-        var netMinutes = (int)Math.Round(netSeconds / 60.0, MidpointRounding.AwayFromZero);
-        if (netMinutes == 0 && netSeconds > 0)
+        if (netSeconds < 60)
         {
-            netMinutes = 1;
+            return new SessionCompletionResult
+            {
+                Succeeded = false,
+                StatusCode = StatusCodes.Status422UnprocessableEntity,
+                Message = "La sesión debe tener al menos 1 minuto neto de lectura efectiva (descontando pausas)."
+            };
         }
+
+        var netMinutes = (int)Math.Round(netSeconds / 60.0, MidpointRounding.AwayFromZero);
 
         var paginasLeidas = model.PaginaFin - model.PaginaInicio;
         var ppm = netMinutes > 0

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using BookTracker.Web.Security;
 using BookTracker.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,10 +11,12 @@ namespace BookTracker.Web.Controllers;
 public sealed class StatsController : Controller
 {
     private readonly IStatsSyncService _statsService;
+    private readonly IAuthorizationService _authorizationService;
 
-    public StatsController(IStatsSyncService statsService)
+    public StatsController(IStatsSyncService statsService, IAuthorizationService authorizationService)
     {
         _statsService = statsService;
+        _authorizationService = authorizationService;
     }
 
     private long? CurrentUserId =>
@@ -24,8 +27,19 @@ public sealed class StatsController : Controller
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
         if (CurrentUserId is not long userId) return RedirectToAction("Login", "Security");
-        var vm = await _statsService.GetDashboardAsync(userId, includeAlgebraQueries: true, cancellationToken);
+
+        var canViewGlobal = (await _authorizationService.AuthorizeAsync(User, "Permiso:AUD_CONSULTAR_BITACORA")).Succeeded;
+        var vm = await _statsService.GetDashboardAsync(userId, includeAlgebraQueries: canViewGlobal, cancellationToken);
+        vm.CanViewGlobalQueries = canViewGlobal;
         return View(vm);
+    }
+
+    [HttpGet("RelationalAlgebra")]
+    [Permiso("AUD_CONSULTAR_BITACORA")]
+    public async Task<IActionResult> RelationalAlgebra(CancellationToken cancellationToken)
+    {
+        var model = await _statsService.ExecuteAll10RelationalAlgebraQueriesAsync(cancellationToken);
+        return View(model);
     }
 
     [HttpPost("Consolidate")]

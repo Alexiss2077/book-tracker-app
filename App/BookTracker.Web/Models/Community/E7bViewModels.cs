@@ -153,6 +153,7 @@ public sealed class DataExportRowViewModel
 
 public sealed class StatsAndSyncDashboardViewModel
 {
+    public bool CanViewGlobalQueries { get; set; }
     public int TotalMinutos { get; set; }
     public int TotalPaginas { get; set; }
     public int TotalSesiones { get; set; }

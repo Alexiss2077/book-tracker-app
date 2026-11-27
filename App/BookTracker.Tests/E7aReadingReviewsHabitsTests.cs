@@ -569,6 +569,82 @@ public class E7aReadingReviewsHabitsTests
         }
     }
 
+    [Theory]
+    [InlineData(HotSwapOptions.PostgresEngine)]
+    [InlineData(HotSwapOptions.SqlServerEngine)]
+    public async Task B1_SessionValidation_RejectsZeroDuration_AndUnderOneNetMinute_OnBothEngines(string engine)
+    {
+        await using var factory = CreateFactory(engine);
+        long userId = 0, bookId = 0, edId = 0;
+
+        try
+        {
+            userId = await CreateTempUserAsync(factory.Services, $"e7a_val_{Guid.NewGuid():N}"[..18]);
+            (bookId, edId) = await CreateTempBookWithGenreAsync(factory.Services, GenerateValidIsbn13(engine == HotSwapOptions.PostgresEngine ? 701 : 801));
+
+            long ejId;
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+                var estadoPorLeer = await db.EstadoLectura.FirstAsync(e => e.CodigoEstado == "POR_LEER");
+                var ej = new EjemplarUsuario
+                {
+                    IdUsuario = userId,
+                    IdEdicion = edId,
+                    IdEstadoLectura = estadoPorLeer.IdEstadoLectura,
+                    FechaAltaBiblioteca = DateOnly.FromDateTime(DateTime.UtcNow)
+                };
+                db.EjemplarUsuario.Add(ej);
+                await db.SaveChangesAsync();
+                ejId = ej.IdEjemplarUsuario;
+            }
+
+            var client = CreateClient(factory, userId);
+
+            // 1) Fin == Inicio (ej. 12:26 -> 12:26) debe rechazarse con 422
+            var sameTime = new DateTime(2026, 11, 27, 18, 26, 0, DateTimeKind.Utc);
+            var zeroDurationResp = await client.PostAsJsonAsync("/api/reading/sessions/complete", new
+            {
+                idEjemplarUsuario = ejId,
+                fechaInicio = sameTime,
+                fechaFin = sameTime,
+                paginaInicio = 0,
+                paginaFin = 15
+            });
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, zeroDurationResp.StatusCode);
+            Assert.Contains("estrictamente posterior", await zeroDurationResp.Content.ReadAsStringAsync());
+
+            // 2) Menos de 1 minuto neto tras descontar pausas (60s totales - 30s pausa = 30s netos) debe rechazarse con 422
+            var tStart = DateTime.UtcNow.AddSeconds(-60);
+            var tEnd = tStart.AddSeconds(60);
+            var underOneMinResp = await client.PostAsJsonAsync("/api/reading/sessions/complete", new
+            {
+                idEjemplarUsuario = ejId,
+                fechaInicio = tStart,
+                fechaFin = tEnd,
+                paginaInicio = 0,
+                paginaFin = 5,
+                pausasJson = JsonSerializer.Serialize(new[]
+                {
+                    new { horaInicio = tStart.AddSeconds(10), horaFin = tStart.AddSeconds(40), segundosPausa = 30, motivo = "Pausa corta" }
+                })
+            });
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, underOneMinResp.StatusCode);
+            Assert.Contains("al menos 1 minuto neto", await underOneMinResp.Content.ReadAsStringAsync());
+
+            // Verificar que no se persistió ninguna sesión inválida
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+                Assert.False(await db.SesionLectura.AnyAsync(s => s.IdCicloLecturaNavigation.IdEjemplarUsuario == ejId));
+            }
+        }
+        finally
+        {
+            await CleanupE7aArtifactsAsync(factory.Services, userId, 0, bookId);
+        }
+    }
+
     private static async Task<long> CreateTempUserAsync(IServiceProvider services, string username)
     {
         using var scope = services.CreateScope();

@@ -1,10 +1,15 @@
+@inject Microsoft.AspNetCore.Authorization.IAuthorizationService AuthorizationService
 @{
     ViewData["Title"] = "Inicio";
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
     var hasAdminAccess = isAuthenticated && (
         User.IsInRole("ADMIN_SISTEMA") ||
         User.IsInRole("OFICIAL_PRIVACIDAD") ||
-        User.Claims.Any(c => c.Type == "permiso"));
+        User.IsInRole("MODERADOR_CLUB") ||
+        User.IsInRole("CURADOR_CATALOGO") ||
+        (await AuthorizationService.AuthorizeAsync(User, null, "Permiso:AUD_CONSULTAR_BITACORA")).Succeeded ||
+        (await AuthorizationService.AuthorizeAsync(User, null, "Permiso:SEC_GESTION_USUARIOS")).Succeeded ||
+        (await AuthorizationService.AuthorizeAsync(User, null, "Permiso:ARCO_RESOLVER")).Succeeded);
 }
 
 <div class="container py-4">

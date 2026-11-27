@@ -108,9 +108,14 @@
         </div>
     </div>
 
-    <div class="card shadow-sm">
-        <div class="card-header"><strong>Consultas LINQ Equivalentes al Álgebra Relacional (FBD 2.4 · Q1 a Q10)</strong></div>
-        <div class="card-body">
+    @if (Model.CanViewGlobalQueries)
+    {
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>Consultas LINQ Equivalentes al Álgebra Relacional (FBD 2.4 · Q1 a Q10)</strong>
+                <a class="btn btn-outline-dark btn-sm" asp-action="RelationalAlgebra">Resumen Q1–Q10</a>
+            </div>
+            <div class="card-body">
             <div class="accordion" id="arAccordion">
                 <div class="accordion-item">
                     <h2 class="accordion-header"><button class="accordion-button collapsed py-2" type="button" data-bs-toggle="collapse" data-bs-target="#q1">Q1 · Usuarios activos, perfil, rol y metadatos criptográficos (@Model.ConsultasAR.Q1.Count filas)</button></h2>
@@ -155,4 +160,5 @@
             </div>
         </div>
     </div>
+    }
 </div>

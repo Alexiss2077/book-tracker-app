@@ -533,9 +533,14 @@ public class E7bCommunityStatsAlgebraTests
                 recId = await db.RecomendacionLibro.Where(r => r.IdUsuarioEmisor == founderId).Select(r => r.IdRecomendacionLibro).FirstAsync();
             }
 
-            // B7 & B9: Estadísticas, reporte CSV, sincronización de dispositivo y panel Stats (incluyendo 10 consultas)
+            // B7 & B9: Estadísticas personales (usuario normal NO ve Q1-Q10), reporte CSV, sincronización y menú agrupado
             var statsHtml = WebUtility.HtmlDecode(await founderClient.GetStringAsync("/Stats"));
-            Assert.Contains("Q10 · División relacional", statsHtml);
+            Assert.DoesNotContain("Consultas LINQ Equivalentes", statsHtml);
+            Assert.DoesNotContain("Q10 · División relacional", statsHtml);
+            Assert.Contains("Mi lectura", statsHtml);
+            Assert.Contains("Comunidad", statsHtml);
+            Assert.Contains("Legal", statsHtml);
+            Assert.DoesNotContain("Administración", statsHtml);
             var statsToken = ExtractAntiForgeryToken(statsHtml, "Consolidate");
 
             await founderClient.PostAsync("/Stats/Consolidate", new FormUrlEncodedContent(new Dictionary<string, string>
@@ -572,6 +577,51 @@ public class E7bCommunityStatsAlgebraTests
 
             await CleanupE7bArtifactsAsync(factory.Services, founderId, memberId, clubId, retoId, recId);
         }
+    }
+
+    [Theory]
+    [InlineData(HotSwapOptions.PostgresEngine)]
+    [InlineData(HotSwapOptions.SqlServerEngine)]
+    public async Task Stats_GlobalAlgebraQueries_RestrictedToAdmin_HiddenAndForbiddenForLectorEstandar(string engine)
+    {
+        await using var factory = CreateFactory(engine);
+
+        long lectorEstandarId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+            lectorEstandarId = await db.UsuarioRol
+                .Where(ur => ur.IdRolNavigation.CodigoRol == "LECTOR_ESTANDAR")
+                .OrderBy(ur => ur.IdUsuario)
+                .Select(ur => ur.IdUsuario)
+                .FirstAsync();
+        }
+
+        // LECTOR_ESTANDAR: puede ver sus propias estadísticas, pero NO ve Q1-Q10 ni puede acceder a /Stats/RelationalAlgebra
+        var lectorClient = CreateClient(factory, lectorEstandarId);
+        var lectorStatsHtml = WebUtility.HtmlDecode(await lectorClient.GetStringAsync("/Stats"));
+        Assert.Contains("Minutos totales leídos", lectorStatsHtml);
+        Assert.DoesNotContain("Consultas LINQ Equivalentes", lectorStatsHtml);
+        Assert.DoesNotContain("Q1 · Usuarios activos", lectorStatsHtml);
+        Assert.DoesNotContain("Administración", lectorStatsHtml);
+        Assert.Contains("Mi lectura", lectorStatsHtml);
+        Assert.Contains("Comunidad", lectorStatsHtml);
+        Assert.Contains("Legal", lectorStatsHtml);
+
+        var forbiddenGlobalResp = await lectorClient.GetAsync("/Stats/RelationalAlgebra");
+        Assert.Equal(HttpStatusCode.Forbidden, forbiddenGlobalResp.StatusCode);
+
+        // ADMIN_SISTEMA (id=1): sí ve las 10 consultas LINQ Q1-Q10, el menú Administración y accede a /Stats/RelationalAlgebra
+        var adminClient = CreateClient(factory, 1);
+        var adminStatsHtml = WebUtility.HtmlDecode(await adminClient.GetStringAsync("/Stats"));
+        Assert.Contains("Consultas LINQ Equivalentes", adminStatsHtml);
+        Assert.Contains("Q10 · División relacional", adminStatsHtml);
+        Assert.Contains("Administración", adminStatsHtml);
+        Assert.Contains("Panel A1–B9", adminStatsHtml);
+        Assert.Contains("Hot-Swap", adminStatsHtml);
+
+        var okGlobalResp = await adminClient.GetAsync("/Stats/RelationalAlgebra");
+        Assert.Equal(HttpStatusCode.OK, okGlobalResp.StatusCode);
     }
 
     private static async Task<long> CreateTempUserAsync(IServiceProvider services, string username)

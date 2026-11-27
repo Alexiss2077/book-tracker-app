@@ -1,3 +1,4 @@
+@inject Microsoft.AspNetCore.Authorization.IAuthorizationService AuthorizationService
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -15,7 +16,13 @@
             var hasAdminAccess = User.Identity?.IsAuthenticated == true && (
                 User.IsInRole("ADMIN_SISTEMA") ||
                 User.IsInRole("OFICIAL_PRIVACIDAD") ||
-                User.Claims.Any(c => c.Type == "permiso"));
+                User.IsInRole("MODERADOR_CLUB") ||
+                User.IsInRole("CURADOR_CATALOGO") ||
+                (await AuthorizationService.AuthorizeAsync(User, null, "Permiso:AUD_CONSULTAR_BITACORA")).Succeeded ||
+                (await AuthorizationService.AuthorizeAsync(User, null, "Permiso:SEC_GESTION_USUARIOS")).Succeeded ||
+                (await AuthorizationService.AuthorizeAsync(User, null, "Permiso:ARCO_RESOLVER")).Succeeded ||
+                (await AuthorizationService.AuthorizeAsync(User, null, "Permiso:CAT_EDITAR_LIBRO")).Succeeded ||
+                (await AuthorizationService.AuthorizeAsync(User, null, "Permiso:CLU_MODERAR_FORO")).Succeeded);
         }
         <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
             <div class="container-fluid">
@@ -34,47 +41,41 @@
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-controller="Catalog" asp-action="Index">Catálogo</a>
                             </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Library" asp-action="Index">Mi Biblioteca</a>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle text-dark" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Mi lectura</a>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" asp-controller="Library" asp-action="Index">Mi Biblioteca</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Reading" asp-action="Index">Lectura y Notas</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Reviews" asp-action="Index">Reseñas</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Habits" asp-action="Index">Metas y Hábitos</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Stats" asp-action="Index">Estadísticas</a></li>
+                                </ul>
                             </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Reading" asp-action="Index">Lectura y Notas</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Reviews" asp-action="Index">Reseñas</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Habits" asp-action="Index">Metas y Hábitos</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Clubs" asp-action="Index">Clubes</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Stats" asp-action="Index">Estadísticas</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Notifications" asp-action="Index">Notificaciones</a>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle text-dark" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Comunidad</a>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" asp-controller="Clubs" asp-action="Index">Clubes</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Notifications" asp-action="Index">Notificaciones</a></li>
+                                </ul>
                             </li>
                         }
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Privacy" asp-action="Index">Privacidad</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Privacy" asp-action="Arco">Derechos ARCO</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Privacy" asp-action="Credits">Créditos</a>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle text-dark" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Legal</a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" asp-area="" asp-controller="Privacy" asp-action="Index">Privacidad</a></li>
+                                <li><a class="dropdown-item" asp-area="" asp-controller="Privacy" asp-action="Arco">Derechos ARCO</a></li>
+                                <li><a class="dropdown-item" asp-area="" asp-controller="Privacy" asp-action="Credits">Créditos</a></li>
+                            </ul>
                         </li>
                         @if (hasAdminAccess)
                         {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Admin" asp-action="Index">Admin (A1–B9)</a>
-                            </li>
                             <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-dark" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                    Submódulos A1–B9
-                                </a>
-                                <ul class="dropdown-menu" style="max-height: 70vh; overflow-y: auto; min-width: 280px;">
+                                <a class="nav-link dropdown-toggle text-dark" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Administración</a>
+                                <ul class="dropdown-menu" style="max-height: 75vh; overflow-y: auto; min-width: 280px;">
+                                    <li><a class="dropdown-item fw-semibold" asp-controller="Admin" asp-action="Index">Panel A1–B9</a></li>
+                                    <li><a class="dropdown-item" asp-controller="HotSwap" asp-action="Index">Hot-Swap</a></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li><h6 class="dropdown-header text-uppercase">Submódulos</h6></li>
                                     @foreach (var group in BookTracker.Web.Services.AdminCatalogRegistry.Submodules)
                                     {
                                         <li><h6 class="dropdown-header">@group.Code · @group.Title</h6></li>
@@ -86,12 +87,8 @@
                                                 </a>
                                             </li>
                                         }
-                                        <li><hr class="dropdown-divider" /></li>
                                     }
                                 </ul>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="HotSwap" asp-action="Index">Hot-Swap</a>
                             </li>
                         }
                     </ul>

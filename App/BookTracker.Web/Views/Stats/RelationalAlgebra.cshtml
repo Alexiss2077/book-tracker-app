@@ -1,0 +1,31 @@
+@model BookTracker.Web.Models.Community.RelationalAlgebraReportViewModel
+@{
+    ViewData["Title"] = "Consultas Globales de Álgebra Relacional (Admin)";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h3 mb-1">Consultas LINQ Equivalentes al Álgebra Relacional (Q1–Q10)</h1>
+            <p class="text-muted mb-0">Acceso restringido por RBAC (<code>AUD_CONSULTAR_BITACORA</code>). Basado en <code>FBD/2.4_Algebra_Relacional_y_Consultas_SQL.md</code>.</p>
+        </div>
+        <a class="btn btn-outline-secondary btn-sm" asp-action="Index">Volver a Mis Estadísticas</a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item"><strong>Q1:</strong> Usuarios activos, perfil, rol y metadatos criptográficos &mdash; <span class="badge bg-dark">@Model.Q1.Count filas</span></li>
+                <li class="list-group-item"><strong>Q2:</strong> Obras con &ge; 2 lectores únicos &mdash; <span class="badge bg-dark">@Model.Q2.Count filas</span></li>
+                <li class="list-group-item"><strong>Q3:</strong> Inversión por usuario y moneda &mdash; <span class="badge bg-dark">@Model.Q3.Count filas</span></li>
+                <li class="list-group-item"><strong>Q4:</strong> Pendientes de aceptar aviso vigente (EXCEPT) &mdash; <span class="badge bg-dark">@Model.Q4.Count filas</span></li>
+                <li class="list-group-item"><strong>Q5:</strong> Velocidad PPM sobre el promedio global &mdash; <span class="badge bg-dark">@Model.Q5.Count filas</span></li>
+                <li class="list-group-item"><strong>Q6:</strong> Ranking multicriterio, reseñas sin spoilers y reacciones &mdash; <span class="badge bg-dark">@Model.Q6.Count filas</span></li>
+                <li class="list-group-item"><strong>Q7:</strong> Lectores con racha activa, nivel y &ge; 2 logros &mdash; <span class="badge bg-dark">@Model.Q7.Count filas</span></li>
+                <li class="list-group-item"><strong>Q8:</strong> Actividad de clubes (LEFT JOIN) &mdash; <span class="badge bg-dark">@Model.Q8.Count filas</span></li>
+                <li class="list-group-item"><strong>Q9:</strong> Unión de incidentes de acceso y bajas lógicas &mdash; <span class="badge bg-dark">@Model.Q9.Count filas</span></li>
+                <li class="list-group-item"><strong>Q10:</strong> División relacional FISICO + EBOOK &mdash; <span class="badge bg-dark">@Model.Q10.Count filas</span></li>
+            </ul>
+        </div>
+    </div>
+</div>
