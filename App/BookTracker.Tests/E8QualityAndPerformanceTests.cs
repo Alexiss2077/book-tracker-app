@@ -391,9 +391,14 @@ public class E8QualityAndPerformanceTests
                 tempEjemplarId = ej.IdEjemplarUsuario;
             }
 
-            // RNF-A-15a: Login (verificación Argon2id + creación de sesión) <= 1500 ms P95
-            const int loginWarmups = 4;
-            const int loginIterations = 10;
+            // Estabilizar GC tras pruebas previas antes de medir latencias en estado estacionario
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+
+            // RNF-A-15a: Login (verificación Argon2id + creación de sesión) <= 1500 ms P95 (20 muestras reales -> P95 índice 18)
+            const int loginWarmups = 5;
+            const int loginIterations = 20;
             const int iterations = 5;
             var loginTimes = new List<double>();
             for (var i = 0; i < loginWarmups + loginIterations; i++)

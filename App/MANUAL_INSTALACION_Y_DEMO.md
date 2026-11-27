@@ -1,20 +1,110 @@
-# Manual de Instalación, Despliegue y Matriz RBAC — Book Tracker (E9)
+# Anexo C — Manual de Instalación, Puesta a Punto, Operación Multi-SGBD y Guion de Demostración (*Book Tracker*)
 
-> **Proyecto Integrador V Semestre:** *Book Tracker*  
-> **Autores:** Cesar Alexis De Luna Jiménez (Estudiante A · Submódulos A1–A9) & Gabriela Natalia De León Alvarez (Estudiante B · Submódulos B1–B9)
+> **Proyecto Integrador V Semestre:** *Book Tracker* · TecNM / Instituto Tecnológico Superior de Monclova  
+> **Stack:** C#, .NET 10, ASP.NET Core MVC (Vistas Razor), Entity Framework Core 10, PostgreSQL 18 + SQL Server 2022  
+> **Autores:** Cesar Alexis De Luna Jiménez (Estudiante A · A1–A9) & Gabriela Natalia De León Alvarez (Estudiante B · B1–B9)
 
 ---
 
-## 1. Matriz Oficial de Control de Acceso (RBAC)
+## 1. Requisitos del Sistema
 
-Definida con base en la jerarquía de actores de `AMSI/diagramas/mmd/D00_Jerarquia_Actores.mmd` y el principio de separación de funciones de `TLI`:
+1. **.NET 10 SDK** (`10.0.x`) instalado en `PATH` (o `%LocalAppData%\Microsoft\dotnet`).
+2. **PostgreSQL 18** ejecutándose en `localhost:5432` con la base de datos `book_tracker`, extensión `pgcrypto` habilitada y herramienta CLI `psql` disponible (`C:\Program Files\PostgreSQL\18\bin`).
+3. **Microsoft SQL Server 2022** ejecutándose en `localhost:1433` con autenticación integrada de Windows (`-E`) y herramienta CLI `sqlcmd`.
+4. *(Opcional)* **Node.js + `npx`** para regenerar PNGs a partir de fuentes Mermaid (`.mmd`).
 
-- **ADMIN_SISTEMA**: Gobierno técnico completo del sistema (20/20 permisos).
-- **OFICIAL_PRIVACIDAD**: Exclusivamente cumplimiento LFPDPPP (`ARCO_RESOLVER`, `ARCO_VER_CONSENTIMIENTOS`) y consulta de bitácoras (`AUD_CONSULTAR_BITACORA`). No gestiona catálogo, usuarios ni clubes.
-- **MODERADOR_CLUB**: Lectura y comunidad + moderación (`CLU_MODERAR_FORO`), sin permisos administrativos de seguridad, privacidad o bitácora global.
-- **CURADOR_CATALOGO**: Lectura y curaduría bibliográfica (`CAT_CREAR_LIBRO`, `CAT_EDITAR_LIBRO`, `CAT_GESTION_AUTORES`), **sin `ARCO_RESOLVER`** ni permisos de seguridad/bitácora.
-- **LECTOR_PREMIUM**: Lectura completa + alta de libros al catálogo (`CAT_CREAR_LIBRO`) e importación CSV (`BIB_IMPORTAR_CSV`). *(Nota operativa: la cuenta demo `gabriela_deleon` posee el rol principal `OFICIAL_PRIVACIDAD` más el segundo rol `LECTOR_PREMIUM` en `usuario_rol` para demostración de los módulos de lectura.)*
-- **LECTOR_ESTANDAR**: Lectura personal, biblioteca básica, reseñas, metas, logros y creación de clubes; sin `CAT_CREAR_LIBRO`, `BIB_IMPORTAR_CSV` ni permisos administrativos.
+---
+
+## 2. Configuración de Secretos (`dotnet user-secrets`)
+
+Ninguna contraseña, cadena de conexión ni llave criptográfica se guarda en archivos del repositorio. Configúralos en el almacén local de secretos de `App/BookTracker.Web` (`UserSecretsId: 99e8e1b2-5211-4409-8133-0927f7e09029`):
+
+```powershell
+dotnet user-secrets --project App\BookTracker.Web set "ConnectionStrings:Postgres" "Host=localhost;Port=5432;Database=book_tracker;Username=booktracker_app;Password=<PASSWORD_PG>"
+dotnet user-secrets --project App\BookTracker.Web set "ConnectionStrings:SqlServer" "Server=localhost;Database=book_tracker;Trusted_Connection=True;Encrypt=True;TrustServerCertificate=True;"
+dotnet user-secrets --project App\BookTracker.Web set "Security:TotpKey" "<CLAVE_AES_256_BASE64_32_BYTES>"
+```
+
+Para generar una llave AES-256 válida de 32 bytes en Base64:
+
+```powershell
+[Convert]::ToBase64String((1..32 | ForEach-Object { Get-Random -Minimum 0 -Maximum 256 }))
+```
+
+---
+
+## 3. Paso Obligatorio Antes de Presentar: Reinicio Limpio de Demostración (`reset-demo`)
+
+Antes de la evaluación o demostración en vivo (y siempre que se recreen las bases con los scripts `01_ddl` y `02_dml` de `FBD/scripts/`), ejecuta `App/reset-demo.ps1`. Este script:
+
+1. Recrea desde cero la base `book_tracker` en **SQL Server 2022** con `FBD/scripts/sqlserver/01_ddl_book_tracker_sqlserver.sql` y `02_dml_datos_muestra_sqlserver.sql`.
+2. Recrea desde cero las 100 tablas en **PostgreSQL 18** con `FBD/scripts/postgresql/01_ddl_book_tracker_postgresql.sql` y `02_dml_datos_muestra_postgresql.sql`.
+3. Ejecuta `seed-demo-passwords` leyendo la contraseña demo desde la variable de entorno `$env:BT_DEMO_PASSWORD` (hasheada con Argon2id en ambos motores, sin escribirse en disco).
+4. Ejecuta `seed-rbac-permissions` aplicando la matriz RBAC oficial (con baja lógica `INACTIVO` de asignaciones heredadas fuera de matriz y asignación de `LECTOR_PREMIUM` adicional para `gabriela_deleon`).
+5. Ejecuta `verify-demo-logins` para comprobar el inicio de sesión real en ambos motores.
+6. Ejecuta `verify-100-tables` y compara los conteos de las **100 tablas** entre PostgreSQL 18 y SQL Server 2022 exigiendo `diferencias = 0`.
+
+```powershell
+$env:BT_DEMO_PASSWORD = "<CONTRASEÑA_DEMO>"
+powershell -ExecutionPolicy Bypass -File .\App\reset-demo.ps1
+Remove-Item Env:\BT_DEMO_PASSWORD
+```
+
+> Si en cualquier momento se restauran manualmente los scripts SQL de `FBD/scripts/`, vuelve a correr al menos `seed-demo-passwords`, `seed-rbac-permissions` y `verify-100-tables`.
+
+---
+
+## 4. Ejecución de la Aplicación Web y Pruebas
+
+```powershell
+# Compilar y ejecutar la suite completa de 54 pruebas (PostgreSQL 18 + SQL Server 2022)
+dotnet test App\BookTracker.sln
+
+# Iniciar la aplicación ASP.NET Core MVC
+dotnet run --project App\BookTracker.Web
+```
+
+La navegación principal está organizada por módulos: **Inicio** (`/`), **Catálogo** (`/Catalog`), **Mi lectura** (Biblioteca, Lectura y Notas, Reseñas, Metas y Hábitos, Estadísticas), **Comunidad** (Clubes, Notificaciones), **Legal** (Privacidad, Derechos ARCO, Créditos) y **Administración** (Panel A1–B9 `/Admin`, Submódulos y Hot-Swap `/Admin/HotSwap`, visibles solo con permiso explícito).
+
+---
+
+## 5. Arquitectura *Hot-Swap* y Sincronización de los Dos `hotswap_config.json`
+
+Existen **dos archivos independientes `hotswap_config.json`** en el repositorio:
+
+| Archivo | Consumidor | Campo clave | Propósito |
+| :--- | :--- | :--- | :--- |
+| `App/BookTracker.Web/hotswap_config.json` | App web ASP.NET Core (`IOptionsMonitor<HotSwapOptions>` y `/Admin/HotSwap`) | `"active_engine"` (`"postgresql"` \| `"sqlserver"`) | Conmuta el proveedor `DbContext` (`Npgsql` vs. `SqlServer`) en tiempo de ejecución sin reiniciar Kestrel e invalida cookies previas por seguridad mediante `HotSwapEpochProvider`. |
+| `FBD/scripts/hotswap/hotswap_config.json` | Script CLI `FBD/scripts/hotswap/hotswap_manager.ps1` | `"active_engine"` (`"postgresql"` \| `"sqlserver"`) | Indica al administrador de consola qué juego de scripts `01`–`04` ejecutar (`Status`, `Switch`, `VerifyStatic`, `RunQueries`, `Deploy`). |
+
+**Cómo mantenerlos sincronizados:**
+- Al cambiar de motor desde la UI (`/Admin/HotSwap`), solo se actualiza `App/BookTracker.Web/hotswap_config.json`.
+- Si vas a usar posteriormente `FBD/scripts/hotswap/hotswap_manager.ps1` en consola, ejecuta también:
+  ```powershell
+  .\FBD\scripts\hotswap\hotswap_manager.ps1 -Action Switch -TargetEngine sqlserver
+  ```
+  (o `postgresql`) para que ambos archivos reflejen el mismo `"active_engine"`. En producción y demostración estándar ambos deben iniciar en `"postgresql"`.
+
+---
+
+## 6. Usuarios Demo y Matriz RBAC Oficial
+
+### 6.1 Cuentas de Demostración (sin contraseñas en el repositorio)
+
+Todas las cuentas demo reciben su hash Argon2id mediante `seed-demo-passwords` leyendo `$env:BT_DEMO_PASSWORD`:
+
+| ID | Usuario (`nombre_usuario`) | Rol(es) Activo(s) | Uso en Demostración |
+| :---: | :--- | :--- | :--- |
+| `1` | `cesar_deluna` | `ADMIN_SISTEMA` | Administración total (20 permisos), 2FA TOTP, alta/edición de catálogo, bitácoras y *Hot-Swap*. |
+| `2` | `gabriela_deleon` | `OFICIAL_PRIVACIDAD` + `LECTOR_PREMIUM` | Resolución ARCO (`/Privacy/Officer`), bitácora y demostración completa de módulos de lectura (B1–B8). |
+| `3`–`6` | `carlos_mendoza`, `lucia_ramirez`, `diego_herrera`, `sofia_vargas` | `LECTOR_PREMIUM` | Lectura completa, alta de obras (`CAT_CREAR_LIBRO`) e importación CSV (`BIB_IMPORTAR_CSV`). |
+| `7`–`10` | `andres_castro`, `valeria_morales`, `mateo_navarro`, `camila_ortiz` | `MODERADOR_CLUB` | Lectura completa más moderación de foros en clubes (`CLU_MODERAR_FORO`). |
+| `11`–`13` | `sebastian_cruz`, `mariana_flores`, `alejandro_reyes` | `CURADOR_CATALOGO` | Curaduría bibliográfica (`CAT_*`) + lectura; **sin `ARCO_RESOLVER`** (separación de funciones). |
+| `14`–`20` | `paula_guerrero` .. `renata_aguirre` | `LECTOR_ESTANDAR` | Biblioteca personal, sesiones, notas, reseñas, metas, logros y clubes; recibe `403` en catálogo/importación/admin. |
+
+### 6.2 Matriz Oficial de Control de Acceso (RBAC)
+
+Definida conforme a `AMSI/diagramas/mmd/D00_Jerarquia_Actores.mmd` y el principio de separación de funciones de `TLI`:
 
 | Permiso (`permiso`) | ADMIN_SISTEMA | OFICIAL_PRIVACIDAD | MODERADOR_CLUB | CURADOR_CATALOGO | LECTOR_PREMIUM | LECTOR_ESTANDAR |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -41,13 +131,25 @@ Definida con base en la jerarquía de actores de `AMSI/diagramas/mmd/D00_Jerarqu
 
 ---
 
-## 2. Comandos CLI Obligatorios tras Recrear Bases con Scripts DML
+## 7. Notas de Rendimiento y Límites de Medición (RNF de AMSI 1.1)
 
-Si se recrean las bases de datos ejecutando los scripts `01_ddl` y `02_dml` de `FBD/scripts/`, ejecute ambos comandos sobre ambos motores para inicializar contraseñas demo y sincronizar la matriz RBAC oficial:
+Las pruebas automatizadas de rendimiento (`E8QualityAndPerformanceTests`) validaron los tiempos de respuesta en ambos motores después del calentamiento JIT contra los umbrales de `AMSI/1.1_Ingenieria_de_Requisitos.pdf`:
 
-```powershell
-$env:BT_DEMO_PASSWORD = "<CONTRASEÑA_DEMO>"
-dotnet run --project App\BookTracker.Web -- seed-demo-passwords
-dotnet run --project App\BookTracker.Web -- verify-demo-logins
-dotnet run --project App\BookTracker.Web -- seed-rbac-permissions
-```
+- **Login con Argon2id (`RNF-A-15`, umbral `<= 1500 ms` P95):** `1276.4 ms` P95 en SQL Server 2022 y `837.5 ms` P95 en PostgreSQL 18.
+- **Finalización de sesión de lectura (`RNF-B-01`, umbral `<= 500 ms` P95):** `56.5 ms` P95 en SQL Server 2022 y `183.2 ms` P95 en PostgreSQL 18.
+- **Panel de estadísticas (`RNF-B-02`, umbral `<= 3000 ms` P95):** `40.5 ms` P95 en SQL Server 2022 y `43.3 ms` P95 en PostgreSQL 18.
+- **Búsqueda en catálogo (`RNF-A-15`, umbral `<= 2000 ms` P95):** Se midió `48.2 ms` P95 en SQL Server 2022 y `61.9 ms` P95 en PostgreSQL 18. **Alcance y limitación:** esta medición se ejecutó sobre los **20 libros semilla de muestra**, por lo que **no comprueba el escenario de carga de 100,000 libros** estipulado en `RNF-A-15`. Si se requiere comprobar ese volumen antes de producción, debe poblarse una base temporal aislada (nunca las bases `book_tracker` de demostración) y medir `GET /Catalog?q=...` contra ella.
+
+---
+
+## 8. Guion de Demostración de 10 Minutos (Cesar + Gabriela)
+
+| Tiempo | Responsable | Acción en Pantalla / Sistema | Evidencia y Rúbrica que Demuestra |
+| :--- | :--- | :--- | :--- |
+| **0:00 – 0:45** | **Cesar** *(previo o consola)* | Mostrar resultado de `.\App\reset-demo.ps1` ejecutado antes de iniciar (`100` tablas con paridad idéntica en PostgreSQL 18 y SQL Server 2022) y abrir la portada (`/`). | **FBD 2.4** (Multi-SGBD), **AMSI 1.1**, preparación limpia. |
+| **0:45 – 2:15** | **Cesar (A1, A3, A4)** | Iniciar sesión con `cesar_deluna` en `/Security/Login`, validar el **segundo factor TOTP (2FA)** en `/Security/Verify2fa`, abrir `/Security/ManageAccount` (sesiones activas y códigos de respaldo) y consultar en `/Admin/CredencialUsuario`, `/Admin/SesionUsuario` y `/Admin/BitacoraAcceso` que solo existen hashes Argon2id/SHA-256 y jamás texto plano. | **TLI 4.1 / 4.4** (Principio de Seguridad, cero texto claro), **AMSI S01 / D03**, **OWASP ASVS V2/V3**, **RNF-A-03 / RNF-A-04 / RNF-A-05**. |
+| **2:15 – 3:30** | **Cesar (A2, A6, A7)** | Mostrar la restricción **RBAC**: demostrar con `sebastian_cruz` (`CURADOR_CATALOGO`) que `/Privacy/Officer` devuelve acceso denegado (`403`), y con `paula_guerrero` (`LECTOR_ESTANDAR`) que no puede acceder a `/Catalog/RegisterBook`. Volver a `cesar_deluna`, registrar un libro válido con **ISBN-13 validado** (`/Catalog/RegisterBook`) y agregarlo a `/Library` con un archivo digital (mostrando SHA-256). | **AMSI S02 / S03 / D04 / UI-A-01 a UI-A-03**, **TLI 4.1** (separación de funciones), **RNF-A-08**. |
+| **3:30 – 5:15** | **Gabriela (B1, B2)** | Iniciar sesión con `gabriela_deleon` (`OFICIAL_PRIVACIDAD` + `LECTOR_PREMIUM`), entrar a **Mi lectura → Lectura y Notas (`/Reading`)**: iniciar el **cronómetro**, registrar 1 pausa y reanudar, presionar *"Aplicar al formulario"* y guardar la sesión validando duración neta, **PPM** y progreso recalculado en `PausaSesionLectura` y `ProgresoLectura`. Registrar una **nota privada** (`es_privada = true`) y una cita. | **AMSI S04 / UI-B-01**, **FBD B1–B2**, **RNF-B-01 / RNF-B-09**. |
+| **5:15 – 6:45** | **Gabriela (B3–B8)** | En **Mi lectura → Reseñas (`/Reviews`)** calificar por criterios (trama, personajes, estilo, ritmo) con spoiler. Entrar a **Comunidad → Clubes (`/Clubs`)**, programar/registrar asistencia de reunión y mensaje en foro (**S05**). Abrir **Mi lectura → Estadísticas (`/Stats`)** para mostrar reporte anual CSV y, brevemente con cuenta `ADMIN_SISTEMA`, la sección restringida **Q1–Q10 LINQ** equivalente al Álgebra Relacional de FBD. | **FBD 2.4 Álgebra Relacional Q1–Q10**, **AMSI S05 / UI-B-02**, **RNF-B-02 / RNF-B-05**. |
+| **6:45 – 8:30** | **Cesar + Gabriela (A5, B9)** | En **Legal → Derechos ARCO (`/Privacy/Arco`)**, descargar exportación portátil JSON/CSV con su **hash SHA-256**, crear una solicitud ARCO de Cancelación/Oposición y resolverla con `gabriela_deleon` en **Oficial ARCO (`/Privacy/Officer`)** verificando **anonimización + baja lógica (`INACTIVO`)** sin `DELETE` físico, además del enmascaramiento de Categoría F (`[CONTENIDO PROTEGIDO POR PRIVACIDAD]`) en `/Admin/Cita`. | **TLI 4.1 / 4.2 / 4.4** (LFPDPPP, 20 días hábiles, Categoría F), **FBD RNF-B-06 / RNF-B-07**, **AMSI D05**. |
+| **8:30 – 10:00** | **Cesar (Hot-Swap)** | Entrar a **Administración → Hot-Swap (`/Admin/HotSwap`)**, verificar la paridad estructural (`100` tablas, `432` FKs, `140` índices filtrados), conmutar en vivo de **PostgreSQL 18** a **SQL Server 2022**, volver a iniciar sesión y consultar `/Catalog`, `/Reading` y `/Admin/AuditoriaTransaccion` mostrando los **mismos registros** operando sobre el segundo motor sin reiniciar la aplicación. | **FBD 2.4 Multi-SGBD / Hot-Swap**, **TLI 4.3** (portabilidad vs. licenciamiento SQL Server/PostgreSQL), **RNF-B-08**. |

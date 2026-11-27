@@ -17,7 +17,7 @@ flowchart TD
         subgraph AMSI_SEC ["CAPA DE APLICACIÓN (AMSI)"]
             AMSI1["Autenticación de Dos Factores (2FA TOTP con Cifrado AES-256)"]
             AMSI2["Control de Acceso Basado en Roles (RBAC en 100 Tablas)"]
-            AMSI3["Tokens JWT con Firma Criptográfica y Timeout Corto"]
+            AMSI3["Cookie HttpOnly/SameSite=Strict + Hash SHA-256 en sesion_usuario"]
         end
     end
 

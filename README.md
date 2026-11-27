@@ -77,3 +77,27 @@ flowchart TD
 
 ---
 
+## 💻 Aplicación Web (*Book Tracker* · `.NET 10`)
+
+En [App/](./App/) se implementa la aplicación web integral **Book Tracker** en **C# / .NET 10 (ASP.NET Core MVC + Entity Framework Core)** sobre las **100 tablas BCNF** y con soporte **Hot-Swap** en tiempo de ejecución entre **PostgreSQL 18** y **Microsoft SQL Server 2022**.
+
+### Stack y Estructura
+- **`BookTracker.Web`** ([App/BookTracker.Web/](./App/BookTracker.Web/)): aplicación ASP.NET Core MVC con vistas Razor, controlador de seguridad (`Argon2id` + migración `bcrypt`, `TOTP AES-256-GCM`, cookie `BookTracker.Session` `HttpOnly; Secure; SameSite=Strict` + hash SHA-256 en `sesion_usuario`), privacidad/ARCO (clickwrap versionado, portabilidad JSON/CSV con SHA-256, cancelación con anonimización), catálogo ISBN-13 (`S02`), biblioteca e importación CSV (`S03`), cronómetro de lectura (`S04`), clubes/comunidad (`S05`), estadísticas LINQ equivalentes a Q1–Q10, panel administrativo de las **100 entidades** bajo `/Admin/<Entidad>` y conmutador `/Admin/HotSwap`.
+- **`BookTracker.Tests`** ([App/BookTracker.Tests/](./App/BookTracker.Tests/)): **54 pruebas xUnit / `WebApplicationFactory`** ejecutadas sobre PostgreSQL 18 y SQL Server 2022 (criptografía, interceptor de auditoría/baja lógica, paridad 100/432/140, seguridad/2FA, privacidad/ARCO, matriz RBAC, catálogo/biblioteca, lectura/hábitos/comunidad/Q1–Q10, OWASP ASVS y tiempos RNF).
+- **Reinicio limpio pre-demo** ([App/reset-demo.ps1](./App/reset-demo.ps1)): recrea ambas bases desde `01_ddl` y `02_dml` de FBD, siembra contraseñas demo (`BT_DEMO_PASSWORD`) y la matriz RBAC oficial, valida inicios de sesión y verifica paridad exacta en las 100 tablas.
+
+### Arranque Rápido Local
+1. Restaurar y sembrar credenciales/matriz RBAC (requiere `user-secrets` configurados y `BT_DEMO_PASSWORD` en variable de entorno):
+   ```powershell
+   $env:BT_DEMO_PASSWORD = "<CONTRASEÑA_DEMO>"
+   powershell -ExecutionPolicy Bypass -File .\App\reset-demo.ps1
+   ```
+2. Ejecutar pruebas y levantar el servidor web:
+   ```powershell
+   dotnet test App\BookTracker.sln
+   dotnet run --project App\BookTracker.Web
+   ```
+3. Guía completa de instalación, secretos, matriz RBAC, *Hot-Swap*, RNF y guion de demostración de 10 minutos en [App/MANUAL_INSTALACION_Y_DEMO.md](./App/MANUAL_INSTALACION_Y_DEMO.md).
+
+---
+

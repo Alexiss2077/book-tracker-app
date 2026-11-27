@@ -357,6 +357,56 @@ if (args.Contains("verify-demo-logins", StringComparer.OrdinalIgnoreCase))
     return;
 }
 
+if (args.Contains("verify-100-tables", StringComparer.OrdinalIgnoreCase))
+{
+    using var scope = app.Services.CreateScope();
+    var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+    var pgConnStr = config.GetConnectionString("Postgres")
+        ?? throw new InvalidOperationException("Falta ConnectionStrings:Postgres.");
+    var ssConnStr = config.GetConnectionString("SqlServer")
+        ?? throw new InvalidOperationException("Falta ConnectionStrings:SqlServer.");
+
+    await using var pgConn = new Npgsql.NpgsqlConnection(pgConnStr);
+    await pgConn.OpenAsync();
+    await using var ssConn = new Microsoft.Data.SqlClient.SqlConnection(ssConnStr);
+    await ssConn.OpenAsync();
+
+    var allTables = AdminCatalogRegistry.Submodules.SelectMany(s => s.Entities).OrderBy(e => e.TableNumber).ToList();
+    var mismatches = 0;
+    long pgTotalRows = 0, ssTotalRows = 0;
+
+    foreach (var entity in allTables)
+    {
+        if (!System.Text.RegularExpressions.Regex.IsMatch(entity.TableName, "^[a-z0-9_]+$"))
+        {
+            throw new InvalidOperationException($"Nombre de tabla inválido: {entity.TableName}");
+        }
+
+        await using var pgCmd = pgConn.CreateCommand();
+        pgCmd.CommandText = $"SELECT COUNT(*) FROM public.\"{entity.TableName}\"";
+        var pgCount = Convert.ToInt64(await pgCmd.ExecuteScalarAsync());
+
+        await using var ssCmd = ssConn.CreateCommand();
+        ssCmd.CommandText = $"SELECT COUNT(*) FROM dbo.[{entity.TableName}]";
+        var ssCount = Convert.ToInt64(await ssCmd.ExecuteScalarAsync());
+
+        pgTotalRows += pgCount;
+        ssTotalRows += ssCount;
+        if (pgCount != ssCount)
+        {
+            mismatches++;
+            Console.WriteLine($"[DIFF] #{entity.TableNumber:D3} {entity.TableName}: PostgreSQL={pgCount} | SQLServer={ssCount}");
+        }
+    }
+
+    Console.WriteLine($"=== PARIDAD 100 TABLAS: verificadas={allTables.Count}, diferencias={mismatches}, filas_PG={pgTotalRows}, filas_SS={ssTotalRows} ===");
+    if (allTables.Count != 100 || mismatches > 0)
+    {
+        Environment.ExitCode = 1;
+    }
+    return;
+}
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");

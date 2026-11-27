@@ -1,30 +1,30 @@
 flowchart TD
-    subgraph CapaPresentacion["Capa de Presentación (Frontend / UI)"]
-        UI_Web["Cliente Web SPA (HTML5 / Tailwind / Stitch)"]
-        UI_Mobile["Cliente Móvil Responsive"]
+    subgraph CapaPresentacion["Capa de Presentación (ASP.NET Core MVC .NET 10)"]
+        UI_Web["Vistas Razor (.cshtml) + Bootstrap Responsive"]
+        Nav_Admin["100 Vistas CRUD Admin (/Admin/{Entidad}) + Portada"]
     end
 
-    subgraph CapaAPI["Capa de Control y Enrutamiento (API Gateway)"]
-        Gateway["API Gateway / Router REST"]
-        AuthCtrl["SecurityController (Auth / 2FA / RBAC)"]
-        CatCtrl["CatalogController"]
-        BibCtrl["LibraryController"]
-        ReadCtrl["ReadingSessionController"]
-        SocCtrl["ClubCommunityController"]
+    subgraph CapaControl["Capa de Controladores MVC y Seguridad (Kestrel)"]
+        SecCtrl["SecurityController (Login / 2FA / RBAC)"]
+        PrivCtrl["PrivacyController (Aviso / EULA / ARCO)"]
+        CatBibCtrl["CatalogController & LibraryController"]
+        ReadHabCtrl["ReadingController, ReviewsController & HabitsController"]
+        StatClubCtrl["StatsController, NotificationsController & ClubsController"]
+        HotCtrl["HotSwapController & Admin/{100}Controllers"]
     end
 
-    subgraph CapaServicios["Capa de Servicios y Lógica de Negocio"]
-        CryptoSvc["«component» CryptoService (Argon2id / bcrypt / AES-256)"]
+    subgraph CapaServicios["Capa de Servicios y Lógica de Negocio (C#)"]
+        CryptoSvc["«component» CryptoService (Argon2id / bcrypt / AES-256-GCM / SHA-256)"]
         IsbnSvc["«component» IsbnValidatorService (Módulo 10/11)"]
-        MetricsSvc["«component» MetricsCalculatorService (PPM / Rachas)"]
-        AuditSvc["«component» AuditService (Baja Simbólica / Trazabilidad)"]
-        NotifSvc["«component» NotificationService (SMTP / Push)"]
+        MetricsSvc["«component» ReadingTrackingService & StatsSyncService (PPM / Rachas / Álgebra LINQ)"]
+        PrivacySvc["«component» PrivacyArcoService & HotSwapService"]
+        AuditInt["«component» AuditSaveChangesInterceptor (Baja Lógica / Bitácora Automática)"]
     end
 
-    subgraph CapaDatos["Capa de Acceso a Datos (Persistencia / ORM)"]
-        RepoMulti["Data Repository Multi-SGBD"]
-        DriverSQLServer["Driver MSSQL Server (ADO.NET / Tedious)"]
-        DriverPg["Driver PostgreSQL (Npgsql / pg)"]
+    subgraph CapaDatos["Capa de Acceso a Datos (Entity Framework Core 10)"]
+        DbCtx["BookTrackerContext (ORM Unificado + IOptionsMonitor Hot-Swap)"]
+        EfSql["Microsoft.EntityFrameworkCore.SqlServer 10"]
+        EfPg["Npgsql.EntityFrameworkCore.PostgreSQL 10"]
     end
 
     subgraph MotoresBD["Almacenamiento Multi-SGBD"]
@@ -32,27 +32,29 @@ flowchart TD
         BD_Postgres[("PostgreSQL 18 (Software Libre)")]
     end
 
-    UI_Web -->|HTTPS / TLS 1.3| Gateway
-    UI_Mobile -->|HTTPS / TLS 1.3| Gateway
-    Gateway --> AuthCtrl
-    Gateway --> CatCtrl
-    Gateway --> BibCtrl
-    Gateway --> ReadCtrl
-    Gateway --> SocCtrl
+    UI_Web -->|HTTPS / TLS + Antiforgery| SecCtrl
+    UI_Web -->|HTTPS / TLS + Cookies HttpOnly| PrivCtrl
+    UI_Web -->|HTTPS / TLS| CatBibCtrl
+    UI_Web -->|HTTPS / TLS + Fetch JSON| ReadHabCtrl
+    UI_Web -->|HTTPS / TLS| StatClubCtrl
+    Nav_Admin -->|Permiso RBAC por Tabla| HotCtrl
 
-    AuthCtrl --> CryptoSvc
-    CatCtrl --> IsbnSvc
-    ReadCtrl --> MetricsSvc
-    AuthCtrl --> AuditSvc
-    SocCtrl --> NotifSvc
+    SecCtrl --> CryptoSvc
+    PrivCtrl --> PrivacySvc
+    CatBibCtrl --> IsbnSvc
+    ReadHabCtrl --> MetricsSvc
+    StatClubCtrl --> MetricsSvc
+    HotCtrl --> PrivacySvc
 
-    AuthCtrl --> RepoMulti
-    CatCtrl --> RepoMulti
-    BibCtrl --> RepoMulti
-    ReadCtrl --> RepoMulti
-    SocCtrl --> RepoMulti
+    SecCtrl --> DbCtx
+    PrivCtrl --> DbCtx
+    CatBibCtrl --> DbCtx
+    ReadHabCtrl --> DbCtx
+    StatClubCtrl --> DbCtx
+    HotCtrl --> DbCtx
+    DbCtx --> AuditInt
 
-    RepoMulti --> DriverSQLServer
-    RepoMulti --> DriverPg
-    DriverSQLServer --> BD_MSSQL
-    DriverPg --> BD_Postgres
+    DbCtx -->|active_engine = sqlserver| EfSql
+    DbCtx -->|active_engine = postgresql| EfPg
+    EfSql --> BD_MSSQL
+    EfPg --> BD_Postgres
