@@ -22,9 +22,9 @@ $ssDml = Join-Path $repoRoot 'FBD\scripts\sqlserver\02_dml_datos_muestra_sqlserv
 Write-Host '=== 1/6 Recreando SQL Server 2022 (book_tracker) desde 01 DDL y 02 DML ==='
 sqlcmd -S $SqlServerInstance -d master -E -C -b -Q "IF DB_ID(N'book_tracker') IS NOT NULL BEGIN ALTER DATABASE book_tracker SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE book_tracker; END"
 if ($LASTEXITCODE -ne 0) { throw 'Fallo al limpiar book_tracker en SQL Server.' }
-sqlcmd -S $SqlServerInstance -E -C -b -i $ssDdl | Out-Null
+sqlcmd -S $SqlServerInstance -E -C -b -f 65001 -i $ssDdl | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Fallo 01_ddl en SQL Server.' }
-sqlcmd -S $SqlServerInstance -d book_tracker -E -C -b -i $ssDml | Out-Null
+sqlcmd -S $SqlServerInstance -d book_tracker -E -C -b -f 65001 -i $ssDml | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Fallo 02_dml en SQL Server.' }
 Write-Host '[SQL Server 2022] DDL + DML aplicados correctamente.'
 

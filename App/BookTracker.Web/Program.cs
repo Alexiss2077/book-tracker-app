@@ -409,6 +409,89 @@ if (args.Contains("verify-100-tables", StringComparer.OrdinalIgnoreCase))
     return;
 }
 
+// Comando CLI: dotnet run -- perf-catalog-volume [cantidad]  (RNF-A-15, por defecto 100,000 libros)
+// Usa almacenamiento temporal (esquema perf_catalogo_tmp / base book_tracker_perf_tmp) que se borra al final:
+// las bases de la demostración no se tocan.
+if (args.Contains("perf-catalog-volume", StringComparer.OrdinalIgnoreCase))
+{
+    var idx = Array.FindIndex(args, a => a.Equals("perf-catalog-volume", StringComparison.OrdinalIgnoreCase));
+    var volume = idx + 1 < args.Length && int.TryParse(args[idx + 1], out var n) && n > 0 ? n : 100_000;
+    const double LimiteP95Ms = 2000;
+
+    using var scope = app.Services.CreateScope();
+    var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+    var isbnSvc = scope.ServiceProvider.GetRequiredService<IIsbnValidatorService>();
+    var clock = scope.ServiceProvider.GetRequiredService<IClock>();
+    var env = app.Environment;
+    var allOk = true;
+
+    Console.WriteLine($"=== PRUEBA DE VOLUMEN RNF-A-15: {volume:N0} libros adicionales, límite P95 {LimiteP95Ms} ms ===");
+    foreach (var (engineName, connKey) in new[] { ("PostgreSQL 18", "Postgres"), ("SQL Server 2022", "SqlServer") })
+    {
+        var baseConn = config.GetConnectionString(connKey);
+        if (string.IsNullOrWhiteSpace(baseConn))
+        {
+            Console.WriteLine($"[{engineName}] Omitido: falta ConnectionStrings:{connKey}.");
+            continue;
+        }
+
+        try
+        {
+            var swLoad = System.Diagnostics.Stopwatch.StartNew();
+            var perfConn = connKey == "Postgres"
+                ? await PerfCatalogVolume.PreparePostgresAsync(baseConn, env.ContentRootPath, volume)
+                : await PerfCatalogVolume.PrepareSqlServerAsync(baseConn, env.ContentRootPath, volume);
+            swLoad.Stop();
+
+            var dbOpts = new DbContextOptionsBuilder<BookTrackerContext>();
+            if (connKey == "Postgres") dbOpts.UseNpgsql(perfConn); else dbOpts.UseSqlServer(perfConn);
+            await using var ctx = new BookTrackerContext(dbOpts.Options);
+            var svc = new CatalogLibraryService(ctx, isbnSvc, clock, env);
+
+            var totalLibros = await ctx.Libro.CountAsync();
+            var isbnMuestra = await ctx.Edicion.OrderByDescending(e => e.IdEdicion).Skip(volume / 2).Select(e => e.Isbn13).FirstAsync();
+            Console.WriteLine($"[{engineName}] Carga lista en {swLoad.Elapsed.TotalSeconds:N1} s. Libros activos en el catálogo temporal: {totalLibros:N0}");
+
+            var casos = new (string Nombre, string? Q)[]
+            {
+                ("Catálogo sin filtro (60 más recientes)", null),
+                ("Texto frecuente \"a\"", "a"),
+                ("Texto selectivo \"soledad\"", "soledad"),
+                ($"ISBN exacto {isbnMuestra}", isbnMuestra)
+            };
+
+            foreach (var (nombre, q) in casos)
+            {
+                var resultados = 0;
+                var (avg, p95, max) = await PerfCatalogVolume.MeasureAsync(async () =>
+                {
+                    var r = await svc.SearchCatalogAsync(new BookTracker.Web.Models.Catalog.CatalogSearchViewModel { Q = q });
+                    resultados = r.Books.Count;
+                });
+                var ok = p95 <= LimiteP95Ms;
+                allOk &= ok;
+                Console.WriteLine($"[{engineName}] {nombre}: resultados={resultados}, promedio={avg:N1} ms, P95={p95:N1} ms, max={max:N1} ms -> {(ok ? "CUMPLE" : "NO CUMPLE")}");
+            }
+        }
+        catch (Exception ex)
+        {
+            allOk = false;
+            Console.WriteLine($"[{engineName}] ERROR: {ex.GetType().Name}: {ex.Message}");
+        }
+        finally
+        {
+            await PerfCatalogVolume.CleanupAsync(connKey, baseConn);
+        }
+    }
+
+    Console.WriteLine($"=== RESULTADO RNF-A-15: {(allOk ? "CUMPLE" : "NO CUMPLE / ERROR")} ===");
+    if (!allOk)
+    {
+        Environment.ExitCode = 1;
+    }
+    return;
+}
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");

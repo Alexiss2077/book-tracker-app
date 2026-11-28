@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Linq.Expressions;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -7,6 +8,7 @@ using BookTracker.Web.Models;
 using BookTracker.Web.Models.Catalog;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query;
 
 namespace BookTracker.Web.Services;
 
@@ -75,33 +77,52 @@ public sealed class CatalogLibraryService : ICatalogLibraryService
 
     public async Task<CatalogSearchViewModel> SearchCatalogAsync(CatalogSearchViewModel filter, CancellationToken cancellationToken = default)
     {
-        var query = _db.Libro
-            .AsNoTracking()
-            .Include(l => l.LibroAutor)
-                .ThenInclude(la => la.IdAutorNavigation)
-            .Include(l => l.LibroGenero)
-                .ThenInclude(lg => lg.IdGeneroNavigation)
-            .Include(l => l.LibroSerie)
-                .ThenInclude(ls => ls.IdSerieLibroNavigation)
-            .Include(l => l.Edicion)
-                .ThenInclude(e => e.IdEditorialNavigation)
-            .Include(l => l.Edicion)
-                .ThenInclude(e => e.IdFormatoLibroNavigation)
-            .Include(l => l.Edicion)
-                .ThenInclude(e => e.IdIdiomaNavigation)
-            .AsQueryable();
+        // Fase 1: solo los IDs de los 60 libros más recientes que cumplen los filtros (consulta ligera).
+        // Para que la búsqueda siga siendo rápida con 100,000 libros (RNF-A-15):
+        // - los autores se resuelven primero en su catálogo (tabla pequeña) y luego se filtra por id_autor;
+        // - el ISBN solo se busca si el texto trae dígitos, y un ISBN completo usa el índice único (igualdad).
+        var query = _db.Libro.AsNoTracking();
 
         if (!string.IsNullOrWhiteSpace(filter.Q))
         {
             var term = filter.Q.Trim().ToLowerInvariant();
             var cleanIsbn = _isbn.Normalize(term);
-            query = query.Where(l =>
-                l.TituloOriginal.ToLower().Contains(term) ||
-                l.LibroAutor.Any(la =>
-                    (la.IdAutorNavigation.Nombre + " " + la.IdAutorNavigation.ApellidoPaterno).ToLower().Contains(term)) ||
-                l.Edicion.Any(e =>
-                    e.Isbn13.Contains(cleanIsbn.Length > 0 ? cleanIsbn : term) ||
-                    (e.Isbn10 != null && e.Isbn10.Contains(cleanIsbn.Length > 0 ? cleanIsbn : term))));
+
+            Expression<Func<Libro, bool>> textPredicate = l => l.TituloOriginal.ToLower().Contains(term);
+
+            var authorIds = await _db.Autor
+                .Where(a => (a.Nombre + " " + a.ApellidoPaterno).ToLower().Contains(term))
+                .Select(a => a.IdAutor)
+                .ToListAsync(cancellationToken);
+            if (authorIds.Count > 0)
+            {
+                textPredicate = OrElse(textPredicate, l => l.LibroAutor.Any(la => authorIds.Contains(la.IdAutor)));
+            }
+
+            if (cleanIsbn.Any(char.IsDigit))
+            {
+                Expression<Func<Edicion, bool>> isbnPredicate = cleanIsbn.Length switch
+                {
+                    13 => e => e.Isbn13 == cleanIsbn,
+                    10 => e => e.Isbn10 == cleanIsbn,
+                    _ => e => e.Isbn13.Contains(cleanIsbn) || (e.Isbn10 != null && e.Isbn10.Contains(cleanIsbn))
+                };
+                // Primero se obtienen los libros cuyo ISBN coincide (con ISBN completo se usa el índice único) para no
+                // evaluar una subconsulta por cada libro. La página muestra 60, así que basta con los 1,000 más recientes.
+                var isbnBookIds = await _db.Edicion
+                    .Where(isbnPredicate)
+                    .Select(e => e.IdLibro)
+                    .Distinct()
+                    .OrderByDescending(id => id)
+                    .Take(1000)
+                    .ToListAsync(cancellationToken);
+                if (isbnBookIds.Count > 0)
+                {
+                    textPredicate = OrElse(textPredicate, l => isbnBookIds.Contains(l.IdLibro));
+                }
+            }
+
+            query = query.Where(textPredicate);
         }
 
         if (filter.IdGenero.HasValue)
@@ -129,10 +150,33 @@ public sealed class CatalogLibraryService : ICatalogLibraryService
             query = query.Where(l => l.AnioPublicacionOriginal <= filter.AnioHasta.Value);
         }
 
-        var books = await query
+        var pageIds = await query
             .OrderByDescending(l => l.IdLibro)
+            .Select(l => l.IdLibro)
             .Take(60)
             .ToListAsync(cancellationToken);
+
+        // Fase 2: datos completos (autores, géneros, series y ediciones) solo de esos 60 libros.
+        List<Libro> books = pageIds.Count == 0
+            ? []
+            : await _db.Libro
+                .AsNoTracking()
+                .Where(l => pageIds.Contains(l.IdLibro))
+                .Include(l => l.LibroAutor)
+                    .ThenInclude(la => la.IdAutorNavigation)
+                .Include(l => l.LibroGenero)
+                    .ThenInclude(lg => lg.IdGeneroNavigation)
+                .Include(l => l.LibroSerie)
+                    .ThenInclude(ls => ls.IdSerieLibroNavigation)
+                .Include(l => l.Edicion)
+                    .ThenInclude(e => e.IdEditorialNavigation)
+                .Include(l => l.Edicion)
+                    .ThenInclude(e => e.IdFormatoLibroNavigation)
+                .Include(l => l.Edicion)
+                    .ThenInclude(e => e.IdIdiomaNavigation)
+                .AsSplitQuery()
+                .OrderByDescending(l => l.IdLibro)
+                .ToListAsync(cancellationToken);
 
         return new CatalogSearchViewModel
         {
@@ -1106,6 +1150,13 @@ public sealed class CatalogLibraryService : ICatalogLibraryService
 
         await _db.SaveChangesAsync(cancellationToken);
         return new ServiceResult(true, $"Fila #{detalle.NumeroFila} reintentada y agregada con ISBN {edicion.Isbn13}.");
+    }
+
+    /// <summary>Une dos condiciones con OR en una sola expresión traducible por EF Core.</summary>
+    private static Expression<Func<T, bool>> OrElse<T>(Expression<Func<T, bool>> left, Expression<Func<T, bool>> right)
+    {
+        var rightBody = ReplacingExpressionVisitor.Replace(right.Parameters[0], left.Parameters[0], right.Body);
+        return Expression.Lambda<Func<T, bool>>(Expression.OrElse(left.Body, rightBody), left.Parameters);
     }
 
     private static CatalogBookCardViewModel MapBookCard(Libro l)

@@ -62,7 +62,7 @@ function Invoke-EngineScript([string]$engineName, [string]$scriptPath) {
     if ($engineName -eq 'sqlserver') {
         $sqlcmd = Get-Command sqlcmd -ErrorAction SilentlyContinue
         if (-not $sqlcmd) { throw "sqlcmd no esta disponible en PATH." }
-        & $sqlcmd.Source -S $SqlServerInstance -E -C -b -i $fullScript
+        & $sqlcmd.Source -S $SqlServerInstance -E -C -b -f 65001 -i $fullScript
         if ($LASTEXITCODE -ne 0) { throw "Error ejecutando sqlcmd en $fullScript" }
     } else {
         $psql = Get-Command psql -ErrorAction SilentlyContinue

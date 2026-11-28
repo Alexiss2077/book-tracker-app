@@ -2,7 +2,7 @@
 -- PROYECTO INTEGRADOR V SEMESTRE — BOOK TRACKER
 -- Asignatura: Fundamentos de Base de Datos (AEF-1031) — Criterio 2.4
 -- Script 01: DDL Maestro (100 Tablas Normalizadas en BCNF | 432 FKs)
--- Motor Destino: PostgreSQL 16
+-- Motor Destino: PostgreSQL 18
 -- Autores (Deslinde 50/50):
 --   * Estudiante A (Tablas 001-050, A1-A9): Cesar Alexis De Luna Jimenez
 --   * Estudiante B (Tablas 051-100, B1-B9): Gabriela Natalia De Leon Alvarez

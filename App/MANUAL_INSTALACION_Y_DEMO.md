@@ -57,7 +57,7 @@ Remove-Item Env:\BT_DEMO_PASSWORD
 ## 4. Ejecución de la Aplicación Web y Pruebas
 
 ```powershell
-# Compilar y ejecutar la suite completa de 54 pruebas (PostgreSQL 18 + SQL Server 2022)
+# Compilar y ejecutar la suite completa de 56 pruebas (PostgreSQL 18 + SQL Server 2022)
 dotnet test App\BookTracker.sln
 
 # Iniciar la aplicación ASP.NET Core MVC
@@ -145,12 +145,33 @@ La página `/Admin` exige al menos un permiso de personal y solo lista las tabla
 
 ## 7. Notas de Rendimiento y Límites de Medición (RNF de AMSI 1.1)
 
-Las pruebas automatizadas de rendimiento (`E8QualityAndPerformanceTests`) validaron los tiempos de respuesta en ambos motores después del calentamiento JIT contra los umbrales de `AMSI/1.1_Ingenieria_de_Requisitos.pdf`:
+Las pruebas automatizadas de rendimiento (`E8QualityAndPerformanceTests`) miden los tiempos de respuesta en ambos motores después del calentamiento JIT contra los umbrales de `AMSI/1.1_Ingenieria_de_Requisitos.pdf`. Mediciones del 28 de noviembre de 2026 en el equipo de desarrollo (P95 de dos corridas independientes):
 
-- **Login con Argon2id (`RNF-A-15`, umbral `<= 1500 ms` P95):** `1276.4 ms` P95 en SQL Server 2022 y `837.5 ms` P95 en PostgreSQL 18.
-- **Finalización de sesión de lectura (`RNF-B-01`, umbral `<= 500 ms` P95):** `56.5 ms` P95 en SQL Server 2022 y `183.2 ms` P95 en PostgreSQL 18.
-- **Panel de estadísticas (`RNF-B-02`, umbral `<= 3000 ms` P95):** `40.5 ms` P95 en SQL Server 2022 y `43.3 ms` P95 en PostgreSQL 18.
-- **Búsqueda en catálogo (`RNF-A-15`, umbral `<= 2000 ms` P95):** Se midió `48.2 ms` P95 en SQL Server 2022 y `61.9 ms` P95 en PostgreSQL 18. **Alcance y limitación:** esta medición se ejecutó sobre los **20 libros semilla de muestra**, por lo que **no comprueba el escenario de carga de 100,000 libros** estipulado en `RNF-A-15`. Si se requiere comprobar ese volumen antes de producción, debe poblarse una base temporal aislada (nunca las bases `book_tracker` de demostración) y medir `GET /Catalog?q=...` contra ella.
+| Requisito y umbral (P95) | SQL Server 2022 | PostgreSQL 18 |
+| :--- | :---: | :---: |
+| Login con Argon2id (`RNF-A-15`, `<= 1500 ms`) | 1005 – 1291 ms | 1051 – 1102 ms |
+| Búsqueda en catálogo con datos de muestra (`RNF-A-15`, `<= 2000 ms`) | 128 – 332 ms | 136 – 161 ms |
+| Finalización de sesión de lectura (`RNF-B-01`, `<= 500 ms`) | 48 – 60 ms | 55 – 63 ms |
+| Panel de estadísticas (`RNF-B-02`, `<= 3000 ms`) | 151 – 169 ms | 137 – 156 ms |
+
+Notas de la medición:
+
+- Cada login reserva 64 MiB para Argon2id. Dentro de la suite completa, la prueba recolecta memoria **fuera del cronómetro** antes de cada muestra, para medir solo el login y no la memoria que dejaron las pruebas anteriores.
+- El proyecto de pruebas usa el recolector de memoria por defecto (Workstation GC): con Server GC los tiempos de login de la suite se disparaban por encima del umbral.
+- Los permisos RBAC de un usuario se leen de la base **una sola vez por petición** (`DynamicPermissionAuthorizationHandler`), aunque la página revise varios (menú, panel, botones).
+
+### 7.1 Prueba de volumen: catálogo con 100,000 libros (`RNF-A-15`)
+
+El comando `dotnet run --project App\BookTracker.Web -- perf-catalog-volume 100000` (o el paso `perf` de `App\tools\verificar-y-publicar.ps1`) crea almacenamiento **temporal y aparte** (esquema `perf_catalogo_tmp` en PostgreSQL y base `book_tracker_perf_tmp` en SQL Server), carga el esquema y los datos de muestra de FBD más 100,000 libros con su edición, mide la búsqueda del catálogo y **borra el almacenamiento temporal** al terminar. Las bases de la demostración no se tocan.
+
+| Búsqueda (100,020 libros) | SQL Server 2022 (P95) | PostgreSQL 18 (P95) |
+| :--- | :---: | :---: |
+| Catálogo sin filtro (60 más recientes) | 46.2 ms | 36.0 ms |
+| Texto frecuente `"a"` | 77.2 ms | 43.7 ms |
+| Texto selectivo `"soledad"` (recorre los 100,000 títulos) | 611.4 ms | 251.2 ms |
+| ISBN-13 exacto | 577.1 ms | 220.5 ms |
+
+**Resultado: cumple `RNF-A-15` (`<= 2000 ms` P95) en ambos motores.** Para lograrlo, la búsqueda se hace en dos fases: primero obtiene solo los identificadores de los 60 libros que cumplen el filtro (los autores y los ISBN se resuelven antes en sus propias tablas) y después carga los datos completos únicamente de esos 60.
 
 ---
 

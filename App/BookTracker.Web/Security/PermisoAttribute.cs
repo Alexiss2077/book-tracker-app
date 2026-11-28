@@ -29,14 +29,21 @@ public sealed class PermisoRequirement : IAuthorizationRequirement
 
 public sealed class DynamicPermissionAuthorizationHandler : AuthorizationHandler<PermisoRequirement>
 {
+    private const string CacheKeyPrefix = "bt:rbac:";
+
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IClock _clock;
+    private readonly IHttpContextAccessor _httpContextAccessor;
 
-    public DynamicPermissionAuthorizationHandler(IServiceScopeFactory scopeFactory, IClock clock)
+    public DynamicPermissionAuthorizationHandler(IServiceScopeFactory scopeFactory, IClock clock, IHttpContextAccessor httpContextAccessor)
     {
         _scopeFactory = scopeFactory;
         _clock = clock;
+        _httpContextAccessor = httpContextAccessor;
     }
+
+    /// <summary>Roles vigentes y permisos activos del usuario, leídos de la base una sola vez por petición.</summary>
+    private sealed record UserGrants(bool IsSystemAdmin, HashSet<string> Permissions);
 
     protected override async Task HandleRequirementAsync(
         AuthorizationHandlerContext context,
@@ -65,40 +72,57 @@ public sealed class DynamicPermissionAuthorizationHandler : AuthorizationHandler
             return;
         }
 
+        var grants = await GetGrantsAsync(userId);
+
+        // El rol ADMIN_SISTEMA concede acceso administrativo, salvo restricciones explícitas de privacidad/soporte
+        if (grants.IsSystemAdmin || grants.Permissions.Contains(requirement.CodigoPermiso))
+        {
+            context.Succeed(requirement);
+        }
+    }
+
+    /// <summary>
+    /// Consulta dinámicamente en la BD los roles vigentes y los permisos asignados (rol, permiso, rol_permiso, usuario_rol).
+    /// El resultado se guarda en HttpContext.Items: una página que revisa varios permisos (menú, panel) hace una sola consulta.
+    /// </summary>
+    private async Task<UserGrants> GetGrantsAsync(long userId)
+    {
+        var httpContext = _httpContextAccessor.HttpContext;
+        var cacheKey = CacheKeyPrefix + userId;
+        if (httpContext?.Items[cacheKey] is UserGrants cached)
+        {
+            return cached;
+        }
+
         var utcNow = _clock.UtcNow;
         using var scope = _scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
 
-        // Consultar dinámicamente en la BD los roles vigentes y permisos asignados
         var activeRoleIds = await db.UsuarioRol
             .Where(ur => ur.IdUsuario == userId &&
                          (ur.FechaExpiracion == null || ur.FechaExpiracion > utcNow))
             .Select(ur => ur.IdRol)
             .ToListAsync();
 
-        if (activeRoleIds.Count == 0)
+        var grants = new UserGrants(false, new HashSet<string>(StringComparer.Ordinal));
+        if (activeRoleIds.Count > 0)
         {
-            return;
+            var isSystemAdmin = await db.Rol
+                .AnyAsync(r => activeRoleIds.Contains(r.IdRol) && r.CodigoRol == "ADMIN_SISTEMA");
+
+            var permissions = await db.RolPermiso
+                .Where(rp => activeRoleIds.Contains(rp.IdRol) && rp.IdPermisoNavigation.Estatus == "ACTIVO")
+                .Select(rp => rp.IdPermisoNavigation.CodigoPermiso)
+                .Distinct()
+                .ToListAsync();
+
+            grants = new UserGrants(isSystemAdmin, new HashSet<string>(permissions, StringComparer.Ordinal));
         }
 
-        // El rol ADMIN_SISTEMA concede acceso administrativo, salvo restricciones explícitas de privacidad/soporte
-        var isSystemAdmin = await db.Rol
-            .AnyAsync(r => activeRoleIds.Contains(r.IdRol) && r.CodigoRol == "ADMIN_SISTEMA");
-
-        if (isSystemAdmin)
+        if (httpContext is not null)
         {
-            context.Succeed(requirement);
-            return;
+            httpContext.Items[cacheKey] = grants;
         }
-
-        var hasPerm = await db.RolPermiso
-            .Where(rp => activeRoleIds.Contains(rp.IdRol))
-            .AnyAsync(rp => rp.IdPermisoNavigation.CodigoPermiso == requirement.CodigoPermiso &&
-                            rp.IdPermisoNavigation.Estatus == "ACTIVO");
-
-        if (hasPerm)
-        {
-            context.Succeed(requirement);
-        }
+        return grants;
     }
 }

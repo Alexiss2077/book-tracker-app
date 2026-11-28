@@ -2,7 +2,7 @@
 -- PROYECTO INTEGRADOR V SEMESTRE — BOOK TRACKER
 -- Asignatura: Fundamentos de Base de Datos (AEF-1031) — Criterio 2.4
 -- Script 04: Verificacion Estructural, Integridad y Pruebas Criptograficas
--- Motor Destino: PostgreSQL 16 (con extension pgcrypto)
+-- Motor Destino: PostgreSQL 18 (con extension pgcrypto)
 -- =============================================================================
 
 SET search_path TO public;

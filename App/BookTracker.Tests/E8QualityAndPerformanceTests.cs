@@ -404,6 +404,11 @@ public class E8QualityAndPerformanceTests
             for (var i = 0; i < loginWarmups + loginIterations; i++)
             {
                 var lHtml = await client.GetStringAsync("/Security/Login");
+                // Cada login con Argon2id reserva 64 MiB; dentro de la suite el montón ya trae la memoria de las pruebas
+                // anteriores y una recolección completa puede caer a mitad de una muestra. Se recolecta FUERA del
+                // cronómetro para medir solo el login (verificación Argon2id + sesión + bitácora), no la limpieza ajena.
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
                 var sw = Stopwatch.StartNew();
                 var lResp = await client.PostAsync("/Security/Login", new FormUrlEncodedContent(new Dictionary<string, string>
                 {

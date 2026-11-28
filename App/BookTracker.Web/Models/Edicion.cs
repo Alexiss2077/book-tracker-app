@@ -31,10 +31,12 @@ public partial class Edicion
     public long IdFormatoLibro { get; set; }
 
     [Column("isbn_10")]
+    [Unicode(false)] // VARCHAR en ambos DDL: evita conversiones implicitas y permite usar el indice
     [StringLength(10)]
     public string? Isbn10 { get; set; }
 
     [Column("isbn_13")]
+    [Unicode(false)] // VARCHAR en ambos DDL: evita conversiones implicitas y permite usar el indice
     [StringLength(13)]
     public string Isbn13 { get; set; } = null!;
 

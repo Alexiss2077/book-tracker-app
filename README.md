@@ -38,13 +38,16 @@ Conforme a los criterios de acreditación del TecNM, cada integrante asume la au
 
 ## 🗺️ Metodología y Fases del Proyecto
 
-El avance del proyecto se rige por las 4 fases establecidas en el programa académico del TecNM:
+El avance del proyecto se rige por las 4 fases establecidas en el programa académico del TecNM. Redes de Computadoras (diseño LAN en la Fase 3 y simulación en la Fase 4) está **pendiente**:
 
 ```mermaid
 flowchart TD
     F1["FASE 1: FUNDAMENTACIÓN (Completada)<br/>Diagnóstico contextual, delimitación del problema y matriz de distribución 50/50 tablas."] --> F2["FASE 2: ANÁLISIS Y MODELADO - AMSI (Completada)<br/>Ingeniería de Requisitos, Casos de Uso, Secuencia Criptográfica, Clases y Despliegue."]
     F2 --> F3["FASE 3: DISEÑO Y EJECUCIÓN FBD (Completada)<br/>E-R Extendido, BCNF, Diccionario 100 Tablas, Multi-SGBD y Álgebra Relacional."]
     F3 --> F4["FASE 4: TALLER DE LEGISLACIÓN INFORMÁTICA - TLI (Completada 100%)<br/>Aviso de Privacidad LFPDPPP, Dictamen Criptográfico, Contratos & SLA, INDAUTOR y Delitos."]
+    F3 --> RC["REDES DE COMPUTADORAS - RC (Pendiente)<br/>LAN jerárquica de 3 capas, VLSM/CIDR, cableado ANSI/TIA, SITE y Packet Tracer con Port Security."]
+    F4 --> MT["MEMORIA TÉCNICA CONSOLIDADA (Pendiente)<br/>Capítulos I–VIII, conclusiones, referencias APA y Anexos A, B y C."]
+    RC --> MT
 ```
 
 ### Detalle de las Etapas Desarrolladas:
@@ -75,6 +78,12 @@ flowchart TD
    * **Memoria Consolidada Oficial:** [Capitulo_VI_Gestion_Normativa_Juridica_y_Contractual_TLI.pdf](./TLI/Capitulo_VI_Gestion_Normativa_Juridica_y_Contractual_TLI.pdf) y [versión Word editable con diagramas](./wordTLI/Capitulo_VI_Gestion_Normativa_Juridica_y_Contractual_TLI.docx).
    * **🎨 Carpeta de Diagramas Mermaid y PNG:** [diagramas/mmd/](./TLI/diagramas/mmd/) (14 fuentes Mermaid) y [diagramas/png/](./TLI/diagramas/png/) (14 imágenes de alta resolución renderizadas e incrustadas en los documentos Word y PDF).
 
+5. **Redes de Computadoras (RC):** *(Pendiente)*
+   * Diseño LAN jerárquico de 3 capas (Núcleo, Distribución y Acceso) con plan de direccionamiento VLSM/CIDR.
+   * Cableado estructurado ANSI/TIA-568, 569 y 606 y especificación del SITE.
+   * Simulación en Cisco Packet Tracer (`.pkt`, Anexo B) con contraseñas cifradas, `banner motd` y Port Security en la capa de acceso.
+6. **Memoria Técnica Consolidada:** *(Pendiente, se integra al terminar Redes)*
+
 ---
 
 ## 💻 Aplicación Web (*Book Tracker* · `.NET 10`)
@@ -83,7 +92,7 @@ En [App/](./App/) se implementa la aplicación web integral **Book Tracker** en 
 
 ### Stack y Estructura
 - **`BookTracker.Web`** ([App/BookTracker.Web/](./App/BookTracker.Web/)): aplicación ASP.NET Core MVC con vistas Razor, controlador de seguridad (`Argon2id` + migración `bcrypt`, `TOTP AES-256-GCM`, cookie `BookTracker.Session` `HttpOnly; Secure; SameSite=Strict` + hash SHA-256 en `sesion_usuario`), privacidad/ARCO (clickwrap versionado, portabilidad JSON/CSV con SHA-256, cancelación con anonimización), catálogo ISBN-13 (`S02`), biblioteca e importación CSV (`S03`), cronómetro de lectura (`S04`), clubes/comunidad (`S05`), estadísticas LINQ equivalentes a Q1–Q10, panel administrativo de las **100 entidades** bajo `/Admin/<Entidad>` y conmutador `/Admin/HotSwap`.
-- **`BookTracker.Tests`** ([App/BookTracker.Tests/](./App/BookTracker.Tests/)): **54 pruebas xUnit / `WebApplicationFactory`** ejecutadas sobre PostgreSQL 18 y SQL Server 2022 (criptografía, interceptor de auditoría/baja lógica, paridad 100/432/140, seguridad/2FA, privacidad/ARCO, matriz RBAC, catálogo/biblioteca, lectura/hábitos/comunidad/Q1–Q10, OWASP ASVS y tiempos RNF).
+- **`BookTracker.Tests`** ([App/BookTracker.Tests/](./App/BookTracker.Tests/)): **56 pruebas xUnit / `WebApplicationFactory`** ejecutadas sobre PostgreSQL 18 y SQL Server 2022 (criptografía, interceptor de auditoría/baja lógica, paridad 100/432/140, seguridad/2FA, privacidad/ARCO, matriz RBAC, catálogo/biblioteca, lectura/hábitos/comunidad/Q1–Q10, OWASP ASVS y tiempos RNF).
 - **Reinicio limpio pre-demo** ([App/reset-demo.ps1](./App/reset-demo.ps1)): recrea ambas bases desde `01_ddl` y `02_dml` de FBD, siembra contraseñas demo (`BT_DEMO_PASSWORD`) y la matriz RBAC oficial, valida inicios de sesión y verifica paridad exacta en las 100 tablas.
 
 ### Arranque Rápido Local

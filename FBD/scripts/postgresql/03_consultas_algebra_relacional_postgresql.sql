@@ -2,7 +2,7 @@
 -- PROYECTO INTEGRADOR V SEMESTRE — BOOK TRACKER
 -- Asignatura: Fundamentos de Base de Datos (AEF-1031) — Criterio 2.4
 -- Script 03: 10 Consultas Equivalentes de Algebra Relacional
--- Motor Destino: PostgreSQL 16
+-- Motor Destino: PostgreSQL 18
 -- Autores: Cesar Alexis De Luna Jimenez (Est. A) & Gabriela Natalia De Leon Alvarez (Est. B)
 -- =============================================================================
 
