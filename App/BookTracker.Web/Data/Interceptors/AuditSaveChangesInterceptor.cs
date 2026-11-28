@@ -173,8 +173,11 @@ public sealed class AuditSaveChangesInterceptor : SaveChangesInterceptor
                     break;
 
                 case EntityState.Modified:
-                    HandleModified(entry, utcNow, effectiveActorId);
-                    var modAudit = BuildImmediateAudit(entry, "UPDATE", utcNow, actorId, effectiveActorId, ipAddress);
+                    var reactivation = IsReactivation(entry);
+                    HandleModified(entry, utcNow, effectiveActorId, reactivation);
+                    // La BD solo admite INSERT/UPDATE/BAJA_LOGICA: la reactivación se registra como UPDATE (estatus INACTIVO → ACTIVO)
+                    var modAudit = BuildImmediateAudit(entry, "UPDATE", utcNow, actorId, effectiveActorId, ipAddress,
+                        reactivation ? "Reactivación (UPDATE)" : null);
                     if (modAudit is not null)
                     {
                         immediateAudits.Add(modAudit);
@@ -321,12 +324,30 @@ public sealed class AuditSaveChangesInterceptor : SaveChangesInterceptor
         ApplyNonAuditDefaultsAndUtc(entry, utcNow);
     }
 
-    private static void HandleModified(EntityEntry entry, DateTime utcNow, long effectiveActorId)
+    /// <summary>Reactivación de una baja lógica: estatus pasa de INACTIVO a ACTIVO.</summary>
+    private static bool IsReactivation(EntityEntry entry)
+    {
+        var estatus = entry.Properties.FirstOrDefault(p => p.Metadata.Name == "Estatus");
+        return estatus is { IsModified: true } &&
+               string.Equals(estatus.OriginalValue as string, InactiveStatus, StringComparison.Ordinal) &&
+               string.Equals(estatus.CurrentValue as string, ActiveStatus, StringComparison.Ordinal);
+    }
+
+    private static void HandleModified(EntityEntry entry, DateTime utcNow, long effectiveActorId, bool reactivation = false)
     {
         MarkPropertyUnmodified(entry, "CreadoPor");
         MarkPropertyUnmodified(entry, "FechaCreacion");
-        MarkPropertyUnmodified(entry, "EliminadoPor");
-        MarkPropertyUnmodified(entry, "FechaEliminacion");
+        if (reactivation)
+        {
+            // Al reactivar se limpian los datos de la baja; quién la hizo y cuándo quedan en la auditoría
+            SetPropertyIfExists(entry, "EliminadoPor", null);
+            SetPropertyIfExists(entry, "FechaEliminacion", null);
+        }
+        else
+        {
+            MarkPropertyUnmodified(entry, "EliminadoPor");
+            MarkPropertyUnmodified(entry, "FechaEliminacion");
+        }
 
         var estatusProp = entry.Properties.FirstOrDefault(p => p.Metadata.Name == "Estatus");
         if (estatusProp is not null && string.IsNullOrWhiteSpace(estatusProp.CurrentValue as string))
@@ -450,7 +471,8 @@ public sealed class AuditSaveChangesInterceptor : SaveChangesInterceptor
         DateTime utcNow,
         long? actorId,
         long effectiveActorId,
-        string? ipAddress)
+        string? ipAddress,
+        string? label = null)
     {
         var tableName = entry.Metadata.GetTableName() ?? entry.Metadata.ClrType.Name;
         var pkValue = ExtractPrimaryKey(entry);
@@ -501,7 +523,7 @@ public sealed class AuditSaveChangesInterceptor : SaveChangesInterceptor
             TipoOperacion = operation,
             IpOrigen = ipAddress,
             FechaOperacion = utcNow,
-            Descripcion = $"{operation} en {tableName} (id={pkValue})",
+            Descripcion = $"{label ?? operation} en {tableName} (id={pkValue})",
             CreadoPor = effectiveActorId,
             FechaCreacion = utcNow,
             Estatus = ActiveStatus

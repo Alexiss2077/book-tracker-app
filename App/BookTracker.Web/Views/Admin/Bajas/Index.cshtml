@@ -1,0 +1,59 @@
+@model IReadOnlyList<BookTracker.Web.Controllers.Admin.BajasResumenItem>
+@{
+    ViewData["Title"] = "Registros dados de baja";
+    var conBajas = Model.Where(r => r.Inactivos > 0).ToList();
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h3 mb-1">Registros dados de baja</h1>
+            <p class="text-muted mb-0">
+                La baja es lógica: el registro no se borra, cambia a <code>estatus = 'INACTIVO'</code> y la app deja de mostrarlo.
+                Aquí se consultan y se reactivan. Cada reactivación queda en la auditoría.
+            </p>
+        </div>
+        <a asp-controller="Admin" asp-action="Index" class="btn btn-outline-secondary">Volver al panel</a>
+    </div>
+
+    @if (conBajas.Count == 0)
+    {
+        <div class="alert alert-success">No hay registros dados de baja en las @Model.Count tablas que puedes consultar.</div>
+    }
+    else
+    {
+        <p><strong>@conBajas.Sum(r => r.Inactivos)</strong> registro(s) dados de baja en <strong>@conBajas.Count</strong> de @Model.Count tablas.</p>
+    }
+
+    <table class="table table-sm align-middle">
+        <thead>
+            <tr><th>#</th><th>Tabla</th><th>Entidad</th><th class="text-end">Dados de baja</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Model.OrderByDescending(r => r.Inactivos > 0).ThenBy(r => r.Entity.TableNumber))
+            {
+                <tr class="@(r.Inactivos > 0 ? "" : "text-muted")">
+                    <td class="small">@r.Entity.TableNumber.ToString("D3")</td>
+                    <td><code>@r.Entity.TableName</code></td>
+                    <td>@r.Entity.DisplayName</td>
+                    <td class="text-end">
+                        @if (r.Inactivos > 0)
+                        {
+                            <span class="badge bg-warning text-dark">@r.Inactivos</span>
+                        }
+                        else
+                        {
+                            <span>0</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        @if (r.Inactivos > 0)
+                        {
+                            <a href="~/Admin/Bajas/@r.Entity.ControllerName">Ver</a>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

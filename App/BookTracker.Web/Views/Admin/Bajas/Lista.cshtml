@@ -1,0 +1,92 @@
+@model BookTracker.Web.Controllers.Admin.BajasListaViewModel
+@{
+    ViewData["Title"] = $"{Model.Entity.DisplayName} — Dados de baja";
+}
+
+<div class="container py-4">
+    <h1>@Model.Entity.DisplayName <small class="text-muted fs-5">&mdash; Dados de baja</small></h1>
+    <p class="text-muted">
+        Tabla <code>@Model.Entity.TableName</code> · registros con <code>estatus = 'INACTIVO'</code>.
+        No aparecen en la lista normal ni en el resto de la app hasta que se reactivan.
+    </p>
+
+    <p>
+        <a href="~/Admin/@Model.Entity.ControllerName">Volver a la lista de activos</a> |
+        <a href="~/Admin/Bajas">Todas las tablas</a>
+    </p>
+
+    @if (TempData["BajasOk"] is string ok)
+    {
+        <div class="alert alert-success">@ok</div>
+    }
+    @if (TempData["BajasError"] is string error)
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+
+    @if (Model.Total == 0)
+    {
+        <div class="alert alert-info">No hay registros dados de baja en esta tabla.</div>
+    }
+    else
+    {
+        <p>@Model.Total registro(s) dados de baja.</p>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th>Id</th>
+                        @foreach (var c in Model.Columnas)
+                        {
+                            <th>@c</th>
+                        }
+                        <th>Dado de baja por</th>
+                        <th>Fecha de baja</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var f in Model.Filas)
+                    {
+                        <tr>
+                            <td>@f.Id</td>
+                            @foreach (var v in f.Valores)
+                            {
+                                <td>@v</td>
+                            }
+                            <td>@f.EliminadoPor</td>
+                            <td>@f.FechaEliminacion</td>
+                            <td class="text-end">
+                                @if (Model.PuedeReactivar)
+                                {
+                                    <form method="post" action="~/Admin/Bajas/@Model.Entity.ControllerName/Reactivar/@f.Id" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-success">Reactivar</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning text-dark">Solo lectura</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav>
+                <ul class="pagination pagination-sm">
+                    @for (var p = Math.Max(1, Model.Page - 3); p <= Math.Min(Model.TotalPages, Model.Page + 3); p++)
+                    {
+                        <li class="page-item @(p == Model.Page ? "active" : "")">
+                            <a class="page-link" href="~/Admin/Bajas/@Model.Entity.ControllerName?page=@p">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    }
+</div>

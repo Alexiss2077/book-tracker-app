@@ -75,7 +75,7 @@ public class E3CrudScaffoldTests
 
         var controllers = Directory.GetFiles(Path.Combine(webRoot, "Controllers", "Admin"), "*Controller.cs")
             .Select(Path.GetFileName)
-            .Where(n => n is not ("AdminController.cs" or "HotSwapController.cs"))
+            .Where(n => n is not ("AdminController.cs" or "HotSwapController.cs" or "BajasController.cs")) // controladores del panel, no de tablas
             .OrderBy(n => n)
             .ToList();
 

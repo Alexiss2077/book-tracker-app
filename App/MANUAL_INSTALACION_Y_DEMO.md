@@ -57,7 +57,7 @@ Remove-Item Env:\BT_DEMO_PASSWORD
 ## 4. Ejecución de la Aplicación Web y Pruebas
 
 ```powershell
-# Compilar y ejecutar la suite completa de 58 pruebas (PostgreSQL 18 + SQL Server 2022)
+# Compilar y ejecutar la suite completa de 60 pruebas (PostgreSQL 18 + SQL Server 2022)
 dotnet test App\BookTracker.sln
 
 # Iniciar la aplicación ASP.NET Core MVC
@@ -140,6 +140,16 @@ Los CRUD de `/Admin` muestran registros de **todos** los usuarios, por eso los p
 | Permisos de lector (`BIB_*`, `LEC_*`, `COM_*`, `HAB_*`, `GAM_*`, `CLU_CREAR_CLUB`) | Solo `ADMIN_SISTEMA`. Los lectores gestionan sus propios datos desde Mi Biblioteca, Lectura, Reseñas, Metas y Clubes. |
 
 La página `/Admin` exige al menos un permiso de personal y solo lista las tablas que el usuario puede abrir; el enlace *Hot-Swap* solo aparece para `ADMIN_SISTEMA`. La prueba `AdminArea_ReaderPermissionsDoNotGrantAdminCrud_OnlyStaff_OnBothEngines` lo verifica en ambos motores.
+
+### 6.4 Registros dados de baja y reactivación (`/Admin/Bajas`)
+
+*Eliminar* en cualquier CRUD es una **baja lógica**: el interceptor de auditoría cambia la fila a `estatus = 'INACTIVO'` y llena `eliminado_por` y `fecha_eliminacion`; el filtro global de EF Core la oculta de toda la app (listas, búsquedas e inicio de sesión), pero la fila sigue en la base de datos.
+
+- **Registros dados de baja** (botón en `/Admin`) muestra cuántos registros dados de baja tiene cada tabla que el usuario puede abrir. Cada lista del CRUD y cada pantalla de *Eliminar* tienen el enlace **Ver dados de baja** de su tabla.
+- **Reactivar** regresa el registro a `ACTIVO` y limpia `eliminado_por` y `fecha_eliminacion`. Queda en `auditoria_transaccion` como `UPDATE` con la descripción *Reactivación (UPDATE)* y en `auditoria_detalle_cambio` el cambio `estatus: INACTIVO → ACTIVO`. Exige el mismo permiso que el CRUD de esa tabla; las tablas con secretos (solo lectura) se pueden consultar, pero no reactivar.
+- Si otro registro activo ya ocupa un valor único (por ejemplo, el mismo nombre de usuario), la reactivación se rechaza con un mensaje y no se guarda nada.
+
+La prueba `AdminBajas_ListsAndReactivatesSoftDeletedRecords_OnBothEngines` hace el ciclo completo (baja → lista → reactivación → auditoría) en ambos motores.
 
 ---
 

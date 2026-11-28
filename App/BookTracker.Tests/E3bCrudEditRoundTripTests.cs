@@ -53,11 +53,11 @@ public class E3bCrudEditRoundTripTests
     }
 
     /// <summary>Lee los campos de un formulario generado por las vistas Razor (input, select, textarea).</summary>
-    private static List<KeyValuePair<string, string>> ParseForm(string html)
+    private static List<KeyValuePair<string, string>> ParseForm(string html, string actionFragment = "/Edit/")
     {
-        // El layout también trae el formulario de "Salir": se toma el que envía a /Edit/
-        var form = Regex.Match(html, @"<form[^>]*action=""[^""]*/Edit/[^""]*""[^>]*>(.*?)</form>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
-        Assert.True(form.Success, "No se encontró el formulario de edición.");
+        // El layout también trae el formulario de "Salir": se toma el que envía a la acción indicada
+        var form = Regex.Match(html, $@"<form[^>]*action=""[^""]*{Regex.Escape(actionFragment)}[^""]*""[^>]*>(.*?)</form>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+        Assert.True(form.Success, $"No se encontró el formulario que envía a {actionFragment}.");
         var body = form.Groups[1].Value;
         var fields = new List<KeyValuePair<string, string>>();
 
@@ -107,12 +107,8 @@ public class E3bCrudEditRoundTripTests
         return await client.PostAsync($"/Admin/{controller}/Edit/{id}", new FormUrlEncodedContent(fields));
     }
 
-    [Theory]
-    [InlineData(HotSwapOptions.PostgresEngine)]
-    [InlineData(HotSwapOptions.SqlServerEngine)]
-    public async Task AdminCrudEdit_SavesEntitiesWithForeignKeysAndDates_OnBothEngines(string engine)
-    {
-        await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+    private static WebApplicationFactory<Program> CreateAdminFactory(string engine) =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.ConfigureAppConfiguration((_, cfg) =>
                 cfg.AddInMemoryCollection(new Dictionary<string, string?> { ["active_engine"] = engine }));
@@ -128,12 +124,24 @@ public class E3bCrudEditRoundTripTests
             });
         });
 
+    private static HttpClient CreateAdminClient(WebApplicationFactory<Program> factory)
+    {
         var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),
             AllowAutoRedirect = false
         });
         client.DefaultRequestHeaders.Add("X-Test-Admin", "1");
+        return client;
+    }
+
+    [Theory]
+    [InlineData(HotSwapOptions.PostgresEngine)]
+    [InlineData(HotSwapOptions.SqlServerEngine)]
+    public async Task AdminCrudEdit_SavesEntitiesWithForeignKeysAndDates_OnBothEngines(string engine)
+    {
+        await using var factory = CreateAdminFactory(engine);
+        var client = CreateAdminClient(factory);
 
         // (controlador, id, cómo leer la descripción guardada)
         var cases = new (string Controller, long Id, Func<BookTrackerContext, Task<string?>> ReadDescription)[]
@@ -222,6 +230,88 @@ public class E3bCrudEditRoundTripTests
             u.UltimoAcceso = originalAcceso;
             u.Descripcion = originalDescripcion;
             await db.SaveChangesAsync();
+        }
+    }
+    /// <summary>
+    /// Baja lógica desde el CRUD → el registro desaparece de la app, aparece en /Admin/Bajas,
+    /// se reactiva con el botón y la reactivación queda en la auditoría (UPDATE estatus INACTIVO → ACTIVO).
+    /// </summary>
+    [Theory]
+    [InlineData(HotSwapOptions.PostgresEngine)]
+    [InlineData(HotSwapOptions.SqlServerEngine)]
+    public async Task AdminBajas_ListsAndReactivatesSoftDeletedRecords_OnBothEngines(string engine)
+    {
+        await using var factory = CreateAdminFactory(engine);
+        var client = CreateAdminClient(factory);
+        var nombre = $"Genero prueba bajas {Guid.NewGuid():N}"[..36];
+
+        long id;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+            var genero = new BookTracker.Web.Models.Genero { NombreGenero = nombre, Descripcion = "Prueba E3b de bajas" };
+            db.Genero.Add(genero);
+            await db.SaveChangesAsync();
+            id = genero.IdGenero;
+        }
+
+        try
+        {
+            // 1) Baja lógica con el formulario del CRUD
+            var deletePage = await client.GetStringAsync($"/Admin/Genero/Delete/{id}");
+            Assert.Contains("Ver dados de baja", deletePage);
+            var del = await client.PostAsync($"/Admin/Genero/Delete/{id}",
+                new FormUrlEncodedContent(ParseForm(deletePage, $"/Delete/{id}")));
+            Assert.Equal(HttpStatusCode.Redirect, del.StatusCode);
+
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+                Assert.False(await db.Genero.AnyAsync(g => g.IdGenero == id)); // el filtro global lo oculta
+                var row = await db.Genero.IgnoreQueryFilters().FirstAsync(g => g.IdGenero == id);
+                Assert.Equal("INACTIVO", row.Estatus);
+                Assert.NotNull(row.EliminadoPor);
+                Assert.NotNull(row.FechaEliminacion);
+            }
+
+            // 2) Aparece en el resumen y en la lista de dados de baja
+            var resumen = await client.GetAsync("/Admin/Bajas");
+            Assert.Equal(HttpStatusCode.OK, resumen.StatusCode);
+            Assert.Contains("/Admin/Bajas/Genero", await resumen.Content.ReadAsStringAsync());
+
+            var lista = await client.GetStringAsync("/Admin/Bajas/Genero");
+            Assert.Contains(nombre, lista);
+
+            // 3) Reactivar
+            var react = await client.PostAsync($"/Admin/Bajas/Genero/Reactivar/{id}",
+                new FormUrlEncodedContent(ParseForm(lista, $"/Reactivar/{id}")));
+            Assert.Equal(HttpStatusCode.Redirect, react.StatusCode);
+
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+                var row = await db.Genero.FirstOrDefaultAsync(g => g.IdGenero == id);
+                Assert.NotNull(row);
+                Assert.Equal("ACTIVO", row!.Estatus);
+                Assert.Null(row.EliminadoPor);
+                Assert.Null(row.FechaEliminacion);
+
+                var audit = await db.AuditoriaTransaccion
+                    .Where(a => a.NombreTabla == "genero" && a.IdRegistroAfectado == id && a.TipoOperacion == "UPDATE")
+                    .OrderByDescending(a => a.IdAuditoriaTransaccion)
+                    .Select(a => new { a.Descripcion, Cambios = a.AuditoriaDetalleCambio.Select(d => new { d.NombreColumna, d.ValorAnterior, d.ValorNuevo }).ToList() })
+                    .FirstAsync();
+                Assert.StartsWith("Reactivación", audit.Descripcion);
+                Assert.Contains(audit.Cambios, d => d.NombreColumna == "estatus" && d.ValorAnterior == "INACTIVO" && d.ValorNuevo == "ACTIVO");
+            }
+
+            Assert.DoesNotContain(nombre, await client.GetStringAsync("/Admin/Bajas/Genero"));
+        }
+        finally
+        {
+            using var scope = factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+            await db.Genero.IgnoreQueryFilters().Where(g => g.IdGenero == id).ExecuteDeleteAsync();
         }
     }
 }
