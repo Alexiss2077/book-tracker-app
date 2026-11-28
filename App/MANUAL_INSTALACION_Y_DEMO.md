@@ -57,7 +57,7 @@ Remove-Item Env:\BT_DEMO_PASSWORD
 ## 4. Ejecución de la Aplicación Web y Pruebas
 
 ```powershell
-# Compilar y ejecutar la suite completa de 56 pruebas (PostgreSQL 18 + SQL Server 2022)
+# Compilar y ejecutar la suite completa de 58 pruebas (PostgreSQL 18 + SQL Server 2022)
 dotnet test App\BookTracker.sln
 
 # Iniciar la aplicación ASP.NET Core MVC
@@ -159,6 +159,7 @@ Notas de la medición:
 - Cada login reserva 64 MiB para Argon2id. Dentro de la suite completa, la prueba recolecta memoria **fuera del cronómetro** antes de cada muestra, para medir solo el login y no la memoria que dejaron las pruebas anteriores.
 - El proyecto de pruebas usa el recolector de memoria por defecto (Workstation GC): con Server GC los tiempos de login de la suite se disparaban por encima del umbral.
 - Los permisos RBAC de un usuario se leen de la base **una sola vez por petición** (`DynamicPermissionAuthorizationHandler`), aunque la página revise varios (menú, panel, botones).
+- Argon2id usa CPU y memoria a propósito. Si otro programa del equipo acapara el procesador durante la medición del login (por ejemplo, una sincronización o un IDE compilando), toda la serie se alenta; en ese caso la prueba repite la serie una vez tras 15 segundos e informa ambas.
 
 ### 7.1 Prueba de volumen: catálogo con 100,000 libros (`RNF-A-15`)
 

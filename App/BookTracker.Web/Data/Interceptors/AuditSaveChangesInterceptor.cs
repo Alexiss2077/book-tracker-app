@@ -390,12 +390,12 @@ public sealed class AuditSaveChangesInterceptor : SaveChangesInterceptor
             {
                 if (prop.CurrentValue is DateTime dt)
                 {
-                    prop.CurrentValue = dt == default ? utcNow : EnsureUtc(dt);
+                    WriteUtc(prop, dt == default ? utcNow : EnsureUtc(dt));
                 }
             }
             else if (prop.Metadata.ClrType == typeof(DateTime?) && prop.CurrentValue is DateTime ndt)
             {
-                prop.CurrentValue = EnsureUtc(ndt);
+                WriteUtc(prop, EnsureUtc(ndt));
             }
             else if (prop.Metadata.ClrType == typeof(string) && prop.CurrentValue is null &&
                      NeutralStringFallbacks.TryGetValue((entityType, prop.Metadata.Name), out var fallback))
@@ -411,7 +411,7 @@ public sealed class AuditSaveChangesInterceptor : SaveChangesInterceptor
         {
             if (prop.CurrentValue is DateTime dt)
             {
-                prop.CurrentValue = EnsureUtc(dt);
+                WriteUtc(prop, EnsureUtc(dt));
             }
         }
     }
@@ -601,6 +601,21 @@ public sealed class AuditSaveChangesInterceptor : SaveChangesInterceptor
         }
 
         return Convert.ToInt64(pkProp.CurrentValue, CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Asigna una fecha UTC. EF Core compara DateTime sin tomar en cuenta Kind: si la fecha capturada en un formulario
+    /// (Kind=Unspecified) solo cambia de Kind, EF no reemplaza el valor y Npgsql rechaza escribirla en una columna
+    /// timestamptz. Por eso, cuando el Kind no cambió, se escribe directamente en la propiedad de la entidad.
+    /// </summary>
+    private static void WriteUtc(PropertyEntry prop, DateTime utcValue)
+    {
+        prop.CurrentValue = utcValue;
+        if (prop.CurrentValue is DateTime current && current.Kind != DateTimeKind.Utc &&
+            prop.Metadata.PropertyInfo is { CanWrite: true } clrProperty)
+        {
+            clrProperty.SetValue(prop.EntityEntry.Entity, utcValue);
+        }
     }
 
     private static DateTime EnsureUtc(DateTime dt) =>

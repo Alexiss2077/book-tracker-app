@@ -137,6 +137,8 @@ builder.Services.AddControllersWithViews(options =>
     options.Filters.AddService<PrivacyReacceptanceFilter>();
     // Panel /Admin y 100 CRUD: solo personal autorizado (los permisos de lector no bastan)
     options.Filters.Add<AdminAreaAuthorizationFilter>();
+    // Las navegaciones de las entidades no se capturan en los formularios CRUD: no deben invalidar el ModelState
+    options.ModelMetadataDetailsProviders.Add(new BookTracker.Web.Infrastructure.EntityNavigationValidationMetadataProvider());
 });
 
 var app = builder.Build();

@@ -1,0 +1,171 @@
+using System.Net;
+using System.Security.Claims;
+using System.Text.Encodings.Web;
+using System.Text.RegularExpressions;
+using BookTracker.Web.Configuration;
+using BookTracker.Web.Data;
+using BookTracker.Web.Services;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace BookTracker.Tests;
+
+/// <summary>
+/// Guardado real (POST) de los formularios CRUD del panel /Admin en ambos motores:
+/// - entidades con llaves foráneas (sus navegaciones no deben invalidar el ModelState);
+/// - entidades con fechas capturadas en el formulario (PostgreSQL exige DateTime UTC en timestamptz).
+/// Cada caso cambia la descripción, comprueba que se guardó y la restaura.
+/// </summary>
+public class E3bCrudEditRoundTripTests
+{
+    private sealed class AdminTestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
+    {
+        public AdminTestAuthHandler(
+            IOptionsMonitor<AuthenticationSchemeOptions> options,
+            ILoggerFactory logger,
+            UrlEncoder encoder) : base(options, logger, encoder) { }
+
+        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+        {
+            if (!Request.Headers.TryGetValue("X-Test-Admin", out var val) || val != "1")
+            {
+                return Task.FromResult(AuthenticateResult.NoResult());
+            }
+
+            var claims = new List<Claim>
+            {
+                new(ClaimTypes.NameIdentifier, "1"),
+                new(ClaimTypes.Name, "cesar_deluna"),
+                new(ClaimTypes.Role, "ADMIN_SISTEMA")
+            };
+            claims.AddRange(AdminCatalogRegistry.AllPermissionCodes.Select(p => new Claim("permiso", p)));
+
+            var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAdminScheme"));
+            return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, "TestAdminScheme")));
+        }
+    }
+
+    /// <summary>Lee los campos de un formulario generado por las vistas Razor (input, select, textarea).</summary>
+    private static List<KeyValuePair<string, string>> ParseForm(string html)
+    {
+        // El layout también trae el formulario de "Salir": se toma el que envía a /Edit/
+        var form = Regex.Match(html, @"<form[^>]*action=""[^""]*/Edit/[^""]*""[^>]*>(.*?)</form>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+        Assert.True(form.Success, "No se encontró el formulario de edición.");
+        var body = form.Groups[1].Value;
+        var fields = new List<KeyValuePair<string, string>>();
+
+        string? Attr(string tag, string name)
+        {
+            var m = Regex.Match(tag, $@"\b{name}=""([^""]*)""", RegexOptions.IgnoreCase);
+            return m.Success ? WebUtility.HtmlDecode(m.Groups[1].Value) : null;
+        }
+
+        foreach (Match m in Regex.Matches(body, @"<input\b[^>]*>", RegexOptions.IgnoreCase))
+        {
+            var tag = m.Value;
+            var name = Attr(tag, "name");
+            if (name is null) continue;
+            var type = (Attr(tag, "type") ?? "text").ToLowerInvariant();
+            if (type is "submit" or "button") continue;
+            if (type is "checkbox" or "radio")
+            {
+                if (Regex.IsMatch(tag, @"\bchecked\b", RegexOptions.IgnoreCase)) fields.Add(new(name, Attr(tag, "value") ?? "on"));
+                continue;
+            }
+            fields.Add(new(name, Attr(tag, "value") ?? string.Empty));
+        }
+
+        foreach (Match m in Regex.Matches(body, @"<select\b([^>]*)>(.*?)</select>", RegexOptions.Singleline | RegexOptions.IgnoreCase))
+        {
+            var name = Attr(m.Groups[1].Value, "name");
+            if (name is null) continue;
+            var selected = Regex.Match(m.Groups[2].Value, @"<option\b[^>]*\bselected\b[^>]*>", RegexOptions.IgnoreCase);
+            fields.Add(new(name, selected.Success ? Attr(selected.Value, "value") ?? string.Empty : string.Empty));
+        }
+
+        foreach (Match m in Regex.Matches(body, @"<textarea\b([^>]*)>(.*?)</textarea>", RegexOptions.Singleline | RegexOptions.IgnoreCase))
+        {
+            var name = Attr(m.Groups[1].Value, "name");
+            if (name is not null) fields.Add(new(name, WebUtility.HtmlDecode(m.Groups[2].Value).Trim('\r', '\n')));
+        }
+
+        return fields;
+    }
+
+    private static async Task<HttpResponseMessage> PostEditAsync(HttpClient client, string controller, long id, string descripcion)
+    {
+        var html = await client.GetStringAsync($"/Admin/{controller}/Edit/{id}");
+        var fields = ParseForm(html).Where(f => f.Key != "Descripcion").ToList();
+        fields.Add(new("Descripcion", descripcion));
+        return await client.PostAsync($"/Admin/{controller}/Edit/{id}", new FormUrlEncodedContent(fields));
+    }
+
+    [Theory]
+    [InlineData(HotSwapOptions.PostgresEngine)]
+    [InlineData(HotSwapOptions.SqlServerEngine)]
+    public async Task AdminCrudEdit_SavesEntitiesWithForeignKeysAndDates_OnBothEngines(string engine)
+    {
+        await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureAppConfiguration((_, cfg) =>
+                cfg.AddInMemoryCollection(new Dictionary<string, string?> { ["active_engine"] = engine }));
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddAuthentication(options =>
+                {
+                    options.DefaultAuthenticateScheme = "TestAdminScheme";
+                    options.DefaultChallengeScheme = "TestAdminScheme";
+                    options.DefaultForbidScheme = "TestAdminScheme";
+                })
+                .AddScheme<AuthenticationSchemeOptions, AdminTestAuthHandler>("TestAdminScheme", _ => { });
+            });
+        });
+
+        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false
+        });
+        client.DefaultRequestHeaders.Add("X-Test-Admin", "1");
+
+        // (controlador, id, cómo leer la descripción guardada)
+        var cases = new (string Controller, long Id, Func<BookTrackerContext, Task<string?>> ReadDescription)[]
+        {
+            ("Usuario", 7, db => db.Usuario.Where(x => x.IdUsuario == 7).Select(x => x.Descripcion).FirstAsync()),       // fecha ultimo_acceso
+            ("SesionLectura", 1, db => db.SesionLectura.Where(x => x.IdSesionLectura == 1).Select(x => x.Descripcion).FirstAsync()), // FK + fechas
+            ("SolicitudArco", 1, db => db.SolicitudArco.Where(x => x.IdSolicitudArco == 1).Select(x => x.Descripcion).FirstAsync()), // FK + fechas
+            ("Edicion", 1, db => db.Edicion.Where(x => x.IdEdicion == 1).Select(x => x.Descripcion).FirstAsync()),       // varias FK
+            ("Genero", 1, db => db.Genero.Where(x => x.IdGenero == 1).Select(x => x.Descripcion).FirstAsync())            // sin FK ni fechas
+        };
+
+        foreach (var (controller, id, readDescription) in cases)
+        {
+            string? original;
+            using (var scope = factory.Services.CreateScope())
+            {
+                original = await readDescription(scope.ServiceProvider.GetRequiredService<BookTrackerContext>());
+            }
+
+            var probe = $"Edición de prueba E3b {Guid.NewGuid():N}"[..40];
+            var resp = await PostEditAsync(client, controller, id, probe);
+            var text = Regex.Replace(await resp.Content.ReadAsStringAsync(), @"<[^>]+>|\s+", " ");
+            Assert.True(resp.StatusCode == HttpStatusCode.Redirect,
+                $"[{engine}] {controller}/Edit/{id} no se guardó (HTTP {(int)resp.StatusCode}): {text[..Math.Min(400, text.Length)]}");
+
+            using (var scope = factory.Services.CreateScope())
+            {
+                var saved = await readDescription(scope.ServiceProvider.GetRequiredService<BookTrackerContext>());
+                Assert.Equal(probe, saved);
+            }
+
+            var restore = await PostEditAsync(client, controller, id, original ?? string.Empty);
+            Assert.Equal(HttpStatusCode.Redirect, restore.StatusCode);
+        }
+    }
+}
