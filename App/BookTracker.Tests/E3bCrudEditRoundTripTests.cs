@@ -25,7 +25,7 @@ namespace BookTracker.Tests;
 /// </summary>
 public class E3bCrudEditRoundTripTests
 {
-    private sealed class AdminTestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
+    internal sealed class AdminTestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
     {
         public AdminTestAuthHandler(
             IOptionsMonitor<AuthenticationSchemeOptions> options,
@@ -53,7 +53,7 @@ public class E3bCrudEditRoundTripTests
     }
 
     /// <summary>Lee los campos de un formulario generado por las vistas Razor (input, select, textarea).</summary>
-    private static List<KeyValuePair<string, string>> ParseForm(string html, string actionFragment = "/Edit/")
+    internal static List<KeyValuePair<string, string>> ParseForm(string html, string actionFragment = "/Edit/")
     {
         // El layout también trae el formulario de "Salir": se toma el que envía a la acción indicada
         var form = Regex.Match(html, $@"<form[^>]*action=""[^""]*{Regex.Escape(actionFragment)}[^""]*""[^>]*>(.*?)</form>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
@@ -107,7 +107,7 @@ public class E3bCrudEditRoundTripTests
         return await client.PostAsync($"/Admin/{controller}/Edit/{id}", new FormUrlEncodedContent(fields));
     }
 
-    private static WebApplicationFactory<Program> CreateAdminFactory(string engine) =>
+    internal static WebApplicationFactory<Program> CreateAdminFactory(string engine) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.ConfigureAppConfiguration((_, cfg) =>
@@ -124,7 +124,7 @@ public class E3bCrudEditRoundTripTests
             });
         });
 
-    private static HttpClient CreateAdminClient(WebApplicationFactory<Program> factory)
+    internal static HttpClient CreateAdminClient(WebApplicationFactory<Program> factory)
     {
         var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {

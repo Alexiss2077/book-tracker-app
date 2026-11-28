@@ -114,7 +114,7 @@ public sealed class BajasController : Controller
                 MexicoTime.Format(fecha, "dd/MM/yyyy HH:mm")));
         }
 
-        var puedeReactivar = !entity!.IsSecretReadOnly && IsLongKey(type);
+        var puedeReactivar = !entity!.IsReadOnly && IsLongKey(type);
         return View("~/Views/Admin/Bajas/Lista.cshtml", new BajasListaViewModel(
             entity, columnas.Select(c => Humanize(c.Name)).ToList(), filas, total, page, totalPages, puedeReactivar));
     }
@@ -129,7 +129,7 @@ public sealed class BajasController : Controller
             return denied;
         }
 
-        if (entity!.IsSecretReadOnly || !IsLongKey(type!))
+        if (entity!.IsReadOnly || !IsLongKey(type!))
         {
             return Forbid();
         }

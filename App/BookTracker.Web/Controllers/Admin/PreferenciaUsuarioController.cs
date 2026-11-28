@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using BookTracker.Web.Data;
 using BookTracker.Web.Models;
+using BookTracker.Web.Infrastructure;
 
 namespace BookTracker.Web.Controllers_Admin
 {
@@ -83,8 +84,16 @@ namespace BookTracker.Web.Controllers_Admin
             if (ModelState.IsValid)
             {
                 _context.Add(preferenciaUsuario);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
+                try
+                {
+                    await _context.SaveChangesAsync();
+                    return RedirectToAction(nameof(Index));
+                }
+                catch (DbUpdateException ex)
+                {
+                    // Valor único repetido, regla CHECK o llave foránea: se muestra el motivo en el formulario
+                    this.AddDbUpdateError(ex, _context);
+                }
             }
             ViewData["IdIdioma"] = new SelectList(_context.Idioma, "IdIdioma", "NombreIdioma", preferenciaUsuario.IdIdioma);
             ViewData["IdUsuario"] = new SelectList(_context.Usuario, "IdUsuario", "NombreUsuario", preferenciaUsuario.IdUsuario);
@@ -140,7 +149,14 @@ namespace BookTracker.Web.Controllers_Admin
                         throw;
                     }
                 }
-                return RedirectToAction(nameof(Index));
+                catch (DbUpdateException ex)
+                {
+                    this.AddDbUpdateError(ex, _context);
+                }
+                if (ModelState.IsValid)
+                {
+                    return RedirectToAction(nameof(Index));
+                }
             }
             ViewData["IdIdioma"] = new SelectList(_context.Idioma, "IdIdioma", "NombreIdioma", preferenciaUsuario.IdIdioma);
             ViewData["IdUsuario"] = new SelectList(_context.Usuario, "IdUsuario", "NombreUsuario", preferenciaUsuario.IdUsuario);

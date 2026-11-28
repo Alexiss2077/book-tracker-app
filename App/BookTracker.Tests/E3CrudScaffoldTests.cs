@@ -107,7 +107,10 @@ public class E3CrudScaffoldTests
             "Metodo2fa",
             "CodigoRespaldo2fa",
             "TokenRecuperacion",
-            "DispositivoUsuario"
+            "DispositivoUsuario",
+            // La bitácora de auditoría tampoco se modifica desde el panel
+            "AuditoriaTransaccion",
+            "AuditoriaDetalleCambio"
         };
         var forbiddenSecretProps = new[]
         {

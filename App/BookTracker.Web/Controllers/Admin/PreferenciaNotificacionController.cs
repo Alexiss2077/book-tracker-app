@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using BookTracker.Web.Data;
 using BookTracker.Web.Models;
+using BookTracker.Web.Infrastructure;
 
 namespace BookTracker.Web.Controllers_Admin
 {
@@ -85,8 +86,16 @@ namespace BookTracker.Web.Controllers_Admin
             if (ModelState.IsValid)
             {
                 _context.Add(preferenciaNotificacion);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
+                try
+                {
+                    await _context.SaveChangesAsync();
+                    return RedirectToAction(nameof(Index));
+                }
+                catch (DbUpdateException ex)
+                {
+                    // Valor único repetido, regla CHECK o llave foránea: se muestra el motivo en el formulario
+                    this.AddDbUpdateError(ex, _context);
+                }
             }
             ViewData["IdCanalNotificacion"] = new SelectList(_context.CanalNotificacion, "IdCanalNotificacion", "NombreCanal", preferenciaNotificacion.IdCanalNotificacion);
             ViewData["IdTipoEventoNotificacion"] = new SelectList(_context.TipoEventoNotificacion, "IdTipoEventoNotificacion", "NombreEvento", preferenciaNotificacion.IdTipoEventoNotificacion);
@@ -144,7 +153,14 @@ namespace BookTracker.Web.Controllers_Admin
                         throw;
                     }
                 }
-                return RedirectToAction(nameof(Index));
+                catch (DbUpdateException ex)
+                {
+                    this.AddDbUpdateError(ex, _context);
+                }
+                if (ModelState.IsValid)
+                {
+                    return RedirectToAction(nameof(Index));
+                }
             }
             ViewData["IdCanalNotificacion"] = new SelectList(_context.CanalNotificacion, "IdCanalNotificacion", "NombreCanal", preferenciaNotificacion.IdCanalNotificacion);
             ViewData["IdTipoEventoNotificacion"] = new SelectList(_context.TipoEventoNotificacion, "IdTipoEventoNotificacion", "NombreEvento", preferenciaNotificacion.IdTipoEventoNotificacion);

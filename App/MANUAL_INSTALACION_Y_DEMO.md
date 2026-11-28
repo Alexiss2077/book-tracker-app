@@ -57,7 +57,7 @@ Remove-Item Env:\BT_DEMO_PASSWORD
 ## 4. Ejecución de la Aplicación Web y Pruebas
 
 ```powershell
-# Compilar y ejecutar la suite completa de 60 pruebas (PostgreSQL 18 + SQL Server 2022)
+# Compilar y ejecutar la suite completa de 62 pruebas (PostgreSQL 18 + SQL Server 2022)
 dotnet test App\BookTracker.sln
 
 # Iniciar la aplicación ASP.NET Core MVC
@@ -150,6 +150,14 @@ La página `/Admin` exige al menos un permiso de personal y solo lista las tabla
 - Si otro registro activo ya ocupa un valor único (por ejemplo, el mismo nombre de usuario), la reactivación se rechaza con un mensaje y no se guarda nada.
 
 La prueba `AdminBajas_ListsAndReactivatesSoftDeletedRecords_OnBothEngines` hace el ciclo completo (baja → lista → reactivación → auditoría) en ambos motores.
+
+### 6.5 Tablas de solo lectura y errores de la base de datos en los formularios
+
+- **Solo lectura (9 tablas):** las 7 con secretos (credenciales, historial de credenciales, sesiones, tokens de recuperación, métodos 2FA, códigos de respaldo y dispositivos) y la bitácora de auditoría (`auditoria_transaccion` y `auditoria_detalle_cambio`). En el panel solo tienen lista y detalle: la bitácora la escribe el interceptor y nadie la puede crear, editar ni dar de baja (OWASP ASVS V7.3, permiso `AUD_CONSULTAR_BITACORA`).
+- **Valores por omisión:** los formularios *Crear* traen ya llenas las columnas con `DEFAULT` del DDL (por ejemplo `moneda = 'MXN'`, `es_privada = TRUE`, `prioridad = 3`) y la fecha/hora actual en las fechas obligatorias.
+- **Errores de la base:** si la base rechaza un alta o una edición (valor único repetido, regla `CHECK`, llave foránea o dato obligatorio), el formulario se vuelve a mostrar con el motivo y el nombre de la restricción, en vez de la página de error. Todos los errores de validación se listan arriba del formulario.
+
+La prueba `AllAdminCrud_OpenCreateEditDeleteAndReactivate_OnBothEngines` recorre los 100 CRUD en ambos motores: abre la lista y el detalle, guarda la edición sin cambios y comprueba que ningún valor cambió, crea un registro, lo da de baja y lo reactiva desde `/Admin/Bajas`.
 
 ---
 

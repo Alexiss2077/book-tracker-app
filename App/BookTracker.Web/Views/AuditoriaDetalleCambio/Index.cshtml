@@ -7,8 +7,7 @@
 <h1>Auditoría detalle cambio <small class="text-muted fs-5">&mdash; Lista</small></h1>
 
 <p>
-    <a asp-action="Create">Crear nuevo</a> |
-    <a href="~/Admin/Bajas/AuditoriaDetalleCambio">Ver dados de baja</a>
+    <span class="badge bg-secondary">Solo lectura</span>
 </p>
 <table class="table">
     <thead>
@@ -56,9 +55,7 @@
                 @Html.DisplayFor(modelItem => item.IdAuditoriaTransaccionNavigation.NombreTabla)
             </td>
             <td>
-                <a asp-action="Edit" asp-route-id="@item.IdAuditoriaDetalleCambio">Editar</a> |
-                <a asp-action="Details" asp-route-id="@item.IdAuditoriaDetalleCambio">Detalles</a> |
-                <a asp-action="Delete" asp-route-id="@item.IdAuditoriaDetalleCambio">Eliminar (baja lógica)</a>
+                <a asp-action="Details" asp-route-id="@item.IdAuditoriaDetalleCambio">Detalles</a>
             </td>
         </tr>
 }

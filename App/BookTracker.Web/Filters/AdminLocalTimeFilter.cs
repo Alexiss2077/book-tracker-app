@@ -45,9 +45,19 @@ public sealed class AdminLocalTimeFilter : IActionFilter, IResultFilter
     public void OnResultExecuting(ResultExecutingContext context)
     {
         // En un POST que vuelve a mostrar el formulario (validación fallida) los campos salen del ModelState: no se tocan
-        if (!IsAdminCrud(context.ActionDescriptor) ||
-            !HttpMethods.IsGet(context.HttpContext.Request.Method) ||
-            context.Result is not ViewResult { ViewData.Model: { } model })
+        if (!IsAdminCrud(context.ActionDescriptor) || !HttpMethods.IsGet(context.HttpContext.Request.Method))
+        {
+            return;
+        }
+
+        if (context.Result is ViewResult { ViewData.Model: null } createView &&
+            context.ActionDescriptor is ControllerActionDescriptor { ActionName: "Create" } cad &&
+            NewEntityWithDefaults(cad.ControllerName) is { } nuevo)
+        {
+            createView.ViewData.Model = nuevo;
+        }
+
+        if (context.Result is not ViewResult { ViewData.Model: { } model })
         {
             return;
         }
@@ -72,6 +82,35 @@ public sealed class AdminLocalTimeFilter : IActionFilter, IResultFilter
     }
 
     public void OnResultExecuted(ResultExecutedContext context) { }
+
+    /// <summary>
+    /// Formulario "Crear" con los valores por omisión del DDL (constructores de Models/EntityDefaults.cs)
+    /// y la fecha/hora actual en las fechas obligatorias, en lugar de campos vacíos o 0001-01-01.
+    /// </summary>
+    private static object? NewEntityWithDefaults(string controllerName)
+    {
+        var type = typeof(BookTracker.Web.Models.Usuario).Assembly.GetType($"{EntityNamespace}.{controllerName}");
+        if (type is null || type.GetConstructor(Type.EmptyTypes) is null)
+        {
+            return null;
+        }
+
+        var entity = Activator.CreateInstance(type)!;
+        var utcNow = DateTime.UtcNow;
+        foreach (var prop in type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.CanWrite))
+        {
+            if (prop.PropertyType == typeof(DateTime))
+            {
+                prop.SetValue(entity, utcNow); // se pasa a hora local más abajo, como cualquier fecha
+            }
+            else if (prop.PropertyType == typeof(DateOnly))
+            {
+                prop.SetValue(entity, DateOnly.FromDateTime(MexicoTime.ToLocal(utcNow)));
+            }
+        }
+
+        return entity;
+    }
 
     private static bool IsAdminCrud(Microsoft.AspNetCore.Mvc.Abstractions.ActionDescriptor descriptor) =>
         descriptor is ControllerActionDescriptor cad && cad.ControllerTypeInfo.Namespace == AdminControllersNamespace;

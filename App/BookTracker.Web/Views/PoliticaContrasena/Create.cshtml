@@ -11,7 +11,7 @@
 <div class="row">
     <div class="col-md-4">
         <form asp-action="Create">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div asp-validation-summary="All" class="text-danger"></div>
             <div class="form-group">
                 <label asp-for="IdRol" class="control-label">ID rol</label>
                 <select asp-for="IdRol" class ="form-control" asp-items="ViewBag.IdRol"><option value="">-- Seleccione --</option></select>
@@ -20,6 +20,36 @@
                 <label asp-for="Descripcion" class="control-label">Descripción</label>
                 <input asp-for="Descripcion" class="form-control" />
                 <span asp-validation-for="Descripcion" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="LongitudMinima" class="control-label">Longitud mínima</label>
+                <input asp-for="LongitudMinima" class="form-control" />
+                <span asp-validation-for="LongitudMinima" class="text-danger"></span>
+            </div>
+            <div class="form-group form-check">
+                <label class="form-check-label">
+                    <input class="form-check-input" asp-for="RequiereMayuscula" /> @Html.DisplayNameFor(model => model.RequiereMayuscula)
+                </label>
+            </div>
+            <div class="form-group form-check">
+                <label class="form-check-label">
+                    <input class="form-check-input" asp-for="RequiereNumero" /> @Html.DisplayNameFor(model => model.RequiereNumero)
+                </label>
+            </div>
+            <div class="form-group form-check">
+                <label class="form-check-label">
+                    <input class="form-check-input" asp-for="RequiereSimbolo" /> @Html.DisplayNameFor(model => model.RequiereSimbolo)
+                </label>
+            </div>
+            <div class="form-group">
+                <label asp-for="DiasVigencia" class="control-label">Días vigencia</label>
+                <input asp-for="DiasVigencia" class="form-control" />
+                <span asp-validation-for="DiasVigencia" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="MaxIntentosFallidos" class="control-label">Máx. intentos fallidos</label>
+                <input asp-for="MaxIntentosFallidos" class="form-control" />
+                <span asp-validation-for="MaxIntentosFallidos" class="text-danger"></span>
             </div>
             <div class="form-group">
                 <input type="submit" value="Crear nuevo" class="btn btn-primary" />

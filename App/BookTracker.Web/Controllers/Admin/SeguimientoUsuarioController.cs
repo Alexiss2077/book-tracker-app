@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using BookTracker.Web.Data;
 using BookTracker.Web.Models;
+using BookTracker.Web.Infrastructure;
 
 namespace BookTracker.Web.Controllers_Admin
 {
@@ -83,8 +84,16 @@ namespace BookTracker.Web.Controllers_Admin
             if (ModelState.IsValid)
             {
                 _context.Add(seguimientoUsuario);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
+                try
+                {
+                    await _context.SaveChangesAsync();
+                    return RedirectToAction(nameof(Index));
+                }
+                catch (DbUpdateException ex)
+                {
+                    // Valor único repetido, regla CHECK o llave foránea: se muestra el motivo en el formulario
+                    this.AddDbUpdateError(ex, _context);
+                }
             }
             ViewData["IdUsuarioSeguido"] = new SelectList(_context.Usuario, "IdUsuario", "NombreUsuario", seguimientoUsuario.IdUsuarioSeguido);
             ViewData["IdUsuarioSeguidor"] = new SelectList(_context.Usuario, "IdUsuario", "NombreUsuario", seguimientoUsuario.IdUsuarioSeguidor);
@@ -140,7 +149,14 @@ namespace BookTracker.Web.Controllers_Admin
                         throw;
                     }
                 }
-                return RedirectToAction(nameof(Index));
+                catch (DbUpdateException ex)
+                {
+                    this.AddDbUpdateError(ex, _context);
+                }
+                if (ModelState.IsValid)
+                {
+                    return RedirectToAction(nameof(Index));
+                }
             }
             ViewData["IdUsuarioSeguido"] = new SelectList(_context.Usuario, "IdUsuario", "NombreUsuario", seguimientoUsuario.IdUsuarioSeguido);
             ViewData["IdUsuarioSeguidor"] = new SelectList(_context.Usuario, "IdUsuario", "NombreUsuario", seguimientoUsuario.IdUsuarioSeguidor);

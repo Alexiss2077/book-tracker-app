@@ -6,7 +6,7 @@ public sealed record AdminEntityNavItem(
     string ControllerName,
     string DisplayName,
     string PermissionCode,
-    bool IsSecretReadOnly);
+    bool IsReadOnly);
 
 public sealed record AdminSubmoduleGroup(
     string Code,
@@ -268,8 +268,8 @@ public static class AdminCatalogRegistry
         ]),
         new("B9", "Auditoría, sincronización y portabilidad", "Estudiante B (Gabriela Natalia De León Alvarez)",
         [
-            new(97, "auditoria_transaccion", "AuditoriaTransaccion", "Auditoría de transacciones", "AUD_CONSULTAR_BITACORA", false),
-            new(98, "auditoria_detalle_cambio", "AuditoriaDetalleCambio", "Detalle de cambios", "AUD_CONSULTAR_BITACORA", false),
+            new(97, "auditoria_transaccion", "AuditoriaTransaccion", "Auditoría de transacciones (solo lectura)", "AUD_CONSULTAR_BITACORA", true),
+            new(98, "auditoria_detalle_cambio", "AuditoriaDetalleCambio", "Detalle de cambios (solo lectura)", "AUD_CONSULTAR_BITACORA", true),
             new(99, "sincronizacion_dispositivo", "SincronizacionDispositivo", "Sincronización dispositivos", "AUD_CONSULTAR_BITACORA", false),
             new(100, "exportacion_datos", "ExportacionDatos", "Exportaciones de datos", "AUD_CONSULTAR_BITACORA", false)
         ])

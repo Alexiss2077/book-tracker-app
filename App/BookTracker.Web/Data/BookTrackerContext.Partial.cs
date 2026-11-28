@@ -22,6 +22,27 @@ public partial class BookTrackerContext
     {
         ApplyGlobalSoftDeleteFilter(modelBuilder);
         ApplyNeutralDefaults(modelBuilder);
+        SendExplicitValuesForValueTypeDefaults(modelBuilder);
+    }
+
+    /// <summary>
+    /// Columnas bool/int con DEFAULT (por ejemplo es_privada DEFAULT TRUE): EF Core omitía el valor en el INSERT
+    /// cuando era false/0 y la BD guardaba su DEFAULT, así que no se podía crear una nota pública ni una preferencia
+    /// deshabilitada. Ahora EF siempre envía el valor; el valor por omisión lo ponen los constructores
+    /// de Models/EntityDefaults.cs (los mismos del DDL).
+    /// </summary>
+    private static void SendExplicitValuesForValueTypeDefaults(ModelBuilder modelBuilder)
+    {
+        foreach (var property in modelBuilder.Model.GetEntityTypes().SelectMany(t => t.GetProperties()))
+        {
+            if (property.ClrType.IsValueType &&
+                Nullable.GetUnderlyingType(property.ClrType) is null &&
+                !property.IsKey() &&
+                property.GetDefaultValue() is not null)
+            {
+                property.ValueGenerated = Microsoft.EntityFrameworkCore.Metadata.ValueGenerated.Never;
+            }
+        }
     }
 
     private static void ApplyGlobalSoftDeleteFilter(ModelBuilder modelBuilder)

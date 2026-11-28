@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using BookTracker.Web.Data;
 using BookTracker.Web.Models;
+using BookTracker.Web.Infrastructure;
 
 namespace BookTracker.Web.Controllers_Admin
 {
@@ -87,8 +88,16 @@ namespace BookTracker.Web.Controllers_Admin
             if (ModelState.IsValid)
             {
                 _context.Add(edicion);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
+                try
+                {
+                    await _context.SaveChangesAsync();
+                    return RedirectToAction(nameof(Index));
+                }
+                catch (DbUpdateException ex)
+                {
+                    // Valor único repetido, regla CHECK o llave foránea: se muestra el motivo en el formulario
+                    this.AddDbUpdateError(ex, _context);
+                }
             }
             ViewData["IdEditorial"] = new SelectList(_context.Editorial, "IdEditorial", "NombreEditorial", edicion.IdEditorial);
             ViewData["IdFormatoLibro"] = new SelectList(_context.FormatoLibro, "IdFormatoLibro", "NombreFormato", edicion.IdFormatoLibro);
@@ -148,7 +157,14 @@ namespace BookTracker.Web.Controllers_Admin
                         throw;
                     }
                 }
-                return RedirectToAction(nameof(Index));
+                catch (DbUpdateException ex)
+                {
+                    this.AddDbUpdateError(ex, _context);
+                }
+                if (ModelState.IsValid)
+                {
+                    return RedirectToAction(nameof(Index));
+                }
             }
             ViewData["IdEditorial"] = new SelectList(_context.Editorial, "IdEditorial", "NombreEditorial", edicion.IdEditorial);
             ViewData["IdFormatoLibro"] = new SelectList(_context.FormatoLibro, "IdFormatoLibro", "NombreFormato", edicion.IdFormatoLibro);
