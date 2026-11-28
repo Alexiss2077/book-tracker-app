@@ -44,7 +44,7 @@
             <div class="card-header d-flex justify-content-between align-items-center">
                 <span>
                     <strong>#@imp.IdImportacionBiblioteca &mdash; @imp.NombreArchivo</strong>
-                    (@imp.OrigenPlataforma) &middot; @imp.FechaImportacion.ToString("yyyy-MM-dd HH:mm") UTC
+                    (@imp.OrigenPlataforma) &middot; @MexicoTime.Format(imp.FechaImportacion)
                 </span>
                 <span class="badge bg-dark">@imp.EstadoImportacion (@imp.FilasExitosas / @imp.TotalFilas exitosas)</span>
             </div>

@@ -46,7 +46,7 @@ public sealed class ClubCommunityService : IClubCommunityService
     {
         DateTimeKind.Utc => value,
         DateTimeKind.Local => value.ToUniversalTime(),
-        _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
+        _ => BookTracker.Web.Infrastructure.MexicoTime.ToUtc(value) // datetime-local del formulario: hora del centro de México
     };
 
     public async Task<ClubsCommunityDashboardViewModel> GetDashboardAsync(long viewerUserId, CancellationToken cancellationToken = default)

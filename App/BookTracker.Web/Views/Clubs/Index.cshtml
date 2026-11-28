@@ -98,7 +98,7 @@
                                     <input type="hidden" name="IdClubLectura" value="@club.IdClubLectura" />
                                     <input type="hidden" name="IdLibroClub" value="@club.LibroClubActualId" />
                                     <div class="col-md-4"><input name="TituloReunion" class="form-control form-control-sm" placeholder="Título reunión..." required /></div>
-                                    <div class="col-md-3"><input name="FechaReunion" type="datetime-local" value="@DateTime.UtcNow.AddDays(3).ToString("yyyy-MM-ddTHH:mm")" class="form-control form-control-sm" required /></div>
+                                    <div class="col-md-3"><input name="FechaReunion" type="datetime-local" value="@MexicoTime.ToLocal(DateTime.UtcNow.AddDays(3)).ToString("yyyy-MM-ddTHH:mm")" class="form-control form-control-sm" required /></div>
                                     <div class="col-md-2"><select name="Modalidad" class="form-select form-select-sm"><option value="VIRTUAL">VIRTUAL</option><option value="PRESENCIAL">PRESENCIAL</option></select></div>
                                     <div class="col-md-3 d-grid"><button type="submit" class="btn btn-primary btn-sm">Convocar S05</button></div>
                                 </form>
@@ -111,7 +111,7 @@
                             @foreach (var r in club.Reuniones)
                             {
                                 <div class="d-flex flex-wrap justify-content-between align-items-center small border-bottom py-1 gap-2">
-                                    <span><strong>@r.TituloReunion</strong> · @r.FechaReunion.ToString("yyyy-MM-dd HH:mm") · @r.Modalidad · Confirmados: @r.TotalConfirmados</span>
+                                    <span><strong>@r.TituloReunion</strong> · @MexicoTime.Format(r.FechaReunion) · @r.Modalidad · Confirmados: @r.TotalConfirmados</span>
                                     @if (club.EsMiembro)
                                     {
                                         <form asp-action="ConfirmAttendance" method="post" class="d-flex gap-1">
@@ -163,8 +163,8 @@
                         @Html.AntiForgeryToken()
                         <div class="col-8"><input name="nombreReto" class="form-control form-control-sm" placeholder="Nuevo reto..." required /></div>
                         <div class="col-4"><input name="metaLibros" type="number" min="1" value="5" class="form-control form-control-sm" required /></div>
-                        <div class="col-6"><input name="fechaInicio" type="date" value="@DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd")" class="form-control form-control-sm" required /></div>
-                        <div class="col-6"><input name="fechaFin" type="date" value="@DateOnly.FromDateTime(DateTime.UtcNow.AddDays(60)).ToString("yyyy-MM-dd")" class="form-control form-control-sm" required /></div>
+                        <div class="col-6"><input name="fechaInicio" type="date" value="@DateOnly.FromDateTime(MexicoTime.ToLocal(DateTime.UtcNow)).ToString("yyyy-MM-dd")" class="form-control form-control-sm" required /></div>
+                        <div class="col-6"><input name="fechaFin" type="date" value="@DateOnly.FromDateTime(MexicoTime.ToLocal(DateTime.UtcNow).AddDays(60)).ToString("yyyy-MM-dd")" class="form-control form-control-sm" required /></div>
                         <div class="col-12 d-grid"><button type="submit" class="btn btn-dark btn-sm">Crear reto</button></div>
                     </form>
                     @foreach (var ch in Model.Retos)

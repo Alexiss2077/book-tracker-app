@@ -136,7 +136,7 @@
                                         <tr>
                                             <td><code>CONS-@c.FechaAceptacion.Year-@c.IdConsentimientoPrivacidad</code></td>
                                             <td>@c.IdVersionAvisoPrivacidadNavigation?.NumeroVersion</td>
-                                            <td class="small">@c.FechaAceptacion.ToString("yyyy-MM-dd HH:mm")</td>
+                                            <td class="small">@MexicoTime.Format(c.FechaAceptacion)</td>
                                             <td class="small"><code>@c.IpAceptacion</code></td>
                                         </tr>
                                     }

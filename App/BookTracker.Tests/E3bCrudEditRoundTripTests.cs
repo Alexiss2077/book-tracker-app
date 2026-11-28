@@ -4,6 +4,7 @@ using System.Text.Encodings.Web;
 using System.Text.RegularExpressions;
 using BookTracker.Web.Configuration;
 using BookTracker.Web.Data;
+using BookTracker.Web.Infrastructure;
 using BookTracker.Web.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -166,6 +167,61 @@ public class E3bCrudEditRoundTripTests
 
             var restore = await PostEditAsync(client, controller, id, original ?? string.Empty);
             Assert.Equal(HttpStatusCode.Redirect, restore.StatusCode);
+        }
+
+        await AssertAdminShowsAndSavesMexicoLocalTimeAsync(factory, client, engine);
+    }
+
+    /// <summary>
+    /// La BD guarda UTC; el panel debe mostrar y capturar la hora del centro de México (UTC-6)
+    /// y guardar sin desfasar la hora al editar otro campo.
+    /// </summary>
+    private static async Task AssertAdminShowsAndSavesMexicoLocalTimeAsync(WebApplicationFactory<Program> factory, HttpClient client, string engine)
+    {
+        var knownUtc = new DateTime(2026, 11, 28, 17, 23, 27, DateTimeKind.Utc); // = 11:23:27 en Monclova
+        DateTime? originalAcceso;
+        string? originalDescripcion;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+            var u = await db.Usuario.FirstAsync(x => x.IdUsuario == 7);
+            originalAcceso = u.UltimoAcceso;
+            originalDescripcion = u.Descripcion;
+            u.UltimoAcceso = knownUtc;
+            await db.SaveChangesAsync();
+        }
+
+        try
+        {
+            var details = await client.GetStringAsync("/Admin/Usuario/Details/7");
+            var localShown = MexicoTime.ToLocal(knownUtc);
+            Assert.Equal(new DateTime(2026, 11, 28, 11, 23, 27), localShown);
+            Assert.Contains("11:23:27", details);
+            Assert.DoesNotContain("05:23:27", details);
+
+            var edit = await client.GetStringAsync("/Admin/Usuario/Edit/7");
+            var inputValue = ParseForm(edit).First(f => f.Key == "UltimoAcceso").Value;
+            Assert.Equal(localShown, DateTime.Parse(inputValue, System.Globalization.CultureInfo.InvariantCulture));
+
+            var resp = await PostEditAsync(client, "Usuario", 7, "Prueba de hora local E3b");
+            Assert.Equal(HttpStatusCode.Redirect, resp.StatusCode);
+
+            using var scope = factory.Services.CreateScope();
+            var saved = await scope.ServiceProvider.GetRequiredService<BookTrackerContext>()
+                .Usuario.Where(x => x.IdUsuario == 7).Select(x => x.UltimoAcceso).FirstAsync();
+            Assert.NotNull(saved);
+            var savedUtc = DateTime.SpecifyKind(saved!.Value, DateTimeKind.Utc);
+            Assert.True(Math.Abs((savedUtc - knownUtc).TotalSeconds) < 1,
+                $"[{engine}] la hora se desfasó al guardar: esperado {knownUtc:O}, guardado {saved:O}");
+        }
+        finally
+        {
+            using var scope = factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+            var u = await db.Usuario.FirstAsync(x => x.IdUsuario == 7);
+            u.UltimoAcceso = originalAcceso;
+            u.Descripcion = originalDescripcion;
+            await db.SaveChangesAsync();
         }
     }
 }

@@ -142,7 +142,7 @@
                                 <div>
                                     <strong>@n.Titulo</strong>
                                     <span class="badge @(n.Leida ? "bg-secondary" : "bg-primary")">@(n.Leida ? "Leída" : "Nueva")</span>
-                                    <div class="small text-muted">@n.Evento · @n.Canal · @n.FechaEnvio.ToString("yyyy-MM-dd HH:mm") UTC</div>
+                                    <div class="small text-muted">@n.Evento · @n.Canal · @MexicoTime.Format(n.FechaEnvio)</div>
                                 </div>
                                 @if (!n.Leida)
                                 {
@@ -174,7 +174,7 @@
                                         <span class="badge @(l.Obtenido ? "bg-success" : "bg-secondary")">+@l.Puntos</span>
                                     </div>
                                     <div class="small text-muted">@l.Criterio</div>
-                                    <div class="small mt-1">@(l.Obtenido ? $"Obtenido: {l.FechaObtencion:yyyy-MM-dd}" : "Pendiente")</div>
+                                    <div class="small mt-1">@(l.Obtenido ? $"Obtenido: {MexicoTime.Format(l.FechaObtencion, "yyyy-MM-dd")}" : "Pendiente")</div>
                                 </div>
                             </div>
                         }
@@ -191,7 +191,7 @@
                             @foreach (var mp in Model.MovimientosPuntos)
                             {
                                 <tr>
-                                    <td>@mp.FechaMovimiento.ToString("yyyy-MM-dd")</td>
+                                    <td>@MexicoTime.Format(mp.FechaMovimiento, "yyyy-MM-dd")</td>
                                     <td>@mp.TipoMovimiento</td>
                                     <td><strong>+@mp.CantidadPuntos</strong></td>
                                     <td>@mp.Motivo</td>
