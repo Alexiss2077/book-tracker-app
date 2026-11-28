@@ -6,22 +6,22 @@ flowchart TB
 
     subgraph DMZ["Nivel 2: DMZ y Servidor de Aplicaciones Corporativo"]
         Node_Web["Servidor Web Inverso Nginx<br/>Terminacion TLS 1.3 con HSTS"]
-        Node_API["Servidor de Aplicaciones REST<br/>Logica de Negocio Book Tracker"]
-        Node_Crypto["Modulo Criptografico Local<br/>Libreria Argon2id y bcrypt"]
+        Node_API["Servidor de Aplicaciones ASP.NET Core MVC<br/>Kestrel .NET 10 + EF Core 10 (Hot-Swap)"]
+        Node_Crypto["CryptoService C#<br/>Argon2id, bcrypt, AES-256-GCM y SHA-256"]
     end
 
     subgraph DataCenter["Nivel 3: Granja de Servidores de Base de Datos Multi-SGBD"]
-        subgraph Svr_MSSQL["Servidor BD Comercial (Windows Server 2022)"]
+        subgraph Svr_MSSQL["BD Comercial (Windows Server 2022)"]
             Inst_MSSQL[("Instancia SQL Server 2022<br/>TDE Activo - Puerto 1433")]
         end
-        subgraph Svr_Postgres["Servidor BD Software Libre (Ubuntu Linux)"]
+        subgraph Svr_Postgres["BD Software Libre (Ubuntu Linux)"]
             Inst_PG[("Instancia PostgreSQL 18<br/>sslmode=verify-full - Puerto 5432")]
         end
     end
 
     N_PC -->|"HTTPS TLS 1.3 (Puerto 443)"| Node_Web
     N_Movil -->|"HTTPS TLS 1.3 (Puerto 443)"| Node_Web
-    Node_Web -->|"Proxy Inverso Unix Socket"| Node_API
+    Node_Web -->|"Proxy Inverso HTTP (Kestrel)"| Node_API
     Node_API --- Node_Crypto
 
     Node_API -->|"Conexion TDS Cifrada (Puerto 1433)"| Inst_MSSQL

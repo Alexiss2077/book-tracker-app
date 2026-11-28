@@ -1,6 +1,15 @@
 @model BookTracker.Web.Models.Security.Enable2faViewModel
 @{
     ViewData["Title"] = "Configurar 2FA (TOTP)";
+    string? qrDataUri = null;
+    if (!string.IsNullOrWhiteSpace(Model.OtpAuthUri))
+    {
+        // QR generado en el servidor (PNG en memoria); el secreto no sale hacia servicios externos
+        using var qrGenerator = new QRCoder.QRCodeGenerator();
+        using var qrData = qrGenerator.CreateQrCode(Model.OtpAuthUri, QRCoder.QRCodeGenerator.ECCLevel.Q);
+        var qrPng = new QRCoder.PngByteQRCode(qrData).GetGraphic(6);
+        qrDataUri = "data:image/png;base64," + Convert.ToBase64String(qrPng);
+    }
 }
 
 <div class="container py-4">
@@ -31,7 +40,14 @@
                     }
                     else
                     {
-                        <p class="small text-muted">Configura tu aplicación autenticadora (Google Authenticator / FreeOTP) con este secreto cifrado con AES-256-GCM en servidor:</p>
+                        <p class="small text-muted">Escanea el código QR con tu aplicación autenticadora (Google Authenticator, Microsoft Authenticator o FreeOTP). El secreto se guarda cifrado con AES-256-GCM en el servidor. No recargues la página antes de activar: cada carga genera un secreto nuevo.</p>
+                        @if (qrDataUri is not null)
+                        {
+                            <div class="text-center mb-3">
+                                <img src="@qrDataUri" alt="Código QR para configurar la aplicación autenticadora" width="220" height="220" class="border rounded p-2 bg-white" id="totp-qr" />
+                            </div>
+                        }
+                        <p class="small text-muted mb-1">¿No puedes escanear? Captura manualmente el secreto:</p>
                         <div class="alert alert-light border small">
                             <div><strong>Secreto Base32:</strong> <code>@Model.SecretBase32</code></div>
                             <div class="mt-1 text-break"><strong>URI OtpAuth:</strong> <code>@Model.OtpAuthUri</code></div>

@@ -13,16 +13,10 @@
 <body>
     <header>
         @{
-            var hasAdminAccess = User.Identity?.IsAuthenticated == true && (
-                User.IsInRole("ADMIN_SISTEMA") ||
-                User.IsInRole("OFICIAL_PRIVACIDAD") ||
-                User.IsInRole("MODERADOR_CLUB") ||
-                User.IsInRole("CURADOR_CATALOGO") ||
-                (await AuthorizationService.AuthorizeAsync(User, null, "Permiso:AUD_CONSULTAR_BITACORA")).Succeeded ||
-                (await AuthorizationService.AuthorizeAsync(User, null, "Permiso:SEC_GESTION_USUARIOS")).Succeeded ||
-                (await AuthorizationService.AuthorizeAsync(User, null, "Permiso:ARCO_RESOLVER")).Succeeded ||
-                (await AuthorizationService.AuthorizeAsync(User, null, "Permiso:CAT_EDITAR_LIBRO")).Succeeded ||
-                (await AuthorizationService.AuthorizeAsync(User, null, "Permiso:CLU_MODERAR_FORO")).Succeeded);
+            var grantedPermissions = await BookTracker.Web.Security.AdminAreaAccess.GetGrantedPermissionsAsync(AuthorizationService, User, Context);
+            var hasAdminAccess = BookTracker.Web.Security.AdminAreaAccess.HasStaffAccess(grantedPermissions);
+            var canHotSwap = grantedPermissions.Contains("SEC_GESTION_USUARIOS");
+            var visibleSubmodules = BookTracker.Web.Security.AdminAreaAccess.VisibleSubmodules(grantedPermissions);
         }
         <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
             <div class="container-fluid">
@@ -73,10 +67,13 @@
                                 <a class="nav-link dropdown-toggle text-dark" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Administración</a>
                                 <ul class="dropdown-menu" style="max-height: 75vh; overflow-y: auto; min-width: 280px;">
                                     <li><a class="dropdown-item fw-semibold" asp-controller="Admin" asp-action="Index">Panel A1–B9</a></li>
-                                    <li><a class="dropdown-item" asp-controller="HotSwap" asp-action="Index">Hot-Swap</a></li>
+                                    @if (canHotSwap)
+                                    {
+                                        <li><a class="dropdown-item" asp-controller="HotSwap" asp-action="Index">Hot-Swap</a></li>
+                                    }
                                     <li><hr class="dropdown-divider" /></li>
                                     <li><h6 class="dropdown-header text-uppercase">Submódulos</h6></li>
-                                    @foreach (var group in BookTracker.Web.Services.AdminCatalogRegistry.Submodules)
+                                    @foreach (var group in visibleSubmodules)
                                     {
                                         <li><h6 class="dropdown-header">@group.Code · @group.Title</h6></li>
                                         @foreach (var item in group.Entities)

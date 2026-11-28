@@ -8,10 +8,13 @@
 <div class="container py-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
         <div>
-            <h1 class="h3 mb-1">Panel de Administración — 100 Tablas (A1–A9 y B1–B9)</h1>
+            <h1 class="h3 mb-1">Panel de Administración — @Model.Sum(g => g.Entities.Count) de 100 Tablas (A1–A9 y B1–B9)</h1>
             <p class="text-muted mb-0">Deslinde 50/50 conforme al Diccionario de Datos. Las 7 entidades con secretos muestran únicamente vista de solo lectura (sin hash, token, secreto ni huella).</p>
         </div>
-        <a asp-controller="HotSwap" asp-action="Index" class="btn btn-outline-primary">Hot-Swap Multi-SGBD</a>
+        @if (ViewData["CanHotSwap"] is true)
+        {
+            <a asp-controller="HotSwap" asp-action="Index" class="btn btn-outline-primary">Hot-Swap Multi-SGBD</a>
+        }
     </div>
 
     <div class="row g-4">

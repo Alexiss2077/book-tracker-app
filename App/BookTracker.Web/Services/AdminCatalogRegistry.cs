@@ -275,6 +275,15 @@ public static class AdminCatalogRegistry
         ])
     ];
 
+    public static AdminEntityNavItem? FindByController(string? controllerName) =>
+        string.IsNullOrWhiteSpace(controllerName)
+            ? null
+            : EntityByController.Value.GetValueOrDefault(controllerName);
+
+    private static readonly Lazy<Dictionary<string, AdminEntityNavItem>> EntityByController = new(() =>
+        Submodules.SelectMany(s => s.Entities)
+            .ToDictionary(e => e.ControllerName, StringComparer.OrdinalIgnoreCase));
+
     private static readonly Lazy<HashSet<string>> EntityControllerSet = new(() =>
         Submodules.SelectMany(s => s.Entities)
             .Select(e => e.ControllerName)

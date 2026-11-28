@@ -20,3 +20,6 @@ appsettings.*.local.json
 # App runtime data (ARCO exports / temp files)
 App/BookTracker.Web/App_Data/
 App_Data/
+
+# Registros locales de verificacion
+_claude_logs/

@@ -2,14 +2,9 @@
 @{
     ViewData["Title"] = "Inicio";
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
-    var hasAdminAccess = isAuthenticated && (
-        User.IsInRole("ADMIN_SISTEMA") ||
-        User.IsInRole("OFICIAL_PRIVACIDAD") ||
-        User.IsInRole("MODERADOR_CLUB") ||
-        User.IsInRole("CURADOR_CATALOGO") ||
-        (await AuthorizationService.AuthorizeAsync(User, null, "Permiso:AUD_CONSULTAR_BITACORA")).Succeeded ||
-        (await AuthorizationService.AuthorizeAsync(User, null, "Permiso:SEC_GESTION_USUARIOS")).Succeeded ||
-        (await AuthorizationService.AuthorizeAsync(User, null, "Permiso:ARCO_RESOLVER")).Succeeded);
+    var grantedPermissions = await BookTracker.Web.Security.AdminAreaAccess.GetGrantedPermissionsAsync(AuthorizationService, User, Context);
+    var hasAdminAccess = isAuthenticated && BookTracker.Web.Security.AdminAreaAccess.HasStaffAccess(grantedPermissions);
+    var canHotSwap = grantedPermissions.Contains("SEC_GESTION_USUARIOS");
 }
 
 <div class="container py-4">
@@ -99,7 +94,10 @@
                         </p>
                         <div class="d-flex gap-2 mt-2">
                             <a class="btn btn-dark btn-sm" asp-controller="Admin" asp-action="Index">Admin (A1–B9)</a>
-                            <a class="btn btn-outline-dark btn-sm" asp-controller="HotSwap" asp-action="Index">Hot-Swap</a>
+                            @if (canHotSwap)
+                            {
+                                <a class="btn btn-outline-dark btn-sm" asp-controller="HotSwap" asp-action="Index">Hot-Swap</a>
+                            }
                         </div>
                     </div>
                 </div>

@@ -610,6 +610,64 @@ public class E5PrivacyArcoTests
         }
     }
 
+    [Theory]
+    [InlineData(HotSwapOptions.PostgresEngine)]
+    [InlineData(HotSwapOptions.SqlServerEngine)]
+    public async Task AdminArea_ReaderPermissionsDoNotGrantAdminCrud_OnlyStaff_OnBothEngines(string engine)
+    {
+        await using var factory = CreateDbBackedAuthFactory(engine);
+
+        long lectorId, curadorId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<BookTrackerContext>();
+            var rolesByUser = (await db.UsuarioRol
+                    .Select(ur => new { ur.IdUsuario, ur.IdRolNavigation.CodigoRol })
+                    .ToListAsync())
+                .GroupBy(x => x.IdUsuario)
+                .ToDictionary(g => g.Key, g => g.Select(x => x.CodigoRol).ToHashSet());
+
+            // Usuarios con un solo rol, para que la prueba no dependa de roles adicionales
+            lectorId = rolesByUser.First(kv => kv.Value.SetEquals(new[] { "LECTOR_ESTANDAR" })).Key;
+            curadorId = rolesByUser.First(kv => kv.Value.SetEquals(new[] { "CURADOR_CATALOGO" })).Key;
+        }
+
+        HttpClient ClientFor(long actorId)
+        {
+            var c = CreateHttpsClient(factory);
+            c.DefaultRequestHeaders.Add("X-Db-Actor-Id", actorId.ToString());
+            return c;
+        }
+
+        // 1. LECTOR_ESTANDAR: usa sus módulos, pero no el panel ni los CRUD administrativos (registros de otros usuarios)
+        var lector = ClientFor(lectorId);
+        Assert.Equal(HttpStatusCode.OK, (await lector.GetAsync("/Reading")).StatusCode);
+        foreach (var url in new[] { "/Admin", "/Admin/SesionLectura", "/Admin/SesionLectura/Edit/1", "/Admin/Cita", "/Admin/Nota", "/Admin/Resena", "/Admin/EjemplarUsuario", "/Admin/Libro" })
+        {
+            Assert.True((await lector.GetAsync(url)).StatusCode == HttpStatusCode.Forbidden, $"LECTOR_ESTANDAR no debe abrir {url} ({engine}).");
+        }
+        Assert.DoesNotContain("Administración", WebUtility.HtmlDecode(await lector.GetStringAsync("/Reading")));
+
+        // 2. CURADOR_CATALOGO: administra el catálogo, pero no datos personales de lectura ni usuarios
+        var curador = ClientFor(curadorId);
+        Assert.Equal(HttpStatusCode.OK, (await curador.GetAsync("/Admin")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await curador.GetAsync("/Admin/Libro")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await curador.GetAsync("/Admin/SesionLectura")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await curador.GetAsync("/Admin/Usuario")).StatusCode);
+
+        // 3. gabriela_deleon (OFICIAL_PRIVACIDAD + LECTOR_PREMIUM): ARCO sí; sesiones ajenas y Hot-Swap no
+        var gabriela = ClientFor(2);
+        Assert.Equal(HttpStatusCode.OK, (await gabriela.GetAsync("/Admin")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await gabriela.GetAsync("/Admin/SolicitudArco")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await gabriela.GetAsync("/Admin/SesionLectura")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await gabriela.GetAsync("/Admin/HotSwap")).StatusCode);
+
+        // 4. ADMIN_SISTEMA conserva el acceso completo
+        var admin = ClientFor(1);
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/Admin/SesionLectura")).StatusCode);
+        Assert.Contains("/Admin/Usuario", WebUtility.HtmlDecode(await admin.GetStringAsync("/Admin")));
+    }
+
     private sealed class SessionHeaderAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
     {
         public SessionHeaderAuthHandler(

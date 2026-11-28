@@ -135,6 +135,8 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddControllersWithViews(options =>
 {
     options.Filters.AddService<PrivacyReacceptanceFilter>();
+    // Panel /Admin y 100 CRUD: solo personal autorizado (los permisos de lector no bastan)
+    options.Filters.Add<AdminAreaAuthorizationFilter>();
 });
 
 var app = builder.Build();
