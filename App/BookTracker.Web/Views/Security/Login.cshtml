@@ -1,48 +1,66 @@
 @model BookTracker.Web.Models.Security.LoginViewModel
 @{
     ViewData["Title"] = "Iniciar sesión";
+    Layout = "_AuthLayout";
 }
 
-<div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-md-5">
-            <div class="card shadow-sm">
-                <div class="card-header bg-dark text-white">
-                    <h1 class="h5 mb-0">Iniciar sesión en Book Tracker</h1>
+<div class="bt-auth-grid">
+    <section class="bt-auth-card">
+        <div class="bt-eyebrow mb-2">Acceso a la plataforma</div>
+        <h1>Iniciar sesión</h1>
+        <p class="bt-lead">Introduce tus credenciales para acceder a tu biblioteca.</p>
+
+        @if (TempData["SecurityNotice"] is string notice)
+        {
+            <div class="alert alert-success">@notice</div>
+        }
+
+        <form asp-action="Login" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="CorreoOUsuario" class="form-label"></label>
+                <div class="bt-input-icon">
+                    <i class="bi bi-person"></i>
+                    <input asp-for="CorreoOUsuario" class="form-control" autocomplete="username" placeholder="usuario o correo@dominio.mx" />
                 </div>
-                <div class="card-body">
-                    @if (TempData["SecurityNotice"] is string notice)
-                    {
-                        <div class="alert alert-success">@notice</div>
-                    }
-
-                    <form asp-action="Login" method="post">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" asp-for="ReturnUrl" />
-                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-
-                        <div class="mb-3">
-                            <label asp-for="CorreoOUsuario" class="form-label"></label>
-                            <input asp-for="CorreoOUsuario" class="form-control" autocomplete="username" />
-                            <span asp-validation-for="CorreoOUsuario" class="text-danger"></span>
-                        </div>
-
-                        <div class="mb-3">
-                            <label asp-for="Contrasena" class="form-label"></label>
-                            <input asp-for="Contrasena" class="form-control" autocomplete="current-password" />
-                            <span asp-validation-for="Contrasena" class="text-danger"></span>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary w-100">Entrar</button>
-                    </form>
-                </div>
-                <div class="card-footer d-flex justify-content-between small">
-                    <a asp-action="Register">Crear cuenta</a>
-                    <a asp-action="ForgotPassword">¿Olvidaste tu contraseña?</a>
-                </div>
+                <span asp-validation-for="CorreoOUsuario" class="text-danger small"></span>
             </div>
-        </div>
-    </div>
+
+            <div class="mb-2">
+                <label asp-for="Contrasena" class="form-label"></label>
+                <div class="bt-input-icon">
+                    <i class="bi bi-lock"></i>
+                    <input asp-for="Contrasena" class="form-control pe-5" autocomplete="current-password" />
+                    <button type="button" class="bt-reveal" data-reveal="#Contrasena" aria-label="Mostrar u ocultar contraseña"><i class="bi bi-eye"></i></button>
+                </div>
+                <span asp-validation-for="Contrasena" class="text-danger small"></span>
+            </div>
+
+            <div class="d-flex justify-content-end mb-4">
+                <a class="small" asp-action="ForgotPassword">¿Olvidaste tu contraseña?</a>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2">Iniciar sesión <i class="bi bi-arrow-right ms-1"></i></button>
+        </form>
+
+        <p class="small text-muted text-center mt-4 mb-0">¿No tienes cuenta? <a asp-action="Register">Crear cuenta</a></p>
+    </section>
+
+    <aside class="bt-auth-side">
+        <div class="bt-eyebrow">Protección de tu cuenta</div>
+        <h2 class="mb-1"><i class="bi bi-shield-check me-2"></i>Verificación en dos pasos</h2>
+        <p class="small mb-1">Si activaste 2FA, después de tu contraseña te pediremos el código de 6 dígitos de tu app autenticadora.</p>
+        <ul>
+            <li><i class="bi bi-key"></i><span>Contraseñas guardadas solo como hash Argon2id; nunca en texto claro.</span></li>
+            <li><i class="bi bi-phone"></i><span>Códigos TOTP de 30 segundos y códigos de respaldo de un solo uso.</span></li>
+            <li><i class="bi bi-cookie"></i><span>Sesión en cookie HttpOnly, Secure y SameSite=Strict.</span></li>
+            <li><i class="bi bi-hourglass-split"></i><span>Bloqueo temporal tras varios intentos fallidos.</span></li>
+            <li><i class="bi bi-person-vcard"></i><span>Tus datos personales protegidos conforme a la LFPDPPP y derechos ARCO.</span></li>
+        </ul>
+    </aside>
 </div>
 
 @section Scripts {

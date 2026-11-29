@@ -1,31 +1,45 @@
 @model BookTracker.Web.Models.Security.Verify2faViewModel
 @{
     ViewData["Title"] = "Verificación en dos pasos (2FA)";
+    Layout = "_AuthLayout";
 }
 
-<div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-md-5">
-            <div class="card shadow-sm">
-                <div class="card-header bg-dark text-white">
-                    <h1 class="h5 mb-0">Verificación 2FA (TOTP o código de respaldo)</h1>
-                </div>
-                <div class="card-body">
-                    <form asp-action="Verify2fa" method="post">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" asp-for="ReturnUrl" />
-                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-
-                        <div class="mb-3">
-                            <label asp-for="Codigo" class="form-label"></label>
-                            <input asp-for="Codigo" class="form-control" autocomplete="one-time-code" />
-                            <span asp-validation-for="Codigo" class="text-danger"></span>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary w-100">Verificar</button>
-                    </form>
-                </div>
-            </div>
+<div class="bt-auth-grid" style="max-width: 470px; grid-template-columns: 1fr;">
+    <section class="bt-auth-card">
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <i class="bi bi-shield-check fs-3" style="color: var(--bt-navy);"></i>
+            <h1 class="mb-0">Verificación 2FA</h1>
         </div>
-    </div>
+        <p class="bt-lead">Introduce el código de 6 dígitos de tu app autenticadora.</p>
+
+        <form asp-action="Verify2fa" method="post" data-otp-form>
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="bt-otp mb-3" data-otp-boxes hidden>
+                @for (var i = 0; i < 6; i++)
+                {
+                    <input type="text" inputmode="numeric" maxlength="1" autocomplete="@(i == 0 ? "one-time-code" : "off")" aria-label="Dígito @(i + 1)" />
+                }
+            </div>
+
+            <div class="mb-3" data-otp-fallback>
+                <label asp-for="Codigo" class="form-label"></label>
+                <input asp-for="Codigo" class="form-control" autocomplete="one-time-code" />
+                <span asp-validation-for="Codigo" class="text-danger small"></span>
+            </div>
+
+            <div class="bt-otp-timer mb-3" data-otp-timer hidden>
+                <span class="bt-otp-ring"></span>
+                <span>El código actual cambia en <strong data-otp-seconds>30</strong> s</span>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2">Verificar código</button>
+        </form>
+
+        <p class="small text-center mt-4 mb-0">
+            <a href="#" data-otp-backup hidden><i class="bi bi-life-preserver me-1"></i>¿Problemas con el código? Usar código de respaldo</a>
+        </p>
+    </section>
 </div>

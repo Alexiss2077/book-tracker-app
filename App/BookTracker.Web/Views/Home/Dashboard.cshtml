@@ -1,0 +1,204 @@
+@model BookTracker.Web.Services.ReaderDashboardViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Panel principal";
+    var es = CultureInfo.GetCultureInfo("es-MX");
+    var nombre = Model.NombreUsuario.Split('_', '.', ' ')[0];
+    nombre = nombre.Length > 0 ? char.ToUpper(nombre[0], es) + nombre[1..] : Model.NombreUsuario;
+    var fecha = Model.FechaLocal.ToString("dddd, d 'de' MMMM", es);
+    fecha = char.ToUpper(fecha[0], es) + fecha[1..];
+
+    string Hace(DateTime? local)
+    {
+        if (local is null) return "sin sesiones registradas";
+        var diff = Model.FechaLocal - local.Value;
+        if (diff.TotalMinutes < 60) return $"hace {Math.Max(1, (int)diff.TotalMinutes)} min";
+        if (diff.TotalHours < 24) return $"hace {(int)diff.TotalHours} h";
+        if (diff.TotalDays < 31) return $"hace {(int)diff.TotalDays} días";
+        return "el " + local.Value.ToString("d 'de' MMMM", es);
+    }
+
+    var maxMin = Math.Max(1, Model.Semana.Max(d => d.Minutos));
+}
+
+<div class="container">
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+        <div>
+            <div class="bt-eyebrow mb-1">Panel del lector // biblioteca personal · @fecha</div>
+            <h1 class="h2 mb-1">¡@Model.Saludo, @nombre! Continúa tu viaje de lectura</h1>
+            <p class="text-muted mb-0">Tienes @Model.LibrosEnBiblioteca @(Model.LibrosEnBiblioteca == 1 ? "libro" : "libros") en tu biblioteca y @Model.LibrosTerminados @(Model.LibrosTerminados == 1 ? "lectura completada" : "lecturas completadas").</p>
+        </div>
+        @if (Model.Nivel is not null)
+        {
+            <span class="bt-level"><i class="bi bi-stars"></i>Nivel @Model.NumeroNivel: @Model.Nivel <span class="bt-level-pts">@Model.Puntos pts</span></span>
+        }
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card h-100">
+                <div class="card-body p-4">
+                    @if (Model.Lectura is { } l)
+                    {
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                            @if (l.EnCurso)
+                            {
+                                <span class="badge bg-info"><i class="bi bi-circle-fill me-1" style="font-size: .5em; vertical-align: middle;"></i>En progreso</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success"><i class="bi bi-check2 me-1"></i>Lectura completada</span>
+                            }
+                            <span class="small text-muted"><i class="bi bi-clock-history me-1"></i>Última sesión @Hace(l.UltimaSesionLocal)</span>
+                        </div>
+                        <div class="d-flex flex-column flex-sm-row gap-4">
+                            <a asp-controller="Catalog" asp-action="Details" asp-route-id="@l.IdLibro" class="text-decoration-none align-self-center align-self-sm-start">
+                                <partial name="_Portada" model="@(new BookTracker.Web.Infrastructure.PortadaInfo(l.Titulo, l.Autor, l.UrlPortada, "md"))" />
+                            </a>
+                            <div class="flex-grow-1" style="min-width: 0;">
+                                <div class="d-flex flex-wrap gap-1 mb-2">
+                                    @foreach (var g in l.Generos)
+                                    {
+                                        <span class="badge bg-secondary">@g</span>
+                                    }
+                                </div>
+                                <h2 class="h4 mb-1">@l.Titulo</h2>
+                                <p class="text-muted mb-3">@l.Autor</p>
+
+                                <div class="bt-progress-box mb-3">
+                                    <div class="d-flex justify-content-between align-items-baseline mb-2">
+                                        <span class="small text-muted">Progreso del volumen</span>
+                                        <span class="small"><span class="font-monospace">Página @l.PaginaActual / @l.TotalPaginas</span></span>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <strong class="fs-4">@l.Porcentaje.ToString("0.#", CultureInfo.InvariantCulture)%</strong>
+                                        <div class="progress flex-grow-1" style="height: .55rem;" role="progressbar" aria-valuenow="@l.Porcentaje.ToString(CultureInfo.InvariantCulture)" aria-valuemin="0" aria-valuemax="100">
+                                            <div class="progress-bar" style="width: @l.Porcentaje.ToString(CultureInfo.InvariantCulture)%; background: var(--bt-navy);"></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex flex-wrap gap-2">
+                                    <a class="btn btn-primary" asp-controller="Reading" asp-action="Index" asp-route-idEjemplar="@l.IdEjemplarUsuario"><i class="bi bi-play-fill me-1"></i>@(l.EnCurso ? "Reanudar cronómetro" : "Ir al cronómetro")</a>
+                                    <a class="btn btn-outline-secondary" asp-controller="Catalog" asp-action="Details" asp-route-id="@l.IdLibro"><i class="bi bi-journal-text me-1"></i>Ficha del libro</a>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="bi bi-book fs-1 text-muted"></i>
+                            <h2 class="h5 mt-3">Aún no registras lecturas</h2>
+                            <p class="text-muted">Agrega un libro a tu biblioteca y empieza una sesión con el cronómetro.</p>
+                            <a class="btn btn-primary" asp-controller="Catalog" asp-action="Index"><i class="bi bi-search me-1"></i>Explorar el catálogo</a>
+                        </div>
+                    }
+
+                    @if (Model.UltimaCita is { } c)
+                    {
+                        <div class="bt-quote mt-4">
+                            <i class="bi bi-quote"></i>
+                            <div>
+                                <div class="fst-italic">“@c.Texto”</div>
+                                <div class="small text-muted mt-1">Tu cita guardada · @c.Libro@(c.Pagina is int p ? $", pág. {p}" : "")</div>
+                            </div>
+                            <a class="small ms-auto text-nowrap" asp-controller="Reading" asp-action="Index">Notas y citas <i class="bi bi-arrow-right"></i></a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4 d-flex flex-column gap-4">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-start justify-content-between mb-2">
+                        <div>
+                            <div class="fw-semibold">Racha de lectura</div>
+                            <div class="small text-muted">Hábito diario</div>
+                        </div>
+                        @if (Model.RachaActual > 0)
+                        {
+                            <span class="badge bg-success">Activa</span>
+                        }
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between my-2">
+                        <div>
+                            <div class="bt-big-number">@Model.RachaActual</div>
+                            <div class="small text-muted">@(Model.RachaActual == 1 ? "día seguido" : "días seguidos") · mejor racha: @Model.MejorRacha</div>
+                        </div>
+                        <span class="bt-flame"><i class="bi bi-fire"></i></span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-baseline mt-3 mb-2">
+                        <span class="small text-muted">Esta semana</span>
+                        <span class="small fw-semibold">@Model.MinutosSemana min</span>
+                    </div>
+                    <div class="bt-week">
+                        @foreach (var d in Model.Semana)
+                        {
+                            var h = d.Minutos == 0 ? 0 : Math.Max(18, (int)Math.Round(d.Minutos * 100.0 / maxMin));
+                            <div class="bt-week-day @(d.EsHoy ? "is-today" : "") @(d.EsFuturo ? "is-future" : "")" title="@d.Fecha.ToString("dddd d", es): @d.Minutos min">
+                                <span class="bt-week-bar"><span style="height: @h%;"></span></span>
+                                <span class="bt-week-check">@if (d.Minutos > 0) {<i class="bi bi-check-lg"></i>}</span>
+                                <span class="bt-week-label">@d.Etiqueta</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <i class="bi bi-trophy" style="color: var(--bt-amber);"></i>
+                        <span class="fw-semibold">Meta activa</span>
+                    </div>
+                    @if (Model.Meta is { } m)
+                    {
+                        <div class="small mb-2">@m.Titulo</div>
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="font-monospace">@m.Avance / @m.Objetivo @m.Unidad.ToLowerInvariant()</span>
+                            <span class="text-muted">vence @m.FechaFin.ToString("dd/MM/yyyy")</span>
+                        </div>
+                        <div class="progress" style="height: .5rem;">
+                            <div class="progress-bar" style="width: @m.Porcentaje.ToString(CultureInfo.InvariantCulture)%; background: var(--bt-amber);"></div>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="small text-muted mb-2">No tienes metas en progreso.</p>
+                    }
+                    <a class="small d-inline-block mt-3" asp-controller="Habits" asp-action="Index">Metas y hábitos <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mt-1">
+        <div class="col-6 col-xl-3">
+            <div class="card bt-kpi"><div class="card-body">
+                <div><div class="bt-kpi-label">Minutos leídos</div><div class="bt-kpi-value">@Model.MinutosTotales.ToString("N0", es)</div></div>
+                <span class="bt-kpi-icon"><i class="bi bi-stopwatch"></i></span>
+            </div></div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="card bt-kpi"><div class="card-body">
+                <div><div class="bt-kpi-label">Páginas leídas</div><div class="bt-kpi-value">@Model.PaginasTotales.ToString("N0", es)</div></div>
+                <span class="bt-kpi-icon"><i class="bi bi-file-earmark-text"></i></span>
+            </div></div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="card bt-kpi"><div class="card-body">
+                <div><div class="bt-kpi-label">Velocidad promedio</div><div class="bt-kpi-value">@Model.VelocidadPromedio.ToString("0.##", es) <small>pág/min</small></div></div>
+                <span class="bt-kpi-icon"><i class="bi bi-speedometer2"></i></span>
+            </div></div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="card bt-kpi"><div class="card-body">
+                <div><div class="bt-kpi-label">Lecturas completadas</div><div class="bt-kpi-value">@Model.LibrosTerminados</div></div>
+                <span class="bt-kpi-icon"><i class="bi bi-journal-check"></i></span>
+            </div></div>
+        </div>
+    </div>
+</div>

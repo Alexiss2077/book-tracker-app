@@ -4,13 +4,18 @@
     ViewData["Title"] = "Bloqueo cuenta — Lista";
 }
 
-<h1>Bloqueo cuenta <small class="text-muted fs-5">&mdash; Lista</small></h1>
-
-<p>
-    <a asp-action="Create">Crear nuevo</a> |
-    <a href="~/Admin/Bajas/BloqueoCuenta">Ver dados de baja</a>
-</p>
-<table class="table">
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+    <div>
+        <div class="bt-eyebrow mb-1">Tabla 012 · bloqueo_cuenta</div>
+        <h1 class="h3 mb-0">Bloqueo cuenta <small class="text-muted fs-6 fw-normal">&mdash; Lista</small></h1>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary btn-sm" href="~/Admin/Bajas/BloqueoCuenta"><i class="bi bi-archive me-1"></i>Ver dados de baja</a>
+        <a class="btn btn-primary btn-sm" asp-action="Create"><i class="bi bi-plus-lg me-1"></i>Crear nuevo</a>
+    </div>
+</div>
+<div class="table-responsive bt-table-card">
+<table class="table table-hover align-middle">
     <thead>
         <tr>
             <th>
@@ -56,19 +61,20 @@
                 @Html.DisplayFor(modelItem => item.Descripcion)
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.Estatus)
+                <span class="bt-status @(item.Estatus == "ACTIVO" ? "bt-status-on" : "bt-status-off")">@item.Estatus</span>
             </td>
             <td>
                 @Html.DisplayFor(modelItem => item.IdUsuarioNavigation.NombreUsuario)
             </td>
             <td>
-                <a asp-action="Edit" asp-route-id="@item.IdBloqueoCuenta">Editar</a> |
-                <a asp-action="Details" asp-route-id="@item.IdBloqueoCuenta">Detalles</a> |
-                <a asp-action="Delete" asp-route-id="@item.IdBloqueoCuenta">Eliminar (baja lógica)</a>
+                <a class="btn btn-sm btn-outline-secondary bt-act" asp-action="Edit" asp-route-id="@item.IdBloqueoCuenta" title="Editar" aria-label="Editar"><i class="bi bi-pencil"></i><span class="visually-hidden">Editar</span></a>
+                <a class="btn btn-sm btn-outline-secondary bt-act" asp-action="Details" asp-route-id="@item.IdBloqueoCuenta" title="Detalles" aria-label="Detalles"><i class="bi bi-eye"></i><span class="visually-hidden">Detalles</span></a>
+                <a class="btn btn-sm btn-outline-danger bt-act" asp-action="Delete" asp-route-id="@item.IdBloqueoCuenta" title="Eliminar (baja lógica)" aria-label="Eliminar (baja lógica)"><i class="bi bi-archive"></i><span class="visually-hidden">Eliminar (baja lógica)</span></a>
             </td>
         </tr>
 }
     </tbody>
 </table>
+</div>
 
 @await Html.PartialAsync("_Pagination")

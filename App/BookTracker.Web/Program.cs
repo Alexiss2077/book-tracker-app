@@ -32,6 +32,7 @@ builder.Services.AddScoped<ISecurityService, SecurityService>();
 builder.Services.AddScoped<IPrivacyArcoService, PrivacyArcoService>();
 builder.Services.AddScoped<ICatalogLibraryService, CatalogLibraryService>();
 builder.Services.AddScoped<IReadingTrackingService, ReadingTrackingService>();
+builder.Services.AddScoped<IReaderDashboardService, ReaderDashboardService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.AddScoped<IHabitGoalService, HabitGoalService>();
 builder.Services.AddScoped<INotificationGamificationService, NotificationGamificationService>();

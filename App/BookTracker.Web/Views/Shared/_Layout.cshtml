@@ -1,144 +1,189 @@
 @inject Microsoft.AspNetCore.Authorization.IAuthorizationService AuthorizationService
+@{
+    var grantedPermissions = await BookTracker.Web.Security.AdminAreaAccess.GetGrantedPermissionsAsync(AuthorizationService, User, Context);
+    var hasAdminAccess = BookTracker.Web.Security.AdminAreaAccess.HasStaffAccess(grantedPermissions);
+    var canHotSwap = grantedPermissions.Contains("SEC_GESTION_USUARIOS");
+    var visibleSubmodules = BookTracker.Web.Security.AdminAreaAccess.VisibleSubmodules(grantedPermissions);
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+
+    string Active(string controller, string? action = null) =>
+        string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase) &&
+        (action is null || string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase)) ? "active" : string.Empty;
+
+    var userName = User.Identity?.Name ?? string.Empty;
+    var initials = string.Concat(userName.Split(new[] { '_', '.', '-', ' ' }, StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpperInvariant(p[0])));
+    if (initials.Length == 0 && userName.Length > 0) { initials = userName[..1].ToUpperInvariant(); }
+}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Book Tracker</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/BookTracker.Web.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        @{
-            var grantedPermissions = await BookTracker.Web.Security.AdminAreaAccess.GetGrantedPermissionsAsync(AuthorizationService, User, Context);
-            var hasAdminAccess = BookTracker.Web.Security.AdminAreaAccess.HasStaffAccess(grantedPermissions);
-            var canHotSwap = grantedPermissions.Contains("SEC_GESTION_USUARIOS");
-            var visibleSubmodules = BookTracker.Web.Security.AdminAreaAccess.VisibleSubmodules(grantedPermissions);
-        }
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand fw-bold" asp-area="" asp-controller="Home" asp-action="Index">Book Tracker</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Inicio</a>
-                        </li>
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Catalog" asp-action="Index">Catálogo</a>
-                            </li>
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-dark" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Mi lectura</a>
-                                <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" asp-controller="Library" asp-action="Index">Mi Biblioteca</a></li>
-                                    <li><a class="dropdown-item" asp-controller="Reading" asp-action="Index">Lectura y Notas</a></li>
-                                    <li><a class="dropdown-item" asp-controller="Reviews" asp-action="Index">Reseñas</a></li>
-                                    <li><a class="dropdown-item" asp-controller="Habits" asp-action="Index">Metas y Hábitos</a></li>
-                                    <li><a class="dropdown-item" asp-controller="Stats" asp-action="Index">Estadísticas</a></li>
-                                </ul>
-                            </li>
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-dark" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Comunidad</a>
-                                <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" asp-controller="Clubs" asp-action="Index">Clubes</a></li>
-                                    <li><a class="dropdown-item" asp-controller="Notifications" asp-action="Index">Notificaciones</a></li>
-                                </ul>
-                            </li>
-                        }
-                        <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle text-dark" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Legal</a>
-                            <ul class="dropdown-menu">
-                                <li><a class="dropdown-item" asp-area="" asp-controller="Privacy" asp-action="Index">Privacidad</a></li>
-                                <li><a class="dropdown-item" asp-area="" asp-controller="Privacy" asp-action="Arco">Derechos ARCO</a></li>
-                                <li><a class="dropdown-item" asp-area="" asp-controller="Privacy" asp-action="Credits">Créditos</a></li>
-                            </ul>
-                        </li>
+    @if (isAuthenticated)
+    {
+        <div class="bt-shell">
+            <aside class="bt-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="btSidebar" aria-label="Menú principal">
+                <div class="offcanvas-body">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <a class="bt-brand" asp-controller="Home" asp-action="Index">
+                            <span class="bt-brand-mark"><i class="bi bi-book-half"></i></span>
+                            <span>
+                                <span class="bt-brand-name">Book Tracker</span>
+                                <span class="bt-brand-sub">Biblioteca &amp; lectura</span>
+                            </span>
+                        </a>
+                        <button type="button" class="btn-close d-lg-none me-3" data-bs-dismiss="offcanvas" data-bs-target="#btSidebar" aria-label="Cerrar menú"></button>
+                    </div>
+
+                    <nav class="bt-nav">
+                        <div class="bt-nav-section bt-eyebrow">Mi lectura</div>
+                        <a class="@Active("Home")" asp-controller="Home" asp-action="Index"><i class="bi bi-grid-1x2"></i>Panel principal</a>
+                        <a class="@Active("Catalog")" asp-controller="Catalog" asp-action="Index"><i class="bi bi-search"></i>Catálogo</a>
+                        <a class="@Active("Library")" asp-controller="Library" asp-action="Index"><i class="bi bi-bookshelf"></i>Mi biblioteca</a>
+                        <a class="@Active("Reading")" asp-controller="Reading" asp-action="Index"><i class="bi bi-stopwatch"></i>Lectura y notas</a>
+                        <a class="@Active("Reviews")" asp-controller="Reviews" asp-action="Index"><i class="bi bi-chat-square-quote"></i>Reseñas</a>
+                        <a class="@Active("Habits")" asp-controller="Habits" asp-action="Index"><i class="bi bi-bullseye"></i>Metas y hábitos</a>
+                        <a class="@Active("Stats")" asp-controller="Stats" asp-action="Index"><i class="bi bi-graph-up-arrow"></i>Estadísticas</a>
+
+                        <div class="bt-nav-section bt-eyebrow">Comunidad</div>
+                        <a class="@Active("Clubs")" asp-controller="Clubs" asp-action="Index"><i class="bi bi-people"></i>Clubes</a>
+                        <a class="@Active("Notifications")" asp-controller="Notifications" asp-action="Index"><i class="bi bi-bell"></i>Notificaciones</a>
+
+                        <div class="bt-nav-section bt-eyebrow">Legal</div>
+                        <a class="@Active("Privacy", "Index")" asp-controller="Privacy" asp-action="Index"><i class="bi bi-shield-lock"></i>Privacidad</a>
+                        <a class="@Active("Privacy", "Arco")" asp-controller="Privacy" asp-action="Arco"><i class="bi bi-person-vcard"></i>Derechos ARCO</a>
+                        <a class="@Active("Privacy", "Credits")" asp-controller="Privacy" asp-action="Credits"><i class="bi bi-award"></i>Créditos</a>
+
                         @if (hasAdminAccess)
                         {
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-dark" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Administración</a>
-                                <ul class="dropdown-menu" style="max-height: 75vh; overflow-y: auto; min-width: 280px;">
-                                    <li><a class="dropdown-item fw-semibold" asp-controller="Admin" asp-action="Index">Panel A1–B9</a></li>
-                                    @if (canHotSwap)
-                                    {
-                                        <li><a class="dropdown-item" asp-controller="HotSwap" asp-action="Index">Hot-Swap</a></li>
-                                    }
-                                    <li><hr class="dropdown-divider" /></li>
-                                    <li><h6 class="dropdown-header text-uppercase">Submódulos</h6></li>
+                            <div class="bt-nav-section bt-eyebrow">Administración</div>
+                            <a class="@Active("Admin")" asp-controller="Admin" asp-action="Index"><i class="bi bi-speedometer2"></i>Panel A1–B9</a>
+                            <a class="@Active("Bajas")" href="~/Admin/Bajas"><i class="bi bi-archive"></i>Registros dados de baja</a>
+                            @if (canHotSwap)
+                            {
+                                <a class="@Active("HotSwap")" asp-controller="HotSwap" asp-action="Index"><i class="bi bi-arrow-left-right"></i>Hot-Swap</a>
+                            }
+                            <details @(visibleSubmodules.Any(g => g.Entities.Any(e => string.Equals(e.ControllerName, currentController, StringComparison.OrdinalIgnoreCase))) ? "open" : null)>
+                                <summary><i class="bi bi-table"></i>Tablas (CRUD)</summary>
+                                <div class="bt-subnav">
                                     @foreach (var group in visibleSubmodules)
                                     {
-                                        <li><h6 class="dropdown-header">@group.Code · @group.Title</h6></li>
-                                        @foreach (var item in group.Entities)
-                                        {
-                                            <li>
-                                                <a class="dropdown-item small" asp-controller="@item.ControllerName" asp-action="Index">
-                                                    @item.DisplayName
-                                                </a>
-                                            </li>
-                                        }
+                                        var groupOpen = group.Entities.Any(e => string.Equals(e.ControllerName, currentController, StringComparison.OrdinalIgnoreCase));
+                                        <details @(groupOpen ? "open" : null)>
+                                            <summary><span class="bt-group-code">@group.Code</span>@group.Title</summary>
+                                            <div class="bt-subnav">
+                                                @foreach (var item in group.Entities)
+                                                {
+                                                    <a class="@Active(item.ControllerName)" asp-controller="@item.ControllerName" asp-action="Index">@item.DisplayName</a>
+                                                }
+                                            </div>
+                                        </details>
                                     }
-                                </ul>
-                            </li>
+                                </div>
+                            </details>
                         }
-                    </ul>
-                    <ul class="navbar-nav ms-auto align-items-center">
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Security" asp-action="TwoFactor">Mi cuenta (@User.Identity.Name)</a>
-                            </li>
-                            <li class="nav-item">
-                                <form asp-controller="Security" asp-action="Logout" method="post" class="d-inline">
-                                    @Html.AntiForgeryToken()
-                                    <button type="submit" class="btn btn-link nav-link text-danger">Salir</button>
-                                </form>
-                            </li>
-                        }
-                        else
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Security" asp-action="Login">Iniciar sesión</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-primary fw-semibold" asp-controller="Security" asp-action="Register">Registrarse</a>
-                            </li>
-                        }
-                    </ul>
+                    </nav>
+
+                    <div class="bt-sidebar-foot"><span class="bt-dot"></span>Conexión segura · HTTPS</div>
                 </div>
+            </aside>
+
+            <div class="bt-main">
+                <header class="bt-topbar">
+                    <button class="bt-icon-btn d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#btSidebar" aria-controls="btSidebar" aria-label="Abrir menú">
+                        <i class="bi bi-list fs-4"></i>
+                    </button>
+                    <form class="bt-search" method="get" asp-controller="Catalog" asp-action="Index" role="search">
+                        <i class="bi bi-search"></i>
+                        <input class="form-control" type="search" name="Q" placeholder="Buscar por título, autor o ISBN…" aria-label="Buscar en el catálogo" />
+                    </form>
+                    <div class="bt-topbar-actions">
+                        <a class="bt-icon-btn" asp-controller="Notifications" asp-action="Index" aria-label="Notificaciones"><i class="bi bi-bell fs-5"></i></a>
+                        <div class="dropdown">
+                            <button class="bt-user" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <span class="bt-avatar">@initials</span>
+                                <span class="d-none d-md-block">
+                                    <span class="bt-user-name d-block">@userName</span>
+                                    <span class="bt-user-role d-block">@(hasAdminAccess ? "Personal autorizado" : "Lector")</span>
+                                </span>
+                                <i class="bi bi-chevron-down small text-muted"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" asp-controller="Security" asp-action="TwoFactor"><i class="bi bi-person-gear me-2"></i>Mi cuenta (@userName)</a></li>
+                                <li><a class="dropdown-item" asp-controller="Privacy" asp-action="Arco"><i class="bi bi-person-vcard me-2"></i>Mis datos (ARCO)</a></li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li>
+                                    <form asp-controller="Security" asp-action="Logout" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Salir</button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </header>
+
+                <main role="main" class="bt-content pb-4">
+                    @RenderBody()
+                </main>
+
+                <footer class="bt-footer">
+                    <span>&copy; 2026 Book Tracker &mdash; Cesar Alexis De Luna Jiménez &amp; Gabriela Natalia De León Alvarez</span>
+                    <span>
+                        <a asp-controller="Privacy" asp-action="Index">Aviso de Privacidad</a> &middot;
+                        <a asp-controller="Privacy" asp-action="Terms">Términos / EULA</a> &middot;
+                        <a asp-controller="Privacy" asp-action="Arco">Portal ARCO</a> &middot;
+                        <a asp-controller="Privacy" asp-action="Credits">Créditos (INDAUTOR)</a>
+                    </span>
+                </footer>
             </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+        </div>
+    }
+    else
+    {
+        <header class="bt-publicbar">
+            <a class="bt-brand" asp-controller="Home" asp-action="Index">
+                <span class="bt-brand-mark"><i class="bi bi-book-half"></i></span>
+                <span class="bt-brand-name">Book Tracker</span>
+            </a>
+            <nav class="d-flex align-items-center">
+                <a class="d-none d-sm-inline" asp-controller="Privacy" asp-action="Index">Privacidad</a>
+                <a class="d-none d-sm-inline" asp-controller="Privacy" asp-action="Credits">Créditos</a>
+                <a asp-controller="Security" asp-action="Login">Iniciar sesión</a>
+                <a class="btn btn-primary btn-sm" asp-controller="Security" asp-action="Register">Registrarse</a>
+            </nav>
+        </header>
+        <main role="main" class="bt-content pb-4">
             @RenderBody()
         </main>
-    </div>
-
-    <footer class="border-top footer text-muted">
-        <div class="container d-flex flex-wrap justify-content-between gap-2">
-            <span>&copy; 2026 - Book Tracker &mdash; Cesar Alexis De Luna Jiménez &amp; Gabriela Natalia De León Alvarez</span>
+        <footer class="bt-footer">
+            <span>&copy; 2026 Book Tracker &mdash; Cesar Alexis De Luna Jiménez &amp; Gabriela Natalia De León Alvarez</span>
             <span>
-                <a asp-area="" asp-controller="Privacy" asp-action="Index">Aviso de Privacidad</a> &middot;
-                <a asp-area="" asp-controller="Privacy" asp-action="Terms">Términos / EULA</a> &middot;
-                <a asp-area="" asp-controller="Privacy" asp-action="Arco">Portal ARCO</a> &middot;
-                <a asp-area="" asp-controller="Privacy" asp-action="Credits">Créditos (INDAUTOR)</a>
+                <a asp-controller="Privacy" asp-action="Index">Aviso de Privacidad</a> &middot;
+                <a asp-controller="Privacy" asp-action="Terms">Términos / EULA</a> &middot;
+                <a asp-controller="Privacy" asp-action="Arco">Portal ARCO</a> &middot;
+                <a asp-controller="Privacy" asp-action="Credits">Créditos (INDAUTOR)</a>
             </span>
-        </div>
-    </footer>
+        </footer>
+    }
+
     @if (Context.Items[BookTracker.Web.Filters.PrivacyReacceptanceFilter.HttpContextItemKey] is BookTracker.Web.Models.VersionAvisoPrivacidad pendingPrivacyVersion)
     {
-        <div class="modal fade show d-block" id="privacyReacceptModal" tabindex="-1" style="background: rgba(0,0,0,0.65);" role="dialog" aria-modal="true" aria-labelledby="privacyReacceptTitle">
+        <div class="modal fade show d-block" id="privacyReacceptModal" tabindex="-1" style="background: rgba(15,23,42,0.6);" role="dialog" aria-modal="true" aria-labelledby="privacyReacceptTitle">
             <div class="modal-dialog modal-dialog-centered modal-lg">
-                <div class="modal-content border-warning shadow-lg">
-                    <div class="modal-header bg-dark text-white">
+                <div class="modal-content shadow-lg">
+                    <div class="modal-header">
                         <h5 class="modal-title" id="privacyReacceptTitle">Actualización del Aviso de Privacidad (Versión @pendingPrivacyVersion.NumeroVersion)</h5>
                     </div>
                     <form asp-controller="Privacy" asp-action="AcceptNewVersion" method="post">

@@ -112,6 +112,7 @@ public sealed class ReadingTrackingService : IReadingTrackingService
                 IdCicloLectura = c.IdCicloLectura,
                 IdEjemplarUsuario = c.IdEjemplarUsuario,
                 TituloLibro = ej.IdEdicionNavigation.IdLibroNavigation.TituloOriginal,
+                UrlPortada = ej.IdEdicionNavigation.UrlPortada,
                 NumeroLectura = c.NumeroLectura,
                 EstadoCiclo = c.EstadoCiclo,
                 PaginaActual = paginaActual,

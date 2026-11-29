@@ -78,11 +78,62 @@
                                     <button type="button" id="btnSwPause" class="btn btn-warning" disabled>Pausar</button>
                                     <button type="button" id="btnSwFinish" class="btn btn-primary" disabled>Aplicar al formulario</button>
                                 </div>
+                                @if (!cycleCompleted)
+                                {
+                                    <button type="button" id="btnFocus" class="btn btn-dark btn-sm"><i class="bi bi-arrows-fullscreen me-1"></i>Modo enfoque</button>
+                                }
                             </div>
                             <div id="swAppliedAlert" class="alert alert-info py-2 px-3 small d-none mt-2 mb-0" role="alert">
                                 Tiempo aplicado. Ahora presiona Guardar sesión
                             </div>
                         </div>
+
+                        @if (!cycleCompleted)
+                        {
+                            <!-- Modo enfoque (UI-B-02 de AMSI 1.4): usa el mismo cronómetro de arriba -->
+                            <div class="bt-focus" id="focusMode" hidden role="dialog" aria-modal="true" aria-labelledby="focusTitle">
+                                <div class="bt-focus-top">
+                                    <button type="button" class="bt-focus-chip" id="focusExit"><i class="bi bi-arrow-left"></i> Salir del enfoque</button>
+                                    <span class="bt-focus-chip is-live"><i class="bi bi-circle-fill"></i> Zen · enfoque activo</span>
+                                    <div class="bt-focus-book">
+                                        <partial name="_Portada" model="@(new BookTracker.Web.Infrastructure.PortadaInfo(Model.ActiveCycle.TituloLibro, null, Model.ActiveCycle.UrlPortada, "sm"))" />
+                                        <div>
+                                            <div class="fw-semibold" id="focusTitle">@Model.ActiveCycle.TituloLibro</div>
+                                            <div class="bt-focus-sub">Ciclo #@Model.ActiveCycle.NumeroLectura · pág. @Model.ActiveCycle.PaginaActual de @Model.ActiveCycle.TotalPaginas</div>
+                                        </div>
+                                    </div>
+                                    <span class="bt-focus-chip ms-auto" id="focusPauses"><i class="bi bi-pause-circle"></i> 0 pausas</span>
+                                </div>
+
+                                <div class="bt-focus-center">
+                                    <div class="bt-ring">
+                                        <svg viewBox="0 0 220 220" aria-hidden="true">
+                                            <circle cx="110" cy="110" r="96" class="bt-ring-track" />
+                                            <circle cx="110" cy="110" r="96" class="bt-ring-value" id="focusRing" />
+                                        </svg>
+                                        <div class="bt-ring-label">
+                                            <span class="bt-focus-chip is-small"><i class="bi bi-hourglass-split"></i> Tiempo leído</span>
+                                            <div class="bt-ring-time" id="focusTime">00:00:00</div>
+                                            <div class="bt-focus-sub" id="focusGoal">0% de la meta de 30 min</div>
+                                        </div>
+                                    </div>
+
+                                    <div class="bt-focus-controls">
+                                        <button type="button" class="bt-focus-side" id="focusPause" disabled><i class="bi bi-cup-hot"></i><span>Pausa</span></button>
+                                        <button type="button" class="bt-focus-main" id="focusPlay" aria-label="Iniciar o reanudar"><i class="bi bi-play-fill"></i></button>
+                                        <button type="button" class="bt-focus-side" id="focusFinish" disabled><i class="bi bi-check2-circle"></i><span>Finalizar</span></button>
+                                    </div>
+                                    <div class="bt-focus-state" id="focusState">Listo para iniciar</div>
+                                </div>
+
+                                <div class="bt-focus-stats">
+                                    <div><span class="bt-eyebrow">Página actual</span><strong>@Model.ActiveCycle.PaginaActual <small>/ @Model.ActiveCycle.TotalPaginas</small></strong></div>
+                                    <div><span class="bt-eyebrow">Avance del libro</span><strong>@Model.ActiveCycle.PorcentajeAvance.ToString("0.#")%</strong></div>
+                                    <div><span class="bt-eyebrow">Meta de la sesión</span><strong>30 <small>min</small></strong></div>
+                                    <div><span class="bt-eyebrow">Al finalizar</span><strong class="fs-6 fw-normal">Se llena el formulario; solo falta Guardar</strong></div>
+                                </div>
+                            </div>
+                        }
 
                         <form asp-action="CompleteSession" method="post" class="row g-2" id="sessionCompleteForm">
                             @Html.AntiForgeryToken()
@@ -353,10 +404,41 @@
         return `${h}:${m}:${sec}`;
     };
 
+    // Modo enfoque: refleja el mismo cronómetro en pantalla completa
+    const focus = document.getElementById('focusMode');
+    const focusTime = document.getElementById('focusTime');
+    const focusRing = document.getElementById('focusRing');
+    const focusGoal = document.getElementById('focusGoal');
+    const focusState = document.getElementById('focusState');
+    const focusPlay = document.getElementById('focusPlay');
+    const focusPause = document.getElementById('focusPause');
+    const focusFinish = document.getElementById('focusFinish');
+    const focusPauses = document.getElementById('focusPauses');
+    const goalMs = 30 * 60 * 1000;
+    const ringLen = 2 * Math.PI * 96;
+    if (focusRing) { focusRing.style.strokeDasharray = ringLen; focusRing.style.strokeDashoffset = ringLen; }
+
+    const renderFocus = (ms) => {
+        if (!focus) return;
+        focusTime.textContent = fmt(ms);
+        const pct = Math.min(1, ms / goalMs);
+        focusRing.style.strokeDashoffset = ringLen * (1 - pct);
+        focusGoal.textContent = `${Math.round(pct * 100)}% de la meta de 30 min`;
+        const running = !!startTime;
+        const paused = !!pauseStart;
+        focusPlay.innerHTML = running && !paused ? '<i class="bi bi-pause-fill"></i>' : '<i class="bi bi-play-fill"></i>';
+        focusPause.disabled = !running;
+        focusFinish.disabled = !running;
+        focusState.textContent = !running ? 'Listo para iniciar' : (paused ? 'En pausa — tómate un respiro' : 'Leyendo…');
+        focusPauses.innerHTML = `<i class="bi bi-pause-circle"></i> ${pauses.length} ${pauses.length === 1 ? 'pausa' : 'pausas'}`;
+    };
+
     const tick = () => {
         if (!startTime) return;
         const pausedNow = pauseStart ? (Date.now() - pauseStart.getTime()) : 0;
-        display.textContent = fmt(Date.now() - startTime.getTime() - totalPausedMs - pausedNow);
+        const ms = Date.now() - startTime.getTime() - totalPausedMs - pausedNow;
+        display.textContent = fmt(ms);
+        renderFocus(ms);
     };
 
     btnStart.addEventListener('click', () => {
@@ -378,6 +460,7 @@
         if (appliedAlert) appliedAlert.classList.add('d-none');
         state.textContent = 'Sesión en curso...';
         timerId = setInterval(tick, 500);
+        renderFocus(0);
     });
 
     btnPause.addEventListener('click', () => {
@@ -396,6 +479,7 @@
             state.textContent = 'Sesión en curso...';
             pauseCount.textContent = `${pauses.length} pausa(s) registrada(s)`;
         }
+        tick();
     });
 
     btnFinish.addEventListener('click', () => {
@@ -420,7 +504,27 @@
         btnStart.disabled = false;
         btnStart.textContent = 'Iniciar nueva sesión';
         startTime = null;
+        renderFocus(0);
     });
+
+    if (focus) {
+        const openFocus = () => { focus.hidden = false; document.body.style.overflow = 'hidden'; if (startTime) { tick(); } else { renderFocus(0); } };
+        const closeFocus = () => { focus.hidden = true; document.body.style.overflow = ''; };
+        document.getElementById('btnFocus').addEventListener('click', openFocus);
+        document.getElementById('focusExit').addEventListener('click', closeFocus);
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !focus.hidden) closeFocus(); });
+        focusPlay.addEventListener('click', () => {
+            if (!startTime) { btnStart.click(); }
+            else { btnPause.click(); }
+            tick();
+        });
+        focusPause.addEventListener('click', () => { if (startTime) { btnPause.click(); tick(); } });
+        focusFinish.addEventListener('click', () => {
+            btnFinish.click();
+            closeFocus();
+            document.getElementById('sessionCompleteForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+    }
 })();
 </script>
 }

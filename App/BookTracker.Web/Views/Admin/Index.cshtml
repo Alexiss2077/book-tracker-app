@@ -3,22 +3,104 @@
     ViewData["Title"] = "Panel Administrativo (100 Entidades)";
     var grupoA = Model.Where(g => g.Code.StartsWith("A")).ToList();
     var grupoB = Model.Where(g => g.Code.StartsWith("B")).ToList();
+    var kpis = ViewData["Kpis"] as BookTracker.Web.Controllers.Admin.AdminKpis;
 }
 
 <div class="container py-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
         <div>
-            <h1 class="h3 mb-1">Panel de Administración — @Model.Sum(g => g.Entities.Count) de 100 Tablas (A1–A9 y B1–B9)</h1>
-            <p class="text-muted mb-0">Deslinde 50/50 conforme al Diccionario de Datos. Las 7 entidades con secretos muestran únicamente vista de solo lectura (sin hash, token, secreto ni huella).</p>
+            <div class="bt-eyebrow mb-1">Gobernanza · seguridad · auditoría</div>
+            <h1 class="h2 mb-1">Panel de Administración</h1>
+            <p class="text-muted mb-0">@Model.Sum(g => g.Entities.Count) de 100 tablas (A1–A9 y B1–B9) · Motor activo: <strong>@kpis?.MotorActivo</strong> · Las 9 tablas de solo lectura (secretos y bitácora) no se editan desde el panel.</p>
         </div>
-        <div class="d-flex gap-2">
-            <a href="~/Admin/Bajas" class="btn btn-outline-secondary">Registros dados de baja</a>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="~/Admin/Bajas" class="btn btn-outline-secondary"><i class="bi bi-archive me-1"></i>Registros dados de baja</a>
             @if (ViewData["CanHotSwap"] is true)
             {
-                <a asp-controller="HotSwap" asp-action="Index" class="btn btn-outline-primary">Hot-Swap Multi-SGBD</a>
+                <a asp-controller="HotSwap" asp-action="Index" class="btn btn-primary"><i class="bi bi-arrow-left-right me-1"></i>Hot-Swap Multi-SGBD</a>
             }
         </div>
     </div>
+
+    @if (kpis is not null && (kpis.UsuariosActivos.HasValue || kpis.EventosAuditadosHoy.HasValue))
+    {
+        <div class="row g-3 mb-4">
+            @if (kpis.UsuariosActivos.HasValue)
+            {
+                <div class="col-6 col-xl-3">
+                    <div class="card bt-kpi h-100"><div class="card-body">
+                        <div>
+                            <div class="bt-kpi-label">Usuarios activos</div>
+                            <div class="bt-kpi-value">@kpis.UsuariosActivos</div>
+                            <div class="bt-kpi-sub"><i class="bi bi-shield-check"></i> @kpis.UsuariosCon2fa con 2FA · @kpis.SesionesActivas sesiones abiertas</div>
+                        </div>
+                        <span class="bt-kpi-icon"><i class="bi bi-people"></i></span>
+                    </div></div>
+                </div>
+                <div class="col-6 col-xl-3">
+                    <div class="card bt-kpi h-100"><div class="card-body">
+                        <div>
+                            <div class="bt-kpi-label">Cuentas dadas de baja / bloqueadas</div>
+                            <div class="bt-kpi-value" style="color: var(--bt-red);">@kpis.UsuariosDadosDeBaja <small>/ @kpis.BloqueosVigentes</small></div>
+                            <div class="bt-kpi-sub"><a href="~/Admin/Bajas/Usuario">Ver bajas</a> · <a asp-controller="BloqueoCuenta" asp-action="Index">Ver bloqueos</a></div>
+                        </div>
+                        <span class="bt-kpi-icon is-red"><i class="bi bi-person-x"></i></span>
+                    </div></div>
+                </div>
+            }
+            @if (kpis.EventosAuditadosHoy.HasValue)
+            {
+                <div class="col-6 col-xl-3">
+                    <div class="card bt-kpi h-100"><div class="card-body">
+                        <div>
+                            <div class="bt-kpi-label">Eventos auditados hoy</div>
+                            <div class="bt-kpi-value">@kpis.EventosAuditadosHoy</div>
+                            <div class="bt-kpi-sub"><i class="bi bi-lock"></i> Bitácora de solo lectura</div>
+                        </div>
+                        <span class="bt-kpi-icon is-green"><i class="bi bi-clipboard-data"></i></span>
+                    </div></div>
+                </div>
+            }
+            <div class="col-6 col-xl-3">
+                <div class="card bt-kpi h-100"><div class="card-body">
+                    <div>
+                        <div class="bt-kpi-label">Motor de base de datos</div>
+                        <div class="bt-kpi-value fs-5">@kpis.MotorActivo</div>
+                        <div class="bt-kpi-sub">Hot-swap PostgreSQL 18 ↔ SQL Server 2022</div>
+                    </div>
+                    <span class="bt-kpi-icon is-amber"><i class="bi bi-database"></i></span>
+                </div></div>
+            </div>
+        </div>
+    }
+
+    @if (kpis is not null && kpis.EventosRecientes.Count > 0)
+    {
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Actividad reciente (auditoría)</span>
+                <a class="small fw-normal" asp-controller="AuditoriaTransaccion" asp-action="Index">Ver bitácora completa <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Fecha</th><th>Usuario</th><th>Operación</th><th>Tabla</th><th>Registro</th></tr></thead>
+                    <tbody>
+                        @foreach (var e in kpis.EventosRecientes)
+                        {
+                            var opClass = e.Operacion switch { "INSERT" => "bg-success", "BAJA_LOGICA" => "bg-danger", _ => "bg-info" };
+                            <tr>
+                                <td class="small text-nowrap">@e.FechaLocal.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>@e.Usuario</td>
+                                <td><span class="badge @opClass">@e.Operacion</span></td>
+                                <td><code>@e.Tabla</code></td>
+                                <td class="font-monospace small">#@e.IdRegistro</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
 
     <div class="row g-4">
         <div class="col-lg-6">

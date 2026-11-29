@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Book Tracker</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="bt-auth">
+    <header class="bt-auth-top">
+        <a class="bt-brand" asp-controller="Home" asp-action="Index">
+            <span class="bt-brand-mark"><i class="bi bi-book-half"></i></span>
+            <span class="bt-brand-name">Book Tracker</span>
+        </a>
+        <span class="bt-secure-chip"><i class="bi bi-lock-fill"></i>Conexión segura</span>
+    </header>
+    <main class="bt-auth-main">
+        @RenderBody()
+    </main>
+    <footer class="bt-auth-foot">
+        <span>&copy; 2026 Book Tracker &mdash; TecNM · ITS Monclova</span>
+        <span>
+            <a asp-controller="Privacy" asp-action="Index">Privacidad</a>
+            <a asp-controller="Privacy" asp-action="Terms">Términos</a>
+            <a asp-controller="Privacy" asp-action="Credits">Créditos</a>
+        </span>
+    </footer>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

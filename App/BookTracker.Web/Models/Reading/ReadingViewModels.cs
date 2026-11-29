@@ -177,6 +177,7 @@ public sealed class ReadingCycleSummaryViewModel
     public int PaginaActual { get; set; }
     public int TotalPaginas { get; set; }
     public decimal PorcentajeAvance { get; set; }
+    public string? UrlPortada { get; set; }
 }
 
 public sealed class ReadingDashboardViewModel
