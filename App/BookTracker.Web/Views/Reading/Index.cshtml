@@ -360,7 +360,7 @@
                             <p class="small mb-1 mt-1">@n.Contenido</p>
                             @if (n.IdAdjunto.HasValue)
                             {
-                                <a class="small" asp-action="NoteAttachment" asp-route-id="@n.IdAdjunto.Value">Ver imagen adjunta (@n.AdjuntoNombre)</a>
+                                <a class="small" asp-action="NoteAttachment" asp-route-id="@n.IdAdjunto.Value" asp-route-idEjemplar="@Model.SelectedEjemplarId" target="_blank" rel="noopener"><i class="bi bi-image me-1"></i>Ver imagen adjunta (@n.AdjuntoNombre)</a>
                             }
                         </div>
                     }

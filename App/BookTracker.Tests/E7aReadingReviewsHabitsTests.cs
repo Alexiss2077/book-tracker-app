@@ -301,15 +301,26 @@ public class E7aReadingReviewsHabitsTests
                 noteAttachmentPath = adj.RutaArchivo;
             }
 
-            // El dueño descarga su adjunto privado OK; readerB recibe NotFound y no ve privateNoteSecret
+            // El dueño ve su adjunto privado (en línea, no como descarga); readerB es regresado a Lectura sin la imagen y no ve privateNoteSecret
             var ownerImgResp = await clientA.GetAsync($"/Reading/NoteAttachment/{idAdjuntoPriv}");
             Assert.Equal(HttpStatusCode.OK, ownerImgResp.StatusCode);
+            Assert.Equal("image/png", ownerImgResp.Content.Headers.ContentType?.MediaType);
+            Assert.Equal("inline", ownerImgResp.Content.Headers.ContentDisposition?.DispositionType);
 
             var readingHtmlB = WebUtility.HtmlDecode(await clientB.GetStringAsync("/Reading"));
             Assert.Contains(publicNoteText, readingHtmlB);
             Assert.DoesNotContain(privateNoteSecret, readingHtmlB);
             var foreignImgResp = await clientB.GetAsync($"/Reading/NoteAttachment/{idAdjuntoPriv}");
-            Assert.Equal(HttpStatusCode.NotFound, foreignImgResp.StatusCode);
+            Assert.Equal(HttpStatusCode.Redirect, foreignImgResp.StatusCode);
+            Assert.StartsWith("/Reading", foreignImgResp.Headers.Location?.OriginalString);
+            Assert.NotEqual("image/png", foreignImgResp.Content.Headers.ContentType?.MediaType);
+
+            // Adjuntos de los datos de muestra (02 DML, ruta virtual /vault/notas/): la imagen existe y se sirve
+            var sampleImgResp = await clientB.GetAsync("/Reading/NoteAttachment/1");
+            Assert.Equal(HttpStatusCode.OK, sampleImgResp.StatusCode);
+            Assert.Equal("image/png", sampleImgResp.Content.Headers.ContentType?.MediaType);
+            var sampleBytes = await sampleImgResp.Content.ReadAsByteArrayAsync();
+            Assert.True(sampleBytes.Length > 1000 && sampleBytes[0] == 0x89 && sampleBytes[1] == (byte)'P', "La imagen de muestra debe ser un PNG válido");
 
             // 5. B3: Reseña pública con criterios y spoiler + reseña privada oculta a readerB + reacción + comentario + baja lógica
             var revHtmlA = await clientA.GetStringAsync("/Reviews");

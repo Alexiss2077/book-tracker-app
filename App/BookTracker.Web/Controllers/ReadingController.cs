@@ -123,12 +123,22 @@ public sealed class ReadingController : Controller
     }
 
     [HttpGet("Reading/NoteAttachment/{id:long}")]
-    public async Task<IActionResult> NoteAttachment(long id, CancellationToken cancellationToken)
+    public async Task<IActionResult> NoteAttachment(long id, long? idEjemplar, CancellationToken cancellationToken)
     {
-        if (CurrentUserId is not long userId) return Unauthorized();
+        if (CurrentUserId is not long userId) return RedirectToAction("Login", "Security");
         var file = await _readingService.GetNoteAttachmentAsync(userId, id, cancellationToken);
-        if (file is null) return NotFound();
-        return File(file.Value.Bytes, file.Value.ContentType, file.Value.FileName);
+        if (file is null)
+        {
+            TempData["ReadingError"] = "La imagen adjunta de esa nota no está disponible.";
+            return RedirectToAction(nameof(Index), new { idEjemplar });
+        }
+
+        // Solo se aceptan PNG/JPG (tipo MIME fijado por el servidor y nosniff global): se muestra en el navegador en lugar de descargarse
+        Response.Headers.ContentDisposition = new Microsoft.Net.Http.Headers.ContentDispositionHeaderValue("inline")
+        {
+            FileNameStar = file.Value.FileName
+        }.ToString();
+        return File(file.Value.Bytes, file.Value.ContentType);
     }
 
     [HttpPost("Reading/CreateCita")]

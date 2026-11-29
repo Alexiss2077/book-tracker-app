@@ -168,6 +168,12 @@ La prueba `AllAdminCrud_OpenCreateEditDeleteAndReactivate_OnBothEngines` recorre
 - Un libro sin imagen (por ejemplo, uno dado de alta en la demo) muestra una **portada generada** con su título, autor y un color fijo para ese título.
 - Las portadas aparecen en el catálogo, la ficha del libro (con cada edición) y *Mi biblioteca*.
 
+### 6.7 Imágenes adjuntas de las notas
+
+- Las imágenes que un lector adjunta a una nota (PNG o JPG, máximo 5 MB) se guardan en `App_Data/NoteAttachments/` (fuera del repositorio) y `adjunto_nota.ruta_archivo` guarda su ruta completa.
+- Los 20 adjuntos de los datos de muestra usan la ruta virtual `/vault/notas/esquema_nota_N.png`. La app la resuelve contra `App/BookTracker.Web/DatosMuestra/notas/`, donde están 20 esquemas de lectura de muestra (uno por nota, con el libro, el tipo de nota y el capítulo).
+- En *Lectura y notas*, "Ver imagen adjunta" abre la imagen en otra pestaña. Si la nota es privada de otro usuario o el archivo ya no existe, la app regresa a la pantalla de lectura con un aviso en lugar de mostrar un error 404.
+
 ## 7. Notas de Rendimiento y Límites de Medición (RNF de AMSI 1.1)
 
 Las pruebas automatizadas de rendimiento (`E8QualityAndPerformanceTests`) miden los tiempos de respuesta en ambos motores después del calentamiento JIT contra los umbrales de `AMSI/1.1_Ingenieria_de_Requisitos.pdf`. Mediciones del 28 de noviembre de 2026 en el equipo de desarrollo (P95 de dos corridas independientes):

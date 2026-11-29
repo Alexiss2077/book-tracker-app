@@ -28,6 +28,10 @@
     <Content Update="hotswap_config.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <!-- Imágenes de los adjuntos de nota de los datos de muestra (ruta virtual /vault/notas/ del 02 DML) -->
+    <None Update="DatosMuestra\**\*">
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </None>
   </ItemGroup>
 
 </Project>

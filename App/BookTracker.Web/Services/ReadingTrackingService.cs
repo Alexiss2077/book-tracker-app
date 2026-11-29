@@ -939,9 +939,29 @@ public sealed class ReadingTrackingService : IReadingTrackingService
             return null;
         }
 
-        if (!File.Exists(adj.RutaArchivo)) return null;
-        var bytes = await File.ReadAllBytesAsync(adj.RutaArchivo, cancellationToken);
+        var path = ResolveAttachmentPath(adj.RutaArchivo);
+        if (path is null) return null;
+        var bytes = await File.ReadAllBytesAsync(path, cancellationToken);
         return (bytes, adj.TipoMime, adj.NombreArchivo);
+    }
+
+    /// <summary>
+    /// Los adjuntos subidos guardan su ruta física completa. Los de los datos de muestra (02 DML) usan la ruta
+    /// virtual "/vault/notas/archivo.png", que se resuelve contra DatosMuestra/notas dentro del proyecto.
+    /// </summary>
+    private string? ResolveAttachmentPath(string rutaArchivo)
+    {
+        if (string.IsNullOrWhiteSpace(rutaArchivo)) return null;
+
+        const string SampleVirtualDir = "/vault/notas/";
+        if (rutaArchivo.StartsWith(SampleVirtualDir, StringComparison.OrdinalIgnoreCase))
+        {
+            // GetFileName descarta cualquier segmento de directorio (evita salir de la carpeta de muestras)
+            var sample = Path.Combine(_env.ContentRootPath, "DatosMuestra", "notas", Path.GetFileName(rutaArchivo));
+            return File.Exists(sample) ? sample : null;
+        }
+
+        return File.Exists(rutaArchivo) ? rutaArchivo : null;
     }
 
     public async Task<ServiceResult> CreateCitaAsync(
