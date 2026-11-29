@@ -30,7 +30,8 @@ public sealed record ReaderDashboardViewModel
 
 public sealed record ReaderCurrentBook(
     long IdLibro, long IdEjemplarUsuario, string Titulo, string? Autor, string? UrlPortada,
-    int PaginaActual, int TotalPaginas, decimal Porcentaje, bool EnCurso, DateTime? UltimaSesionLocal, IReadOnlyList<string> Generos);
+    int PaginaActual, int TotalPaginas, decimal Porcentaje, bool EnCurso, DateTime? UltimaSesionLocal, IReadOnlyList<string> Generos,
+    bool SinIniciar = false);
 
 public sealed record ReaderWeekDay(string Etiqueta, DateOnly Fecha, int Minutos, bool EsHoy, bool EsFuturo);
 
@@ -101,8 +102,39 @@ public sealed class ReaderDashboardService : IReaderDashboardService
             .ThenByDescending(c => lastSessionByCycle.TryGetValue(c.IdCicloLectura, out var last) ? last : c.FechaInicio.ToDateTime(TimeOnly.MinValue))
             .FirstOrDefault();
 
+        // Libro marcado como "Leyendo actualmente" / "En relectura" en la biblioteca y sin ciclo en curso:
+        // tiene prioridad sobre una lectura ya terminada (aún no tiene sesiones con el cronómetro)
+        var enCursoIds = cycles.Where(c => c.EstadoCiclo == "EN_CURSO").Select(c => c.IdEjemplarUsuario).ToHashSet();
+        var marcado = current is { EstadoCiclo: "EN_CURSO" }
+            ? null
+            : await _db.EjemplarUsuario.AsNoTracking()
+                .Where(e => e.IdUsuario == userId &&
+                            (e.IdEstadoLecturaNavigation.CodigoEstado == "LEYENDO" || e.IdEstadoLecturaNavigation.CodigoEstado == "RELEYENDO"))
+                .OrderByDescending(e => e.FechaModificacion ?? e.FechaCreacion)
+                .Select(e => new
+                {
+                    e.IdEjemplarUsuario,
+                    e.IdEdicionNavigation.IdLibro,
+                    Titulo = e.IdEdicionNavigation.IdLibroNavigation.TituloOriginal,
+                    e.IdEdicionNavigation.NumeroPaginas,
+                    e.IdEdicionNavigation.UrlPortada,
+                    Autor = e.IdEdicionNavigation.IdLibroNavigation.LibroAutor
+                        .OrderBy(a => a.OrdenCredito)
+                        .Select(a => a.IdAutorNavigation.Nombre + " " + a.IdAutorNavigation.ApellidoPaterno)
+                        .FirstOrDefault(),
+                    Generos = e.IdEdicionNavigation.IdLibroNavigation.LibroGenero
+                        .Select(g => g.IdGeneroNavigation.NombreGenero).Take(2).ToList()
+                })
+                .FirstOrDefaultAsync(ct);
+
         ReaderCurrentBook? lectura = null;
-        if (current is not null)
+        if (marcado is not null && !enCursoIds.Contains(marcado.IdEjemplarUsuario))
+        {
+            lectura = new ReaderCurrentBook(
+                marcado.IdLibro, marcado.IdEjemplarUsuario, marcado.Titulo, marcado.Autor, marcado.UrlPortada,
+                0, Math.Max(1, marcado.NumeroPaginas), 0m, true, null, marcado.Generos, SinIniciar: true);
+        }
+        else if (current is not null)
         {
             var enCurso = current.EstadoCiclo == "EN_CURSO";
             var pagina = current.Pagina ?? sessions.Where(s => s.IdCicloLectura == current.IdCicloLectura).Select(s => (int?)s.PaginaFin).Max() ?? 0;

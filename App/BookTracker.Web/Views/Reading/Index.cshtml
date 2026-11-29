@@ -194,6 +194,21 @@
                             </form>
                         </div>
                     }
+                    else if (Model.SelectedEjemplarId is long ejSinCiclo && Model.Ejemplares.Any(e => e.Value == ejSinCiclo.ToString()))
+                    {
+                        <!-- Libro en la biblioteca que todavía no tiene ciclos de lectura -->
+                        <div class="text-center border rounded-3 p-4" style="background: #f8fafc;">
+                            <i class="bi bi-book fs-2" style="color: var(--bt-navy);"></i>
+                            <h3 class="h6 mt-2 mb-1">Aún no empiezas este libro</h3>
+                            <p class="small text-muted mb-3">Inicia su ciclo de lectura para usar el cronómetro, registrar sesiones y medir tus páginas por minuto.</p>
+                            <form asp-action="StartCycle" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="idEjemplarUsuario" value="@ejSinCiclo" />
+                                <input type="hidden" name="esRelectura" value="false" />
+                                <button type="submit" class="btn btn-primary"><i class="bi bi-play-fill me-1"></i>Iniciar lectura</button>
+                            </form>
+                        </div>
+                    }
                     else
                     {
                         <div class="alert alert-info mb-0">

@@ -431,3 +431,6 @@ button.bt-focus-chip:hover { background: rgba(255, 255, 255, 0.14); }
 }
 .bt-table-card .table > thead > tr > th:last-child { background: #f8fafc; }
 .bt-table-card .table-hover > tbody > tr:hover > td:last-child { background: #f8fafc; }
+.bt-title-link:hover { color: var(--bt-navy) !important; text-decoration: underline !important; }
+a:has(> .bt-cover):hover .bt-cover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(15, 23, 42, 0.28); }
+.bt-cover { transition: transform 0.15s, box-shadow 0.15s; }
