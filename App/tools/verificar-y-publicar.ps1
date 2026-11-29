@@ -89,7 +89,8 @@ try {
         git status --short | Out-Log
         git add -A
         Write-Host '--- Revision de secretos en lo que se va a subir ---'
-        $hits = git diff --cached -U0 -- . ':(exclude)App/tools/verificar-y-publicar.ps1' | Select-String -Pattern '(Password=[^;()\[\s"''$]{3,}|PGPASSWORD=[^;()\[\s"''$]{3,}|BT_DEMO_PASSWORD\s*=\s*["''][^"''<]+|TotpKey"\s*:\s*"|-----BEGIN)'
+        # Los marcadores de ejemplo entre < > (p. ej. Password=<PASSWORD_PG> del manual) no cuentan como secretos
+        $hits = git diff --cached -U0 -- . ':(exclude)App/tools/verificar-y-publicar.ps1' | Select-String -Pattern '(Password=[^;()\[\s"''$<]{3,}|PGPASSWORD=[^;()\[\s"''$<]{3,}|BT_DEMO_PASSWORD\s*=\s*["''][^"''<]+|TotpKey"\s*:\s*"|-----BEGIN)'
         if ($hits) { $hits | ForEach-Object { Write-Host "POSIBLE SECRETO: $_" }; throw 'Se detectaron posibles secretos; no se hizo commit.' }
         if ([string]::IsNullOrWhiteSpace($Mensaje)) { $Mensaje = 'Cambios de verificacion final' }
         $body = "$Mensaje`n`nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`nClaude-Session: https://claude.ai/code/session_01AvNaHRdvRjg8SRuorJyzoU"

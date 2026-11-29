@@ -38,7 +38,7 @@ Conforme a los criterios de acreditación del TecNM, cada integrante asume la au
 
 ## 🗺️ Metodología y Fases del Proyecto
 
-El avance del proyecto se rige por las 4 fases establecidas en el programa académico del TecNM. Redes de Computadoras (diseño LAN en la Fase 3 y simulación en la Fase 4) está **completada**; solo falta integrar la memoria técnica consolidada:
+El avance del proyecto se rige por las 4 fases establecidas en el programa académico del TecNM. Las cuatro asignaturas y la memoria técnica consolidada están **completadas**:
 
 ```mermaid
 flowchart TD
@@ -46,7 +46,7 @@ flowchart TD
     F2 --> F3["FASE 3: DISEÑO Y EJECUCIÓN FBD (Completada)<br/>E-R Extendido, BCNF, Diccionario 100 Tablas, Multi-SGBD y Álgebra Relacional."]
     F3 --> F4["FASE 4: TALLER DE LEGISLACIÓN INFORMÁTICA - TLI (Completada 100%)<br/>Aviso de Privacidad LFPDPPP, Dictamen Criptográfico, Contratos & SLA, INDAUTOR y Delitos."]
     F3 --> RC["REDES DE COMPUTADORAS - RC (Completada 100%)<br/>LAN jerárquica de 3 capas, VLSM/CIDR, cableado ANSI/TIA, SITE y Packet Tracer con Port Security."]
-    F4 --> MT["MEMORIA TÉCNICA CONSOLIDADA (Pendiente)<br/>Capítulos I–VIII, conclusiones, referencias APA y Anexos A, B y C."]
+    F4 --> MT["MEMORIA TÉCNICA CONSOLIDADA (Completada)<br/>Capítulos I–VIII, conclusiones, referencias APA y Anexos A, B y C."]
     RC --> MT
 ```
 
@@ -83,7 +83,8 @@ flowchart TD
    * **3.4 Simulación:** [BookTracker_Red_Corporativa.pkt](./RC/BookTracker_Red_Corporativa.pkt) (Cisco Packet Tracer 8.2+, Anexo B) con 13 pruebas superadas y 11 capturas en [RC/evidencias/](./RC/evidencias/).
    * **📑 Capítulo consolidado:** [Capitulo_IV_Infraestructura_de_Red_y_Comunicaciones_RC.pdf](./RC/Capitulo_IV_Infraestructura_de_Red_y_Comunicaciones_RC.pdf).
 radas, `banner motd` y Port Security en la capa de acceso.
-6. **Memoria Técnica Consolidada:** *(Pendiente: integra los capítulos de AMSI, FBD, RC y TLI)*
+6. **[Memoria Técnica Consolidada](./MemoriaTecnica/README.md):** *(Completada)*
+   * **📑 Documento oficial (262 páginas):** [Memoria_Tecnica_Book_Tracker.pdf](./MemoriaTecnica/Memoria_Tecnica_Book_Tracker.pdf) con portada, resumen ejecutivo y *abstract*, índice general, Capítulos I a VIII, referencias APA y Anexos A (scripts `.sql` adjuntos), B (simulación `.pkt` adjunta) y C (manual de instalación).
 
 ---
 

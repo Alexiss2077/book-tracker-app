@@ -1,0 +1,15 @@
+flowchart LR
+    U["Navegador<br/>(lector o administrador)"] --> MVC["ASP.NET Core MVC<br/>Controladores y servicios"]
+    MVC --> CTX["BookTrackerContext<br/>EF Core 10 · LINQ<br/>+ interceptor de auditoría<br/>+ filtro estatus = ACTIVO"]
+    CFG["hotswap_config.json<br/>active_engine"] -. "IOptionsMonitor<br/>(en cada petición)" .-> CTX
+    CTX -->|"active_engine = postgresql"| PG[("PostgreSQL 18<br/>esquema public · puerto 5432")]
+    CTX -->|"active_engine = sqlserver"| SS[("SQL Server 2022<br/>esquema dbo · puerto 1433")]
+    ADM["/Admin/HotSwap<br/>HotSwapService"] -->|"1. ping y paridad<br/>100 tablas · 432 FK · 140 índices"| PG
+    ADM -->|"1. ping y paridad"| SS
+    ADM -->|"2. cambia active_engine<br/>3. invalida sesiones<br/>4. registra auditoría"| CFG
+    classDef db fill:#e8f0fb,stroke:#1f4e79,color:#13315c;
+    classDef app fill:#f4f6f8,stroke:#5a6b7d,color:#1d1d1f;
+    classDef cfg fill:#fff6e0,stroke:#b8860b,color:#5a4300;
+    class PG,SS db;
+    class U,MVC,CTX,ADM app;
+    class CFG cfg;
