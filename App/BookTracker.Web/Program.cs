@@ -413,6 +413,16 @@ if (args.Contains("verify-100-tables", StringComparer.OrdinalIgnoreCase))
     return;
 }
 
+// Comando CLI: dotnet run -- portadas-openlibrary
+// Busca en Open Library una edición real con portada para cada libro del catálogo y la guarda en wwwroot/portadas/
+// (no modifica la base de datos; ver Services/OpenLibraryCoverDownloader.cs).
+if (args.Contains("portadas-openlibrary", StringComparer.OrdinalIgnoreCase))
+{
+    var descargadas = await OpenLibraryCoverDownloader.RunAsync(app.Services, app.Environment.WebRootPath, Console.Out);
+    Environment.ExitCode = descargadas > 0 ? 0 : 1;
+    return;
+}
+
 // Comando CLI: dotnet run -- perf-catalog-volume [cantidad]  (RNF-A-15, por defecto 100,000 libros)
 // Usa almacenamiento temporal (esquema perf_catalogo_tmp / base book_tracker_perf_tmp) que se borra al final:
 // las bases de la demostración no se tocan.

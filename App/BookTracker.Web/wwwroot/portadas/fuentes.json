@@ -1,0 +1,206 @@
+{
+  "fuente": "Open Library (openlibrary.org) — portadas: covers.openlibrary.org",
+  "nota": "Portadas usadas solo para identificar cada edición en el catálogo de demostración.",
+  "portadas": [
+    {
+      "IdEdicion": 1,
+      "Titulo": "Pedro Páramo",
+      "Autor": "Juan Rulfo",
+      "Isbn13": "9788437625959",
+      "Isbn10": "8437625955",
+      "Archivo": "/portadas/9788437625959.jpg",
+      "Fuente": "https://covers.openlibrary.org/b/id/10471207-L.jpg",
+      "Pagina": "https://openlibrary.org/books/OL30550824M"
+    },
+    {
+      "IdEdicion": 2,
+      "Titulo": "Cien años de soledad",
+      "Autor": "Gabriel García",
+      "Isbn13": "9788439720676",
+      "Isbn10": "843972067X",
+      "Archivo": "/portadas/9788439720676.jpg",
+      "Fuente": "https://covers.openlibrary.org/b/id/12931898-L.jpg",
+      "Pagina": "https://openlibrary.org/books/OL39812811M"
+    },
+    {
+      "IdEdicion": 3,
+      "Titulo": "Ficciones",
+      "Autor": "Jorge Luis Borges",
+      "Isbn13": "9789500428446",
+      "Isbn10": "950042844X",
+      "Archivo": "/portadas/9789500428446.jpg",
+      "Fuente": "https://covers.openlibrary.org/b/id/14553265-L.jpg",
+      "Pagina": "https://openlibrary.org/books/OL47800257M"
+    },
+    {
+      "IdEdicion": 4,
+      "Titulo": "El laberinto de la soledad",
+      "Autor": "Octavio Paz",
+      "Isbn13": "9789681601751",
+      "Isbn10": "9681601750",
+      "Archivo": "/portadas/9789681601751.jpg",
+      "Fuente": "https://covers.openlibrary.org/b/id/8065394-L.jpg",
+      "Pagina": "https://openlibrary.org/books/OL16707195M"
+    },
+    {
+      "IdEdicion": 5,
+      "Titulo": "Rayuela",
+      "Autor": "Julio Cortázar",
+      "Isbn13": "9788459954846",
+      "Isbn10": "8459954846",
+      "Archivo": "/portadas/9788459954846.jpg",
+      "Fuente": "https://covers.openlibrary.org/b/id/15103749-L.jpg",
+      "Pagina": "https://openlibrary.org/books/OL59577504M"
+    },
+    {
+      "IdEdicion": 6,
+      "Titulo": "1984",
+      "Autor": "George Orwell",
+      "Isbn13": "9786071440884",
+      "Isbn10": "6071440882",
+      "Archivo": "/portadas/9786071440884.jpg",
+      "Fuente": "https://covers.openlibrary.org/b/id/15088440-L.jpg",
+      "Pagina": "https://openlibrary.org/books/OL59156105M"
+    },
+    {
+      "IdEdicion": 7,
+      "Titulo": "Dune",
+      "Autor": "Frank Herbert",
+      "Isbn13": "9788412363357",
+      "Isbn10": "8412363353",
+      "Archivo": "/portadas/9788412363357.jpg",
+      "Fuente": "https://covers.openlibrary.org/b/id/13934500-L.jpg",
+      "Pagina": "https://openlibrary.org/books/OL47345006M"
+    },
+    {
+      "IdEdicion": 8,
+      "Titulo": "El nombre del viento",
+      "Autor": "Patrick Rothfuss",
+      "Isbn13": "9780345805362",
+      "Isbn10": "0345805364",
+      "Archivo": "/portadas/9780345805362.jpg",
+      "Fuente": "https://covers.openlibrary.org/b/id/12065936-L.jpg",
+      "Pagina": "https://openlibrary.org/books/OL26758056M"
+    },
+    {
+      "IdEdicion": 9,
+      "Titulo": "Aura",
+      "Autor": "Carlos Fuentes",
+      "Isbn13": "9789802300044",
+      "Isbn10": "9802300047",
+      "Archivo": "/portadas/9789802300044.jpg",
+      "Fuente": "https://covers.openlibrary.org/b/id/15099517-L.jpg",
+      "Pagina": "https://openlibrary.org/books/OL59459690M"
+    },
+    {
+      "IdEdicion": 10,
+      "Titulo": "La noche de Tlatelolco",
+      "Autor": "Elena Poniatowska",
+      "Isbn13": "9789684112209",
+      "Isbn10": "9684112203",
+      "Archivo": "/portadas/9789684112209.jpg",
+      "Fuente": "https://covers.openlibrary.org/b/id/10470526-L.jpg",
+      "Pagina": "https://openlibrary.org/books/OL9174307M"
+    },
+    {
+      "IdEdicion": 11,
+      "Titulo": "Balún Canán",
+      "Autor": "Rosario Castellanos",
+      "Isbn13": "9789681607289",
+      "Isbn10": "9681607287",
+      "Archivo": "/portadas/9789681607289.jpg",
+      "Fuente": "https://covers.openlibrary.org/b/id/1053897-L.jpg",
+      "Pagina": "https://openlibrary.org/books/OL9172378M"
+    },
+    {
+      "IdEdicion": 12,
+      "Titulo": "La ciudad y los perros",
+      "Autor": "Mario Vargas",
+      "Isbn13": "9788432230011",
+      "Isbn10": "8432230014",
+      "Archivo": "/portadas/9788432230011.jpg",
+      "Fuente": "https://covers.openlibrary.org/b/id/14588722-L.jpg",
+      "Pagina": "https://openlibrary.org/books/OL51160233M"
+    },
+    {
+      "IdEdicion": 13,
+      "Titulo": "La casa de los espíritus",
+      "Autor": "Isabel Allende",
+      "Isbn13": "9788401029950",
+      "Isbn10": "8401029953",
+      "Archivo": "/portadas/9788401029950.jpg",
+      "Fuente": "https://covers.openlibrary.org/b/id/13583266-L.jpg",
+      "Pagina": "https://openlibrary.org/books/OL47170606M"
+    },
+    {
+      "IdEdicion": 14,
+      "Titulo": "Fahrenheit 451",
+      "Autor": "Ray Bradbury",
+      "Isbn13": "9789506144418",
+      "Isbn10": "9506144419",
+      "Archivo": "/portadas/9789506144418.jpg",
+      "Fuente": "https://covers.openlibrary.org/b/id/15252485-L.jpg",
+      "Pagina": "https://openlibrary.org/books/OL62530256M"
+    },
+    {
+      "IdEdicion": 15,
+      "Titulo": "Fundación",
+      "Autor": "Isaac Asimov",
+      "Isbn13": "9788402047199",
+      "Isbn10": "840204719X",
+      "Archivo": "/portadas/9788402047199.jpg",
+      "Fuente": "https://covers.openlibrary.org/b/id/10132771-L.jpg",
+      "Pagina": "https://openlibrary.org/books/OL13187915M"
+    },
+    {
+      "IdEdicion": 16,
+      "Titulo": "Un mago de Terramar",
+      "Autor": "Ursula K. Le Guin",
+      "Isbn13": "9788445012093",
+      "Isbn10": "8445012096",
+      "Archivo": "/portadas/9788445012093.jpg",
+      "Fuente": "https://covers.openlibrary.org/b/id/12566931-L.jpg",
+      "Pagina": "https://openlibrary.org/books/OL36682027M"
+    },
+    {
+      "IdEdicion": 17,
+      "Titulo": "Un mundo feliz",
+      "Autor": "Aldous Huxley",
+      "Isbn13": "9786074536782",
+      "Isbn10": "6074536783",
+      "Archivo": "/portadas/9786074536782.jpg",
+      "Fuente": "https://covers.openlibrary.org/b/id/15126937-L.jpg",
+      "Pagina": "https://openlibrary.org/books/OL36633894M"
+    },
+    {
+      "IdEdicion": 18,
+      "Titulo": "Crimen y castigo",
+      "Autor": "Fyodor Dostoyevsky",
+      "Isbn13": "9788420675947",
+      "Isbn10": "8420675946",
+      "Archivo": "/portadas/9788420675947.jpg",
+      "Fuente": "https://covers.openlibrary.org/b/id/12328823-L.jpg",
+      "Pagina": "https://openlibrary.org/books/OL35621702M"
+    },
+    {
+      "IdEdicion": 19,
+      "Titulo": "Don Quijote de la Mancha",
+      "Autor": "Miguel de Cervantes",
+      "Isbn13": "9788417958596",
+      "Isbn10": "8417958592",
+      "Archivo": "/portadas/9788417958596.jpg",
+      "Fuente": "https://covers.openlibrary.org/b/id/13990987-L.jpg",
+      "Pagina": "https://openlibrary.org/books/OL47394364M"
+    },
+    {
+      "IdEdicion": 20,
+      "Titulo": "El nombre de la rosa",
+      "Autor": "Umberto Eco",
+      "Isbn13": "9788426426222",
+      "Isbn10": "8426426220",
+      "Archivo": "/portadas/9788426426222.jpg",
+      "Fuente": "https://covers.openlibrary.org/b/id/12446639-L.jpg",
+      "Pagina": "https://openlibrary.org/books/OL9408946M"
+    }
+  ]
+}

@@ -468,6 +468,7 @@ public sealed class CatalogLibraryService : ICatalogLibraryService
                 TituloLibro = book.TituloOriginal,
                 Autores = string.IsNullOrWhiteSpace(authors) ? "Autor no especificado" : authors,
                 Isbn13 = ed.Isbn13,
+                UrlPortada = ed.UrlPortada,
                 Formato = ed.IdFormatoLibroNavigation.NombreFormato,
                 Editorial = ed.IdEditorialNavigation.NombreEditorial,
                 IdEstadoLectura = e.IdEstadoLectura,

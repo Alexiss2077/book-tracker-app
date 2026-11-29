@@ -161,6 +161,13 @@ La prueba `AllAdminCrud_OpenCreateEditDeleteAndReactivate_OnBothEngines` recorre
 
 ---
 
+### 6.6 Portadas de los libros (Open Library)
+
+- Los 20 libros de muestra usan **ISBN reales** de ediciones existentes y su portada está guardada dentro de la app, en `App/BookTracker.Web/wwwroot/portadas/{isbn13}.jpg`. `edicion.url_portada` apunta a esa ruta local (`/portadas/...`), así que las portadas se ven **sin internet** (por ejemplo, en la VLAN de la expo) y respetan la política de seguridad (`img-src 'self'`).
+- Las imágenes se obtuvieron de **Open Library** (openlibrary.org) con el comando `dotnet run -- portadas-openlibrary`. Para cada libro busca la obra, revisa sus ediciones y elige una en español (o en inglés si no hay) con el mismo título, descartando otros tomos, adaptaciones, cómics, ediciones infantiles y libros para estudiantes de inglés. Escribe en `wwwroot/portadas/fuentes.json` el ISBN elegido y la página de origen; la atribución está en *Créditos*. Solo hace falta volver a correrlo si cambian los libros de muestra (no modifica la base de datos).
+- Un libro sin imagen (por ejemplo, uno dado de alta en la demo) muestra una **portada generada** con su título, autor y un color fijo para ese título.
+- Las portadas aparecen en el catálogo, la ficha del libro (con cada edición) y *Mi biblioteca*.
+
 ## 7. Notas de Rendimiento y Límites de Medición (RNF de AMSI 1.1)
 
 Las pruebas automatizadas de rendimiento (`E8QualityAndPerformanceTests`) miden los tiempos de respuesta en ambos motores después del calentamiento JIT contra los umbrales de `AMSI/1.1_Ingenieria_de_Requisitos.pdf`. Mediciones del 28 de noviembre de 2026 en el equipo de desarrollo (P95 de dos corridas independientes):

@@ -136,6 +136,7 @@ public sealed class LibraryItemViewModel
     public string TituloLibro { get; set; } = string.Empty;
     public string Autores { get; set; } = string.Empty;
     public string Isbn13 { get; set; } = string.Empty;
+    public string? UrlPortada { get; set; }
     public string Formato { get; set; } = string.Empty;
     public string Editorial { get; set; } = string.Empty;
     public long IdEstadoLectura { get; set; }

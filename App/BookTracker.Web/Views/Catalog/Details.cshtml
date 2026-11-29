@@ -32,7 +32,9 @@
     }
 
     <div class="card shadow-sm mb-4">
-        <div class="card-body">
+        <div class="card-body d-flex flex-column flex-sm-row gap-4">
+            <partial name="_Portada" model="@(new BookTracker.Web.Infrastructure.PortadaInfo(Model.Book.TituloOriginal, Model.Book.Autores.FirstOrDefault(), Model.Book.Ediciones.Select(e => e.UrlPortada).FirstOrDefault(u => !string.IsNullOrWhiteSpace(u)), "lg"))" />
+            <div class="flex-grow-1">
             <div class="mb-2 d-flex flex-wrap gap-1">
                 @foreach (var g in Model.Book.Generos)
                 {
@@ -44,6 +46,7 @@
                 }
             </div>
             <p class="mb-0">@(Model.Book.Sinopsis ?? "Sin sinopsis registrada.")</p>
+            </div>
         </div>
     </div>
 
@@ -66,7 +69,12 @@
                     @foreach (var ed in Model.Book.Ediciones)
                     {
                         <tr>
-                            <td><code>@ed.Isbn13</code></td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <partial name="_Portada" model="@(new BookTracker.Web.Infrastructure.PortadaInfo(Model.Book.TituloOriginal, Model.Book.Autores.FirstOrDefault(), ed.UrlPortada, "sm"))" />
+                                    <code>@ed.Isbn13</code>
+                                </div>
+                            </td>
                             <td><code>@(ed.Isbn10 ?? "—")</code></td>
                             <td>@ed.Editorial</td>
                             <td>@ed.Formato</td>

@@ -1,0 +1,22 @@
+@model BookTracker.Web.Infrastructure.PortadaInfo
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
+@{
+    var url = Model.UrlLocal(Env);
+    var (uno, dos) = Model.Colores();
+}
+<div class="bt-cover bt-cover-@Model.Tamano">
+    @if (url is not null)
+    {
+        <img src="@url" alt="Portada de @Model.Titulo" />
+    }
+    else
+    {
+        <div class="bt-cover-fallback" style="background: linear-gradient(160deg, @uno 0%, @dos 100%);" role="img" aria-label="Portada de @Model.Titulo">
+            <span class="bt-cover-title">@Model.Titulo</span>
+            @if (!string.IsNullOrWhiteSpace(Model.Autor))
+            {
+                <span class="bt-cover-author">@Model.Autor</span>
+            }
+        </div>
+    }
+</div>
