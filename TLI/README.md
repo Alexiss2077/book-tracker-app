@@ -8,6 +8,8 @@
 > • **Gabriela Natalia De León Alvarez** (Estudiante B · Submódulos B1–B9 · 50 tablas · Control: `24050024`)  
 > **Carrera:** Ingeniería Informática — V / VI Semestre · TecNM / Instituto Tecnológico Superior de Monclova
 
+> **Actualización normativa (noviembre de 2026):** las secciones 6.1 y 6.2 citan la **Ley Federal de Protección de Datos Personales en Posesión de los Particulares publicada en el DOF el 20 de marzo de 2025**, que abrogó la de 2010, con su nueva numeración de artículos (principios Arts. 5–13, consentimiento Arts. 7–8, aviso Arts. 14–16, seguridad Arts. 18–20, ARCO Arts. 22–31, infracciones Arts. 58–59). La autoridad garante es la **Secretaría Anticorrupción y Buen Gobierno**, que asumió las funciones del INAI.
+
 ---
 
 ## 📌 Matriz de Cumplimiento contra Rúbrica Oficial TecNM (Criterios 4.1 a 4.4)
@@ -28,7 +30,7 @@ A continuación se presenta la correspondencia analítica entre los estándares 
 ```text
 TLI/
 ├── 📘 README.md                                                  # Índice general y matriz de evaluación oficial TLI
-├── 📑 TLI_Consolidado_Todos_Los_Entregables.pdf                   # DOCUMENTO UNIFICADO CONSOLIDADO (55 págs · Portada + 6.1 a 6.6)
+├── 📑 TLI_Consolidado_Todos_Los_Entregables.pdf                   # DOCUMENTO UNIFICADO CONSOLIDADO (57 págs · Portada + 6.1 a 6.6)
 ├── 📑 Capitulo_VI_Gestion_Normativa_Juridica_y_Contractual_TLI.pdf # Memoria técnica consolidada con portada institucional
 ├── 📄 6.1_Aviso_de_Privacidad_y_Fundamentacion_Constitucional.pdf # PDF individual con diagramas (MD en .md)
 ├── 📄 6.2_Justificacion_Tecnico_Legal_Criptografia.pdf            # PDF individual con diagramas (MD en .md)

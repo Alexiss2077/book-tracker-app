@@ -435,7 +435,7 @@ public sealed class PrivacyArcoService : IPrivacyArcoService
                 DetalleSolicitud = string.IsNullOrWhiteSpace(input.Motivo)
                     ? $"Actualización de oposición/finalidades secundarias (Secundarias={input.PermitirFinalidadesSecundarias}, Notif={input.PermitirNotificacionesOpcionales})."
                     : input.Motivo.Trim(),
-                Resolucion = "Preferencia aplicada automáticamente conforme al Art. 27 LFPDPPP.",
+                Resolucion = "Preferencia aplicada automáticamente conforme al Art. 26 LFPDPPP.",
                 FechaSolicitud = utcNow,
                 FechaResolucion = utcNow,
                 Descripcion = $"Oposición {folio} aplicada"
@@ -827,7 +827,7 @@ public sealed class PrivacyArcoService : IPrivacyArcoService
         return new
         {
             GeneradoEnUtc = _clock.UtcNow,
-            FundamentoLegal = "Art. 16 CPEUM / Art. 22-35 LFPDPPP (Acceso y Portabilidad)",
+            FundamentoLegal = "Art. 16 CPEUM / Art. 22-34 LFPDPPP (Acceso y Portabilidad)",
             Usuario = user,
             Perfil = profile,
             Preferencias = prefs,

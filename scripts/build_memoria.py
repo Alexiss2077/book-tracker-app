@@ -57,6 +57,7 @@ pre { background: #f4f6f8; border: 1px solid #d5dbe3; padding: 8px 10px; font-si
 pre code { background: none; padding: 0; }
 img { max-width: 100%; max-height: 200mm; display: block; margin: 8px auto 12px; page-break-inside: avoid; }
 hr { border: 0; border-top: 1px solid #c9d3e0; margin: 12px 0; }
+.capturas { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm 5mm; } .capturas figure { margin: 0; page-break-inside: avoid; } .capturas img { width: 100%; max-height: none; margin: 0; border: 1px solid #c9d3e0; } .capturas figcaption { font-size: 8pt; color: #333; margin-top: 1.5mm; line-height: 1.3; }
 .refs p { padding-left: 1.27cm; text-indent: -1.27cm; margin: 0 0 8px; word-break: break-word; }
 .math.display { display: block; margin: 6px 0; font-size: 9pt; } .math.display .katex-display { margin: 0; overflow: visible; } .math.display { text-align: left; padding-left: 4mm; text-indent: -4mm; line-height: 1.9; } .math.display .katex { font-size: 1.05em; }
 """

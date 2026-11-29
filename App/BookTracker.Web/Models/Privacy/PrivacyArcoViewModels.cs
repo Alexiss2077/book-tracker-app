@@ -92,7 +92,7 @@ public sealed class ResolveArcoInputModel
     [Required]
     public string Accion { get; set; } = "RESUELTA";
 
-    [Required(ErrorMessage = "Ingresa el fundamento de la resolución conforme al Art. 32 LFPDPPP.")]
+    [Required(ErrorMessage = "Ingresa el fundamento de la resolución conforme al Art. 31 LFPDPPP.")]
     [StringLength(1500, MinimumLength = 5)]
     public string Resolucion { get; set; } = string.Empty;
 }

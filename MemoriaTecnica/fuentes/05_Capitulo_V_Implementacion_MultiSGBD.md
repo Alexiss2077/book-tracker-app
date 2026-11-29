@@ -170,3 +170,29 @@ La solución `App/BookTracker.sln` incluye **62 pruebas xUnit** con `WebApplicat
 El login tarda alrededor de un segundo a propósito: cada verificación de Argon2id reserva 64 MiB de memoria y hace 3 pasadas, lo que vuelve muy costoso un ataque de fuerza bruta.
 
 **Paridad tras la carga de demostración.** El procedimiento `App/reset-demo.ps1` recrea ambos motores desde los scripts `01` y `02`, siembra las contraseñas de demostración en Argon2id (la contraseña se toma de una variable de entorno y nunca se guarda en el repositorio), aplica la matriz oficial de roles y permisos y compara las 100 tablas: **2,333 filas idénticas en PostgreSQL 18 y SQL Server 2022, 0 diferencias**, con inicio de sesión verificado en ambos motores.
+
+### 5.4.4 Evidencia de la aplicación en funcionamiento
+
+Capturas de la aplicación ejecutándose sobre PostgreSQL 18 con los datos de muestra, en la sesión del administrador `cesar_deluna` (29 de noviembre de 2026).
+
+<div class="capturas">
+
+<figure><img src="../capturas/01_Panel_principal.jpg"><figcaption><b>Figura 5.1.</b> Panel principal: lectura en curso, racha, meta activa y totales del lector.</figcaption></figure>
+
+<figure><img src="../capturas/02_Catalogo.jpg"><figcaption><b>Figura 5.2.</b> Catálogo bibliográfico con búsqueda por título, autor o ISBN y filtros.</figcaption></figure>
+
+<figure><img src="../capturas/03_Mi_biblioteca.jpg"><figcaption><b>Figura 5.3.</b> Biblioteca personal: ejemplares, estados de lectura, estantes y colecciones.</figcaption></figure>
+
+<figure><img src="../capturas/04_Lectura_cronometro.jpg"><figcaption><b>Figura 5.4.</b> Sesión de lectura con cronómetro, progreso y notas privadas (S04).</figcaption></figure>
+
+<figure><img src="../capturas/05_Estadisticas.jpg"><figcaption><b>Figura 5.5.</b> Estadísticas, reportes y sincronización (B7 y B9).</figcaption></figure>
+
+<figure><img src="../capturas/06_Derechos_ARCO.jpg"><figcaption><b>Figura 5.6.</b> Portal ARCO: exportación portable con huella SHA-256.</figcaption></figure>
+
+<figure><img src="../capturas/07_HotSwap_MultiSGBD.jpg"><figcaption><b>Figura 5.7.</b> Panel <i>hot-swap</i>: ambos motores conectados con 100 tablas, 432 FK y 140 índices.</figcaption></figure>
+
+<figure><img src="../capturas/08_Credenciales_Argon2id.jpg"><figcaption><b>Figura 5.8.</b> Credenciales: solo algoritmo (Argon2id) y costo; el <i>hash</i> nunca se muestra.</figcaption></figure>
+
+<figure><img src="../capturas/09_Bitacora_de_acceso.jpg"><figcaption><b>Figura 5.9.</b> Bitácora de acceso con correo intentado, IP de origen y resultado.</figcaption></figure>
+
+</div>

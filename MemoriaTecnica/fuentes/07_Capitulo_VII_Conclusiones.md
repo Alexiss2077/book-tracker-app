@@ -32,7 +32,7 @@
 
 ## 7.4 Trabajo a futuro
 
-1. **Actualización normativa del Capítulo VI.** El 20 de marzo de 2025 se publicó una nueva Ley Federal de Protección de Datos Personales en Posesión de los Particulares, que abrogó la de 2010, y las funciones del INAI en esta materia pasaron a la Secretaría Anticorrupción y Buen Gobierno. El aviso de privacidad y la matriz de inventario deben revisarse para citar la ley vigente, su numeración de artículos y la nueva autoridad.
+1. **Seguimiento normativo.** El Capítulo VI ya cita la Ley Federal de Protección de Datos Personales en Posesión de los Particulares del 20 de marzo de 2025 y a la Secretaría Anticorrupción y Buen Gobierno como autoridad garante. Falta expedirse el reglamento de esa ley; cuando se publique, deberán revisarse las referencias técnicas que hoy se toman del reglamento de 2011, y el texto del aviso guardado en la tabla `version_aviso_privacidad` debe publicarse como una nueva versión.
 2. **Alta disponibilidad de datos:** replicación lógica o un esquema de respaldo y restauración entre motores, para que el cambio de motor no pierda la información capturada.
 3. **Alta disponibilidad de red:** duplicar los switches de distribución con HSRP, agregar un firewall dedicado entre la DMZ e Internet y un controlador inalámbrico.
 4. **Despliegue productivo:** publicar la aplicación detrás de Nginx con TLS 1.3 en la DMZ diseñada, con certificados válidos y monitoreo centralizado en el servidor de Syslog.

@@ -396,7 +396,7 @@ public class E5PrivacyArcoTests
             {
                 ["__RequestVerificationToken"] = ExtractAntiForgeryToken(portalHtml, "SubmitArco"),
                 ["CodigoArco"] = "ACCESO",
-                ["DetalleSolicitud"] = "Solicito copia integral de mis datos en Book Tracker conforme al Art. 23 LFPDPPP."
+                ["DetalleSolicitud"] = "Solicito copia integral de mis datos en Book Tracker conforme al Art. 22 LFPDPPP."
             }));
             Assert.Equal(HttpStatusCode.Redirect, accesoResp.StatusCode);
 
@@ -546,7 +546,7 @@ public class E5PrivacyArcoTests
                 ["__RequestVerificationToken"] = ExtractAntiForgeryToken(officerHtml, "ResolveArco"),
                 ["IdSolicitudArco"] = solicitudId.ToString(),
                 ["Accion"] = "RESUELTA",
-                ["Resolucion"] = "Cancelación ejecutada conforme al Art. 25 LFPDPPP."
+                ["Resolucion"] = "Cancelación ejecutada conforme al Art. 24 LFPDPPP."
             }));
             Assert.Equal(HttpStatusCode.Redirect, resResp.StatusCode);
 

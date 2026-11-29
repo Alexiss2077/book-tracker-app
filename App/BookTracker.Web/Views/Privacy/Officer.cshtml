@@ -7,7 +7,7 @@
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
             <h1 class="h3 mb-1">Bandeja del Oficial de Privacidad ARCO</h1>
-            <p class="text-muted mb-0">Resolución de solicitudes conforme al Art. 32 LFPDPPP y publicación de nuevas versiones del Aviso Integral.</p>
+            <p class="text-muted mb-0">Resolución de solicitudes conforme al Art. 31 LFPDPPP y publicación de nuevas versiones del Aviso Integral.</p>
         </div>
         <a class="btn btn-outline-secondary btn-sm" asp-action="Arco">Volver al Portal ARCO</a>
     </div>
@@ -69,7 +69,7 @@
                                     <form asp-action="ResolveArco" method="post" class="d-flex flex-column gap-1">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="IdSolicitudArco" value="@req.IdSolicitudArco" />
-                                        <input class="form-control form-control-sm" name="Resolucion" required minlength="5" placeholder="Fundamento Art. 32 LFPDPPP..." value="Procedente conforme al Art. 32 LFPDPPP." />
+                                        <input class="form-control form-control-sm" name="Resolucion" required minlength="5" placeholder="Fundamento Art. 31 LFPDPPP..." value="Procedente conforme al Art. 31 LFPDPPP." />
                                         <div class="d-flex gap-1">
                                             <button type="submit" name="Accion" value="RESUELTA" class="btn btn-success btn-sm">Aprobar y Ejecutar</button>
                                             <button type="submit" name="Accion" value="RECHAZADA" class="btn btn-outline-danger btn-sm">Rechazar</button>
