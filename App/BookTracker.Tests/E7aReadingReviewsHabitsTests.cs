@@ -189,8 +189,10 @@ public class E7aReadingReviewsHabitsTests
             Assert.Equal(HttpStatusCode.Redirect, habPost.StatusCode);
 
             // 3. B1 (S04): Sesión con cronómetro (30 min totales - 10 min pausa = 20 min netos, 60 págs -> 3.00 PPM, 30%)
-            var tIni = DateTime.UtcNow.AddMinutes(-30);
-            var tFin = DateTime.UtcNow;
+            // Las dos sesiones no se cruzan (una persona no lee dos sesiones a la vez)
+            var tIni = DateTime.UtcNow.AddMinutes(-55);
+            var tFin = tIni.AddMinutes(30);
+            var tFin2 = DateTime.UtcNow;
             var pausasJson = JsonSerializer.Serialize(new[]
             {
                 new { horaInicio = tIni.AddMinutes(5), horaFin = tIni.AddMinutes(15), segundosPausa = 600, motivo = "Café" }
@@ -219,8 +221,8 @@ public class E7aReadingReviewsHabitsTests
             var s04Resp2 = await clientA.PostAsJsonAsync("/api/reading/sessions/complete", new
             {
                 idEjemplarUsuario = idEjemplarA,
-                fechaInicio = tFin.AddMinutes(-20),
-                fechaFin = tFin,
+                fechaInicio = tFin2.AddMinutes(-20),
+                fechaFin = tFin2,
                 paginaInicio = 60,
                 paginaFin = 200,
                 descripcion = "Cierre 100% S04"
@@ -475,6 +477,9 @@ public class E7aReadingReviewsHabitsTests
             Assert.Contains("Tiempo aplicado. Ahora presiona Guardar sesión", dashHtml);
             Assert.Contains("pauses.length = 0;", dashHtml);
             Assert.Contains("inputPausas.value = '';", dashHtml);
+            Assert.Matches("<input name=\"FechaInicio\"(?![^>]*value=)[^>]*>", dashHtml);
+            Assert.Matches("<input name=\"FechaFin\"(?![^>]*value=)[^>]*>", dashHtml);
+            Assert.Matches("<input name=\"PaginaFin\"(?![^>]*value=)[^>]*>", dashHtml);
 
             // 1) Aislamiento de pausas entre sesiones + 4) Conversión Hora México (11:27..11:47 -> 17:27Z..17:47Z en UTC-6)
             var formToken = ExtractAntiForgeryToken(dashHtml, "CompleteSession");
@@ -519,8 +524,8 @@ public class E7aReadingReviewsHabitsTests
             var completeResp = await client.PostAsJsonAsync("/api/reading/sessions/complete", new
             {
                 idEjemplarUsuario = ejId,
-                fechaInicio = DateTime.UtcNow.AddMinutes(-30),
-                fechaFin = DateTime.UtcNow,
+                fechaInicio = DateTime.UtcNow.AddMinutes(-60),
+                fechaFin = DateTime.UtcNow.AddMinutes(-30),
                 paginaInicio = 55,
                 paginaFin = 496
             });
@@ -553,6 +558,7 @@ public class E7aReadingReviewsHabitsTests
 
             var completedHtml = WebUtility.HtmlDecode(await client.GetStringAsync($"/Reading?idEjemplar={ejId}"));
             Assert.Contains("Inicia un ciclo de relectura", completedHtml);
+            Assert.Contains("Pág. 496 / 496 (100%)", completedHtml);
 
             // Tras iniciar ciclo de relectura, ya permite guardar nueva sesión
             var rereadToken = ExtractAntiForgeryToken(completedHtml, "StartCycle");
@@ -573,6 +579,18 @@ public class E7aReadingReviewsHabitsTests
                 paginaFin = 20
             });
             Assert.Equal(HttpStatusCode.Created, rereadSessionResp.StatusCode);
+
+            // Una sesión que se cruza con otra ya guardada (p. ej. guardar dos veces) se rechaza
+            var overlapResp = await client.PostAsJsonAsync("/api/reading/sessions/complete", new
+            {
+                idEjemplarUsuario = ejId,
+                fechaInicio = DateTime.UtcNow.AddMinutes(-25),
+                fechaFin = DateTime.UtcNow.AddMinutes(-5),
+                paginaInicio = 20,
+                paginaFin = 35
+            });
+            Assert.Equal(HttpStatusCode.Conflict, overlapResp.StatusCode);
+            Assert.Contains("se cruza", WebUtility.HtmlDecode(await overlapResp.Content.ReadAsStringAsync()), StringComparison.OrdinalIgnoreCase);
         }
         finally
         {

@@ -196,8 +196,6 @@ public sealed class ReadingDashboardViewModel
     public IReadOnlyList<ReadingCitaCardViewModel> Citas { get; set; } = [];
 
     public int RachaActualDias { get; set; }
-    public DateTime DefaultInicioLocal { get; set; }
-    public DateTime DefaultFinLocal { get; set; }
 }
 
 public sealed class CriterionScoreInput

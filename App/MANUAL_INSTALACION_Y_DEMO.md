@@ -174,6 +174,13 @@ La prueba `AllAdminCrud_OpenCreateEditDeleteAndReactivate_OnBothEngines` recorre
 - Los 20 adjuntos de los datos de muestra usan la ruta virtual `/vault/notas/esquema_nota_N.png`. La app la resuelve contra `App/BookTracker.Web/DatosMuestra/notas/`, donde están 20 esquemas de lectura de muestra (uno por nota, con el libro, el tipo de nota y el capítulo).
 - En *Lectura y notas*, "Ver imagen adjunta" abre la imagen en otra pestaña. Si la nota es privada de otro usuario o el archivo ya no existe, la app regresa a la pantalla de lectura con un aviso en lugar de mostrar un error 404.
 
+### 6.8 Sesiones de lectura con el cronómetro
+
+- Sin elegir libro, *Lectura y notas* abre el mismo que el panel principal: el ciclo en curso más reciente; si no hay, el libro marcado como "Leyendo actualmente"; si tampoco, la última lectura. Al cambiar el libro en la lista se abre de inmediato.
+- Un ciclo **COMPLETADO** se muestra al 100 % en el panel y en la pantalla de lectura, aunque su último registro de progreso no llegue a la última página.
+- El formulario de sesión empieza vacío: el horario lo llena el cronómetro ("Aplicar al formulario" o "Finalizar" en modo enfoque) o se captura a mano, y la página final siempre la escribe el lector. Así no se guarda una sesión con datos inventados.
+- No se aceptan dos sesiones del mismo lector cuyos horarios se crucen (por ejemplo, guardar dos veces la misma lectura): la app avisa con qué sesión choca.
+
 ## 7. Notas de Rendimiento y Límites de Medición (RNF de AMSI 1.1)
 
 Las pruebas automatizadas de rendimiento (`E8QualityAndPerformanceTests`) miden los tiempos de respuesta en ambos motores después del calentamiento JIT contra los umbrales de `AMSI/1.1_Ingenieria_de_Requisitos.pdf`. Mediciones del 28 de noviembre de 2026 en el equipo de desarrollo (P95 de dos corridas independientes):

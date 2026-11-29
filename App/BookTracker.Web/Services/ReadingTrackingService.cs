@@ -96,15 +96,17 @@ public sealed class ReadingTrackingService : IReadingTrackingService
                 .ThenByDescending(c => c.NumeroLectura)
                 .ToListAsync(cancellationToken);
 
-        var targetEjId = selectedEjemplarId ?? ejemplares.FirstOrDefault()?.IdEjemplarUsuario;
+        var targetEjId = selectedEjemplarId ?? await PickDefaultEjemplarAsync(ejemplares, ciclos, cancellationToken);
 
         var cycleCards = new List<ReadingCycleSummaryViewModel>();
         foreach (var c in ciclos)
         {
             var ej = ejemplares.First(x => x.IdEjemplarUsuario == c.IdEjemplarUsuario);
             var latestProg = c.ProgresoLectura.OrderByDescending(p => p.FechaRegistro).ThenByDescending(p => p.IdProgresoLectura).FirstOrDefault();
-            var paginaActual = latestProg?.PaginaActual ?? 0;
             var totalPaginas = Math.Max(1, ej.IdEdicionNavigation.NumeroPaginas);
+            // Un ciclo COMPLETADO es un libro terminado: 100 % (misma regla que el panel principal),
+            // aunque su último registro de progreso no haya llegado a la última página
+            var paginaActual = c.EstadoCiclo == "COMPLETADO" ? totalPaginas : latestProg?.PaginaActual ?? 0;
             var porcentajeCalculado = Math.Clamp(Math.Round((decimal)paginaActual / totalPaginas * 100m, 2), 0m, 100m);
 
             cycleCards.Add(new ReadingCycleSummaryViewModel
@@ -268,7 +270,6 @@ public sealed class ReadingTrackingService : IReadingTrackingService
             .Select(r => r.DiasConsecutivos)
             .FirstOrDefaultAsync(cancellationToken);
 
-        var nowMx = ToMexicoLocal(_clock.UtcNow);
         return new ReadingDashboardViewModel
         {
             Q = q,
@@ -285,10 +286,42 @@ public sealed class ReadingTrackingService : IReadingTrackingService
             Sessions = sessions,
             Notes = notes,
             Citas = citas,
-            RachaActualDias = currentStreak,
-            DefaultInicioLocal = nowMx.AddMinutes(-20),
-            DefaultFinLocal = nowMx
+            RachaActualDias = currentStreak
         };
+    }
+
+    /// <summary>
+    /// Libro que se abre en "Lectura y notas" cuando no se elige uno: el mismo que muestra el panel principal
+    /// (ciclo en curso más reciente; si no hay, el marcado como "Leyendo actualmente"; si no, la última lectura).
+    /// </summary>
+    private async Task<long?> PickDefaultEjemplarAsync(
+        List<EjemplarUsuario> ejemplares,
+        List<CicloLectura> ciclos,
+        CancellationToken cancellationToken)
+    {
+        if (ejemplares.Count == 0) return null;
+
+        var cycleIds = ciclos.Select(c => c.IdCicloLectura).ToList();
+        var lastSession = cycleIds.Count == 0
+            ? new Dictionary<long, DateTime>()
+            : await _db.SesionLectura
+                .AsNoTracking()
+                .Where(s => cycleIds.Contains(s.IdCicloLectura))
+                .GroupBy(s => s.IdCicloLectura)
+                .Select(g => new { g.Key, Ultima = g.Max(s => s.FechaInicio) })
+                .ToDictionaryAsync(x => x.Key, x => x.Ultima, cancellationToken);
+
+        DateTime LastActivity(CicloLectura c) =>
+            lastSession.TryGetValue(c.IdCicloLectura, out var t) ? t : c.FechaInicio.ToDateTime(TimeOnly.MinValue);
+
+        var enCurso = ciclos.Where(c => c.EstadoCiclo == "EN_CURSO").OrderByDescending(LastActivity).FirstOrDefault();
+        if (enCurso is not null) return enCurso.IdEjemplarUsuario;
+
+        // ejemplares ya viene ordenado por última modificación, igual que en el panel principal
+        var marcado = ejemplares.FirstOrDefault(e => e.IdEstadoLecturaNavigation.CodigoEstado is "LEYENDO" or "RELEYENDO");
+        if (marcado is not null) return marcado.IdEjemplarUsuario;
+
+        return ciclos.OrderByDescending(LastActivity).FirstOrDefault()?.IdEjemplarUsuario ?? ejemplares[0].IdEjemplarUsuario;
     }
 
     public async Task<ServiceResult> CreateLugarLecturaAsync(
@@ -501,6 +534,35 @@ public sealed class ReadingTrackingService : IReadingTrackingService
                 Succeeded = false,
                 StatusCode = StatusCodes.Status409Conflict,
                 Message = "El ciclo de lectura actual está COMPLETADO. Inicia un ciclo de relectura antes de registrar una nueva sesión."
+            };
+        }
+
+        // Una persona no lee dos sesiones a la vez: se rechaza un horario que se cruza con otra sesión suya
+        // (evita, por ejemplo, guardar dos veces la misma lectura o una sesión inventada encima de otra)
+        var traslape = await _db.SesionLectura
+            .AsNoTracking()
+            .Where(s => s.IdCicloLecturaNavigation.IdEjemplarUsuarioNavigation.IdUsuario == userId
+                        && s.FechaInicio < finUtc
+                        && (s.FechaFin ?? s.FechaInicio) > inicioUtc)
+            .OrderBy(s => s.FechaInicio)
+            .Select(s => new
+            {
+                s.FechaInicio,
+                s.FechaFin,
+                Titulo = s.IdCicloLecturaNavigation.IdEjemplarUsuarioNavigation.IdEdicionNavigation.IdLibroNavigation.TituloOriginal
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (traslape is not null)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            var tIni = ToMexicoLocal(traslape.FechaInicio);
+            var tFin = ToMexicoLocal(traslape.FechaFin ?? traslape.FechaInicio);
+            return new SessionCompletionResult
+            {
+                Succeeded = false,
+                StatusCode = StatusCodes.Status409Conflict,
+                Message = $"Ese horario se cruza con una sesión que ya registraste ({traslape.Titulo}, {tIni:dd/MM HH:mm}–{tFin:HH:mm}, hora México). " +
+                          "Revisa la hora de inicio y fin; si ya guardaste esta lectura, no hace falta guardarla otra vez."
             };
         }
 

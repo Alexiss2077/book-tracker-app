@@ -40,7 +40,7 @@
                     <form method="get" asp-action="Index" class="row g-2 align-items-end mb-3">
                         <div class="col-md-8">
                             <label class="form-label small fw-semibold">Ejemplar seleccionado</label>
-                            <select name="idEjemplar" class="form-select form-select-sm" asp-items="Model.Ejemplares"></select>
+                            <select name="idEjemplar" id="selectEjemplar" class="form-select form-select-sm" autocomplete="off" asp-items="Model.Ejemplares"></select>
                         </div>
                         <div class="col-md-4 d-grid">
                             <button type="submit" class="btn btn-outline-dark btn-sm">Cambiar libro</button>
@@ -84,7 +84,7 @@
                                 }
                             </div>
                             <div id="swAppliedAlert" class="alert alert-info py-2 px-3 small d-none mt-2 mb-0" role="alert">
-                                Tiempo aplicado. Ahora presiona Guardar sesión
+                                Tiempo aplicado. Ahora presiona Guardar sesión después de escribir en <strong>Página fin</strong> la página donde te quedaste.
                             </div>
                         </div>
 
@@ -130,7 +130,7 @@
                                     <div><span class="bt-eyebrow">Página actual</span><strong>@Model.ActiveCycle.PaginaActual <small>/ @Model.ActiveCycle.TotalPaginas</small></strong></div>
                                     <div><span class="bt-eyebrow">Avance del libro</span><strong>@Model.ActiveCycle.PorcentajeAvance.ToString("0.#")%</strong></div>
                                     <div><span class="bt-eyebrow">Meta de la sesión</span><strong>30 <small>min</small></strong></div>
-                                    <div><span class="bt-eyebrow">Al finalizar</span><strong class="fs-6 fw-normal">Se llena el formulario; solo falta Guardar</strong></div>
+                                    <div><span class="bt-eyebrow">Al finalizar</span><strong class="fs-6 fw-normal">Se llena el horario; escribe tu página y guarda</strong></div>
                                 </div>
                             </div>
                         }
@@ -142,11 +142,11 @@
 
                             <div class="col-md-4">
                                 <label class="form-label small fw-semibold">Inicio (Hora México)</label>
-                                <input name="FechaInicio" id="inputFechaInicio" type="datetime-local" autocomplete="off" class="form-control form-control-sm" value="@Model.DefaultInicioLocal.ToString("yyyy-MM-ddTHH:mm")" disabled="@cycleCompleted" required />
+                                <input name="FechaInicio" id="inputFechaInicio" type="datetime-local" autocomplete="off" class="form-control form-control-sm" disabled="@cycleCompleted" required />
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label small fw-semibold">Fin (Hora México)</label>
-                                <input name="FechaFin" id="inputFechaFin" type="datetime-local" autocomplete="off" class="form-control form-control-sm" value="@Model.DefaultFinLocal.ToString("yyyy-MM-ddTHH:mm")" disabled="@cycleCompleted" required />
+                                <input name="FechaFin" id="inputFechaFin" type="datetime-local" autocomplete="off" class="form-control form-control-sm" disabled="@cycleCompleted" required />
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label small fw-semibold">Lugar</label>
@@ -156,11 +156,11 @@
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label small fw-semibold">Página inicio</label>
-                                <input name="PaginaInicio" type="number" min="0" class="form-control form-control-sm" value="@Model.ActiveCycle.PaginaActual" disabled="@cycleCompleted" required />
+                                <input name="PaginaInicio" type="number" min="0" max="@Model.ActiveCycle.TotalPaginas" class="form-control form-control-sm" value="@Model.ActiveCycle.PaginaActual" autocomplete="off" disabled="@cycleCompleted" required />
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label small fw-semibold">Página fin</label>
-                                <input name="PaginaFin" type="number" min="0" class="form-control form-control-sm" value="@Math.Min(Model.ActiveCycle.TotalPaginas, Model.ActiveCycle.PaginaActual + 15)" disabled="@cycleCompleted" required />
+                                <input name="PaginaFin" id="inputPaginaFin" type="number" min="@Model.ActiveCycle.PaginaActual" max="@Model.ActiveCycle.TotalPaginas" class="form-control form-control-sm" placeholder="¿En qué página te quedaste?" autocomplete="off" disabled="@cycleCompleted" required />
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label small">Notas de sesión</label>
@@ -382,6 +382,18 @@
 @section Scripts {
 <script>
 (() => {
+    // Al elegir otro libro se abre de inmediato (antes había que presionar "Cambiar libro")
+    const sel = document.getElementById('selectEjemplar');
+    if (sel) sel.addEventListener('change', () => sel.form.submit());
+
+    // Evita guardar dos veces la misma sesión con doble clic
+    const sessionForm = document.getElementById('sessionCompleteForm');
+    if (sessionForm) sessionForm.addEventListener('submit', () => {
+        const btn = document.getElementById('btnSaveSession');
+        if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
+    });
+})();
+(() => {
     let startTime = null;
     let pauseStart = null;
     let totalPausedMs = 0;
@@ -513,6 +525,8 @@
         pauseCount.textContent = `${pauses.length} pausa(s) aplicada(s)`;
         state.textContent = 'Tiempo aplicado. Ahora presiona Guardar sesión';
         if (appliedAlert) appliedAlert.classList.remove('d-none');
+        const inputPagFin = document.getElementById('inputPaginaFin');
+        if (inputPagFin && !inputPagFin.value) inputPagFin.focus({ preventScroll: true });
         btnPause.textContent = 'Pausar';
         btnPause.disabled = true;
         btnFinish.disabled = true;
