@@ -474,7 +474,9 @@ public class E7aReadingReviewsHabitsTests
             Assert.Contains("Pág. 40 / 496 (8.06%)", dashHtml);
             Assert.DoesNotContain("(23%)", dashHtml);
             Assert.Contains("Hora México", dashHtml);
-            Assert.Contains("Tiempo aplicado. Ahora presiona Guardar sesión", dashHtml);
+            Assert.Contains("Sesión terminada", dashHtml);
+            Assert.Contains("Terminar sesión", dashHtml);
+            Assert.DoesNotContain("Aplicar al formulario", dashHtml);
             Assert.Contains("pauses.length = 0;", dashHtml);
             Assert.Contains("inputPausas.value = '';", dashHtml);
             Assert.Matches("<input name=\"FechaInicio\"(?![^>]*value=)[^>]*>", dashHtml);

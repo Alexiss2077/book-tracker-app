@@ -71,12 +71,12 @@
                                 <div>
                                     <div class="small text-muted">Cronómetro en vivo</div>
                                     <div id="swDisplay" class="h4 font-monospace mb-0">00:00:00</div>
-                                    <div id="swState" class="small text-muted">Listo para iniciar (o captura fechas manualmente abajo)</div>
+                                    <div id="swState" class="small text-muted">Presiona Iniciar al empezar a leer (o escribe el horario a mano abajo)</div>
                                 </div>
                                 <div class="btn-group btn-group-sm">
-                                    <button type="button" id="btnSwStart" class="btn btn-success" disabled="@cycleCompleted">Iniciar</button>
+                                    <button type="button" id="btnSwStart" class="btn btn-success" disabled="@cycleCompleted"><i class="bi bi-play-fill me-1"></i>Iniciar</button>
                                     <button type="button" id="btnSwPause" class="btn btn-warning" disabled>Pausar</button>
-                                    <button type="button" id="btnSwFinish" class="btn btn-primary" disabled>Aplicar al formulario</button>
+                                    <button type="button" id="btnSwFinish" class="btn btn-primary" disabled title="Detiene el cronómetro y llena el horario y las pausas abajo"><i class="bi bi-stop-fill me-1"></i>Terminar sesión</button>
                                 </div>
                                 @if (!cycleCompleted)
                                 {
@@ -84,7 +84,7 @@
                                 }
                             </div>
                             <div id="swAppliedAlert" class="alert alert-info py-2 px-3 small d-none mt-2 mb-0" role="alert">
-                                Tiempo aplicado. Ahora presiona Guardar sesión después de escribir en <strong>Página fin</strong> la página donde te quedaste.
+                                <strong>Sesión terminada.</strong> El horario y las pausas ya están abajo: solo escribe en <strong>Página fin</strong> la página donde te quedaste y presiona <strong>Guardar sesión</strong>.
                             </div>
                         </div>
 
@@ -167,7 +167,7 @@
                                 <input name="Descripcion" class="form-control form-control-sm" placeholder="Lectura vespertina sin distracciones" disabled="@cycleCompleted" />
                             </div>
                             <div class="col-12 d-flex justify-content-between align-items-center mt-2">
-                                <button type="submit" id="btnSaveSession" class="btn btn-primary btn-sm" disabled="@cycleCompleted">Guardar sesión y calcular PPM</button>
+                                <button type="submit" id="btnSaveSession" class="btn btn-primary btn-sm" disabled="@cycleCompleted"><i class="bi bi-check2-circle me-1"></i>Guardar sesión</button>
                                 <span class="small text-muted" id="swPauseCount">0 pausa(s) registrada(s)</span>
                             </div>
                         </form>
@@ -523,17 +523,24 @@
         inputFin.value = toLocalInputMx(endTime);
         inputPausas.value = JSON.stringify(pauses);
         pauseCount.textContent = `${pauses.length} pausa(s) aplicada(s)`;
-        state.textContent = 'Tiempo aplicado. Ahora presiona Guardar sesión';
+        state.textContent = 'Sesión terminada. Escribe tu página final y presiona Guardar sesión';
         if (appliedAlert) appliedAlert.classList.remove('d-none');
-        const inputPagFin = document.getElementById('inputPaginaFin');
-        if (inputPagFin && !inputPagFin.value) inputPagFin.focus({ preventScroll: true });
         btnPause.textContent = 'Pausar';
         btnPause.disabled = true;
         btnFinish.disabled = true;
         btnStart.disabled = false;
-        btnStart.textContent = 'Iniciar nueva sesión';
+        btnStart.innerHTML = '<i class="bi bi-play-fill me-1"></i>Iniciar de nuevo';
         startTime = null;
         renderFocus(0);
+        const inputPagFin = document.getElementById('inputPaginaFin');
+        if (inputPagFin && !inputPagFin.value) inputPagFin.focus({ preventScroll: true });
+    });
+
+    // Si presionan "Guardar sesión" con el cronómetro corriendo, primero se termina la sesión
+    // (el clic ocurre antes de la validación del navegador, así el horario ya va lleno)
+    const btnSave = document.getElementById('btnSaveSession');
+    if (btnSave) btnSave.addEventListener('click', () => {
+        if (startTime) btnFinish.click();
     });
 
     if (focus) {
