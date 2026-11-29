@@ -1,0 +1,43 @@
+flowchart TB
+    INET(("Internet simulada<br/>Servidor-Internet 198.51.100.10"))
+    ISP["Router-ISP (2911)<br/>G0/0 203.0.113.1/30"]
+    subgraph NUCLEO ["CAPA DE NÚCLEO · OSPF área 0 · enlaces /30"]
+        BORDE["Router-Borde (2911)<br/>NAT/PAT · Lo0 .217<br/>G0/0 203.0.113.2/30"]
+        N1["Switch-Nucleo-01 (3560)<br/>Lo0 .218"]
+        N2["Switch-Nucleo-02 (3560)<br/>Lo0 .219"]
+    end
+    subgraph DIST ["CAPA DE DISTRIBUCIÓN · gateways SVI, ACL y DHCP"]
+        D1["Switch-Distribucion-01 (3560) · Lo0 .220<br/>VLAN 10 .1 · VLAN 20 .129 · VLAN 40 .161<br/>VLAN 50 .65 · VLAN 99 .201"]
+        D2["Switch-Distribucion-02 (3560) · Lo0 .221<br/>VLAN 30 .177 · VLAN 60 .193 · VLAN 98 .209"]
+    end
+    subgraph ACC ["CAPA DE ACCESO · 2960 con Port Security"]
+        A1["Switch-Acceso-01<br/>VLAN 10 Ventas 192.168.10.0/26"]
+        A2["Switch-Acceso-02<br/>VLAN 20 Finanzas .128/27<br/>VLAN 40 Gestión TI .160/28"]
+        A3["Switch-Acceso-03<br/>VLAN 50 Invitados .64/26"]
+        A4["Switch-Acceso-04<br/>VLAN 30 Granja BD .176/28<br/>VLAN 60 DMZ .192/29"]
+    end
+    V["PC-VENTAS-01/02<br/>DHCP"]
+    F["PC-FINANZAS-01<br/>DHCP"]
+    T["PC-TI-01<br/>DHCP · administra por SSH"]
+    G["AP-INVITADOS (WPA2) · CEL-INVITADO-01<br/>PC-INVITADO-01"]
+    BD[("SRV-SQLSERVER .178 :1433<br/>SRV-POSTGRES .179 :5432<br/>SRV-INFRA .180 DNS/Syslog/NTP")]
+    DMZ["SRV-NGINX .194 (HTTP/HTTPS)<br/>SRV-APP .195 (ASP.NET Core)"]
+
+    INET --- ISP --- BORDE
+    BORDE -- ".224/30" --- N1
+    BORDE -- ".228/30" --- N2
+    N1 -- ".232/30" --- N2
+    N1 -- ".236/30" --- D1
+    N1 -- ".240/30" --- D2
+    N2 -- ".244/30" --- D1
+    N2 -- ".248/30" --- D2
+    D1 -- "troncal 802.1Q" --- A1
+    D1 -- "troncal 802.1Q" --- A2
+    D1 -- "troncal 802.1Q" --- A3
+    D2 -- "troncal 802.1Q" --- A4
+    A1 --- V
+    A2 --- F
+    A2 --- T
+    A3 --- G
+    A4 --- BD
+    A4 --- DMZ
