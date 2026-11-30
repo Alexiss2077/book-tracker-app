@@ -460,7 +460,10 @@ public class E6CatalogLibraryTests
             acqToken = ExtractAntiForgeryToken(acquireGetHtml);
             var ubiName = $"EstanteSala_{Guid.NewGuid():N}"[..22];
 
-            var acqFisicoResp = await client.PostAsync("/Library/Acquire", new FormUrlEncodedContent(new Dictionary<string, string>
+            // Se envía a la misma ruta que usa el navegador: el action del formulario (Acquire/{idEdicion})
+            var acqFormAction = WebUtility.HtmlDecode(Regex.Match(acquireGetHtml, "<form[^>]*action=\"(/Library/Acquire[^\"]*)\"").Groups[1].Value);
+            Assert.Equal($"/Library/Acquire/{bookC.IdEdicion}", acqFormAction);
+            var acqFisicoResp = await client.PostAsync(acqFormAction, new FormUrlEncodedContent(new Dictionary<string, string>
             {
                 ["__RequestVerificationToken"] = acqToken,
                 ["IdEdicion"] = bookC.IdEdicion.ToString(),

@@ -118,7 +118,9 @@ public sealed class LibraryController : Controller
         return View(vm);
     }
 
-    [HttpPost("Acquire")]
+    // El formulario se abre en Acquire/{idEdicion} y su action conserva ese id; se acepta en ambas rutas.
+    // La edición que se registra es la del campo IdEdicion del formulario.
+    [HttpPost("Acquire/{idEdicion:long?}")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Acquire(AcquireEditionViewModel model, CancellationToken cancellationToken)
     {
