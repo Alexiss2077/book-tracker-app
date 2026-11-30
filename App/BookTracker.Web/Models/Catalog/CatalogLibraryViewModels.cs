@@ -250,6 +250,7 @@ public sealed class AcquireEditionViewModel
 
     public IReadOnlyList<SelectListItem> Ediciones { get; set; } = [];
     public IReadOnlyList<SelectListItem> Fuentes { get; set; } = [];
+    public IReadOnlyList<FuenteAdquisicionGrupo> FuentesAgrupadas { get; set; } = [];
     public IReadOnlyList<SelectListItem> Estados { get; set; } = [];
     public IReadOnlyList<SelectListItem> Ubicaciones { get; set; } = [];
     public IReadOnlyList<SelectListItem> Suscripciones { get; set; } = [];
@@ -266,4 +267,25 @@ public sealed class ImportPageViewModel
     public IFormFile? ArchivoCsv { get; set; }
 
     public IReadOnlyList<ImportacionBiblioteca> RecentImports { get; set; } = [];
+}
+
+/// <summary>
+/// Grupo del desplegable "Fuente de adquisición" (S03). Cada grupo corresponde a un tipo_fuente
+/// y declara con qué modalidades de ejemplar es coherente, para que la vista filtre las opciones.
+/// </summary>
+public sealed class FuenteAdquisicionGrupo
+{
+    public string Etiqueta { get; init; } = string.Empty;
+    /// <summary>Modalidades separadas por espacio (FISICO, DIGITAL, SUSCRIPCION).</summary>
+    public string Modalidades { get; init; } = string.Empty;
+    public IReadOnlyList<SelectListItem> Fuentes { get; init; } = [];
+
+    /// <summary>Orden, etiqueta y modalidades por tipo_fuente. Un tipo no listado se muestra en "Otras fuentes" para todas.</summary>
+    public static readonly IReadOnlyList<(string Tipo, string Etiqueta, string Modalidades)> Tipos =
+    [
+        ("LIBRERIA", "Librerías", "FISICO"),
+        ("TIENDA_EN_LINEA", "Tiendas en línea", "FISICO"),
+        ("FERIA", "Ferias del libro", "FISICO"),
+        ("PLATAFORMA_DIGITAL", "Plataformas digitales", "DIGITAL SUSCRIPCION"),
+    ];
 }

@@ -704,10 +704,34 @@ public sealed class CatalogLibraryService : ICatalogLibraryService
             .Select(e => new SelectListItem($"{e.IdLibroNavigation.TituloOriginal} ({e.Isbn13})", e.IdEdicion.ToString()))
             .ToListAsync(cancellationToken);
 
-        vm.Fuentes = await _db.FuenteAdquisicion
+        // Fuentes agrupadas por tipo (librerías, tiendas en línea, ferias, plataformas digitales);
+        // la vista muestra solo los grupos coherentes con la modalidad elegida.
+        var fuentes = await _db.FuenteAdquisicion
             .OrderBy(f => f.NombreFuente)
-            .Select(f => new SelectListItem($"{f.NombreFuente} ({f.TipoFuente})", f.IdFuenteAdquisicion.ToString()))
+            .Select(f => new { f.IdFuenteAdquisicion, f.NombreFuente, f.TipoFuente })
             .ToListAsync(cancellationToken);
+        var grupos = new List<FuenteAdquisicionGrupo>();
+        foreach (var (tipo, etiqueta, modalidades) in FuenteAdquisicionGrupo.Tipos)
+        {
+            var items = fuentes
+                .Where(f => string.Equals(f.TipoFuente, tipo, StringComparison.OrdinalIgnoreCase))
+                .Select(f => new SelectListItem(f.NombreFuente, f.IdFuenteAdquisicion.ToString()))
+                .ToList();
+            if (items.Count > 0)
+            {
+                grupos.Add(new FuenteAdquisicionGrupo { Etiqueta = etiqueta, Modalidades = modalidades, Fuentes = items });
+            }
+        }
+        var otras = fuentes
+            .Where(f => !FuenteAdquisicionGrupo.Tipos.Any(t => string.Equals(t.Tipo, f.TipoFuente, StringComparison.OrdinalIgnoreCase)))
+            .Select(f => new SelectListItem($"{f.NombreFuente} ({f.TipoFuente})", f.IdFuenteAdquisicion.ToString()))
+            .ToList();
+        if (otras.Count > 0)
+        {
+            grupos.Add(new FuenteAdquisicionGrupo { Etiqueta = "Otras fuentes", Modalidades = "FISICO DIGITAL SUSCRIPCION", Fuentes = otras });
+        }
+        vm.FuentesAgrupadas = grupos;
+        vm.Fuentes = grupos.SelectMany(g => g.Fuentes).ToList();
 
         vm.Estados = await _db.EstadoLectura
             .OrderBy(s => s.IdEstadoLectura)

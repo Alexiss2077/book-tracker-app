@@ -24,7 +24,18 @@
                 </div>
                 <div class="col-md-3">
                     <label asp-for="IdFuenteAdquisicion" class="form-label fw-semibold"></label>
-                    <select asp-for="IdFuenteAdquisicion" class="form-select" asp-items="Model.Fuentes"></select>
+                    <select asp-for="IdFuenteAdquisicion" class="form-select" id="selectFuente">
+                        @foreach (var grupo in Model.FuentesAgrupadas)
+                        {
+                            <optgroup label="@grupo.Etiqueta" data-modalidades="@grupo.Modalidades">
+                                @foreach (var fuente in grupo.Fuentes)
+                                {
+                                    <option value="@fuente.Value">@fuente.Text</option>
+                                }
+                            </optgroup>
+                        }
+                    </select>
+                    <div class="form-text" id="ayudaFuente">Se muestran las fuentes que corresponden a la modalidad elegida.</div>
                 </div>
                 <div class="col-md-3">
                     <label asp-for="IdEstadoLectura" class="form-label fw-semibold"></label>
@@ -124,3 +135,31 @@
         </div>
     </form>
 </div>
+
+@section Scripts {
+<script>
+(() => {
+    // Filtra "Fuente de adquisición" según la modalidad: un ejemplar físico se compra en librerías,
+    // tiendas en línea o ferias; un archivo digital o una suscripción, en plataformas digitales.
+    const modalidad = document.getElementById('selectModalidad');
+    const fuente = document.getElementById('selectFuente');
+    if (!modalidad || !fuente) return;
+    const grupos = Array.from(fuente.querySelectorAll('optgroup')).map(g => g.cloneNode(true));
+    const aplicar = () => {
+        const elegido = fuente.value;
+        const m = modalidad.value;
+        fuente.replaceChildren(...grupos
+            .filter(g => (g.dataset.modalidades || '').split(' ').includes(m))
+            .map(g => g.cloneNode(true)));
+        const sigue = Array.from(fuente.options).some(o => o.value === elegido);
+        if (sigue) {
+            fuente.value = elegido;
+        } else if (fuente.options.length > 0) {
+            fuente.selectedIndex = 0;
+        }
+    };
+    modalidad.addEventListener('change', aplicar);
+    aplicar();
+})();
+</script>
+}
