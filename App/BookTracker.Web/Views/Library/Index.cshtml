@@ -4,15 +4,19 @@
 }
 
 <div class="container py-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+    <div class="bt-page-head">
         <div>
-            <h1 class="h3 mb-1">Mi Biblioteca Personal</h1>
-            <p class="text-muted mb-0">Gestiona tus ejemplares, estados de lectura, estantes, colecciones, etiquetas, adquisiciones y wishlist.</p>
+            <h1 class="h3">Mi biblioteca</h1>
+            <p>Tus ejemplares físicos y digitales, su estado de lectura, estantes, colecciones y lista de deseos.</p>
         </div>
-        <div class="d-flex flex-wrap gap-2 mt-2 mt-md-0">
-            <a class="btn btn-primary btn-sm" asp-action="Acquire">+ Registrar Adquisición / Copia (S03)</a>
-            <a class="btn btn-outline-dark btn-sm" asp-action="Import">Importar CSV</a>
-            <a class="btn btn-outline-secondary btn-sm" asp-controller="Catalog" asp-action="Index">Explorar Catálogo</a>
+        <div class="bt-page-actions">
+            <a class="btn btn-primary btn-sm" asp-action="Acquire"><i class="bi bi-plus-lg me-1"></i>Registrar adquisición</a>
+            <div class="dropdown">
+                <button type="button" class="bt-kebab fs-5" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Más opciones"><i class="bi bi-three-dots"></i></button>
+                <div class="dropdown-menu dropdown-menu-end">
+                    <a class="dropdown-item" asp-action="Import"><i class="bi bi-upload"></i>Importar desde CSV</a>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -25,53 +29,55 @@
         <div class="alert alert-danger">@errMsg</div>
     }
 
-    <form method="get" class="card card-body bg-light mb-4 shadow-sm">
-        <div class="row g-2 align-items-end">
-            <div class="col-md-3">
-                <label class="form-label small fw-semibold" for="Q">Buscar en mi biblioteca</label>
-                <input class="form-control form-control-sm" id="Q" name="Q" value="@Model.Q" placeholder="Título o ISBN-13" />
-            </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold" for="IdEstadoLectura">Estado</label>
-                <select class="form-select form-select-sm" id="IdEstadoLectura" name="IdEstadoLectura" asp-items="Model.EstadosLectura">
-                    <option value="">Todos</option>
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold" for="IdEstante">Estante</label>
-                <select class="form-select form-select-sm" id="IdEstante" name="IdEstante">
-                    <option value="">Todos</option>
+    @{
+        var filtrosExtra = Model.IdEstante.HasValue || Model.IdColeccion.HasValue || Model.IdEtiqueta.HasValue || Model.SoloFavoritos;
+    }
+    <form method="get" class="bt-filterbar">
+        <div class="input-group input-group-sm bt-filter-search">
+            <input class="form-control" id="Q" name="Q" value="@Model.Q" placeholder="Buscar por título o ISBN-13" aria-label="Buscar en mi biblioteca" />
+            <button type="submit" class="btn btn-outline-dark" aria-label="Buscar"><i class="bi bi-search"></i></button>
+        </div>
+        <select class="form-select form-select-sm" id="IdEstadoLectura" name="IdEstadoLectura" asp-items="Model.EstadosLectura" data-autosubmit aria-label="Estado de lectura">
+            <option value="">Todos los estados</option>
+        </select>
+        <button type="button" class="btn btn-light btn-sm" data-bs-toggle="collapse" data-bs-target="#filtrosLib" aria-expanded="@(filtrosExtra ? "true" : "false")">
+            <i class="bi bi-sliders me-1"></i>Más filtros
+        </button>
+        <div class="collapse bt-filter-more @(filtrosExtra ? "show" : "")" id="filtrosLib">
+            <div class="bt-filterbar">
+                <select class="form-select form-select-sm" id="IdEstante" name="IdEstante" data-autosubmit aria-label="Estante">
+                    <option value="">Todos los estantes</option>
                     @foreach (var s in Model.Estantes)
                     {
                         <option value="@s.IdEstante" selected="@(Model.IdEstante == s.IdEstante)">@s.NombreEstante</option>
                     }
                 </select>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold" for="IdColeccion">Colección</label>
-                <select class="form-select form-select-sm" id="IdColeccion" name="IdColeccion">
-                    <option value="">Todas</option>
+                <select class="form-select form-select-sm" id="IdColeccion" name="IdColeccion" data-autosubmit aria-label="Colección">
+                    <option value="">Todas las colecciones</option>
                     @foreach (var c in Model.Colecciones)
                     {
                         <option value="@c.IdColeccion" selected="@(Model.IdColeccion == c.IdColeccion)">@c.NombreColeccion</option>
                     }
                 </select>
-            </div>
-            <div class="col-md-2">
-                <div class="form-check">
-                    <input class="form-check-input" type="checkbox" id="SoloFavoritos" name="SoloFavoritos" value="true" checked="@Model.SoloFavoritos" />
+                <select class="form-select form-select-sm" id="IdEtiqueta" name="IdEtiqueta" data-autosubmit aria-label="Etiqueta">
+                    <option value="">Todas las etiquetas</option>
+                    @foreach (var t in Model.Etiquetas)
+                    {
+                        <option value="@t.IdEtiqueta" selected="@(Model.IdEtiqueta == t.IdEtiqueta)">#@t.NombreEtiqueta</option>
+                    }
+                </select>
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" id="SoloFavoritos" name="SoloFavoritos" value="true" checked="@Model.SoloFavoritos" data-autosubmit />
                     <label class="form-check-label small" for="SoloFavoritos">Solo favoritos</label>
                 </div>
-            </div>
-            <div class="col-md-1 d-grid">
-                <button type="submit" class="btn btn-dark btn-sm">Filtrar</button>
+                <button type="submit" class="btn btn-dark btn-sm" data-js-hide>Filtrar</button>
             </div>
         </div>
     </form>
 
     <div class="row g-4">
         <div class="col-lg-8">
-            <h2 class="h5 mb-3">Mis Ejemplares (@Model.Items.Count)</h2>
+            <h2 class="h5 mb-3">Mis ejemplares (@Model.Items.Count)</h2>
             @if (Model.Items.Count == 0)
             {
                 <div class="alert alert-info">Aún no tienes ejemplares filtrados. Agrega desde el <a asp-controller="Catalog" asp-action="Index">Catálogo</a> o registra una <a asp-action="Acquire">Adquisición</a>.</div>
@@ -89,36 +95,54 @@
                                             <partial name="_Portada" model="@(new BookTracker.Web.Infrastructure.PortadaInfo(item.TituloLibro, item.Autores, item.UrlPortada, "sm"))" />
                                         </a>
                                         <div class="flex-grow-1" style="min-width: 0;">
-                                            <div class="d-flex justify-content-between align-items-start">
-                                                <h3 class="h6 mb-1"><a class="text-reset text-decoration-none bt-title-link" asp-controller="Catalog" asp-action="Details" asp-route-id="@item.IdLibro">@item.TituloLibro</a></h3>
-                                                @if (item.EsFavorito)
-                                                {
-                                                    <span class="badge bg-warning text-dark">Favorito</span>
-                                                }
+                                            <div class="d-flex justify-content-between align-items-start gap-1">
+                                                <h3 class="h6 mb-1"><a class="text-reset text-decoration-none bt-title-link" asp-controller="Catalog" asp-action="Details" asp-route-id="@item.IdLibro" title="Ver ficha del libro">@item.TituloLibro</a></h3>
+                                                <div class="d-flex align-items-center gap-1">
+                                                    @if (item.EsFavorito)
+                                                    {
+                                                        <i class="bi bi-star-fill text-warning" title="Favorito" aria-label="Favorito"></i>
+                                                    }
+                                                    <div class="dropdown">
+                                                        <button type="button" class="bt-kebab" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Más acciones"><i class="bi bi-three-dots"></i></button>
+                                                        <div class="dropdown-menu dropdown-menu-end">
+                                                            <a class="dropdown-item" asp-controller="Catalog" asp-action="Details" asp-route-id="@item.IdLibro"><i class="bi bi-journal-text"></i>Ver ficha</a>
+                                                            @if (Model.Estantes.Count > 0)
+                                                            {
+                                                                <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#mdlAsignarEstante"
+                                                                        data-fill='{"idEjemplar":"@item.IdEjemplarUsuario"}' data-fill-title="@item.TituloLibro"><i class="bi bi-bookmark-plus"></i>Poner en un estante</button>
+                                                            }
+                                                            @if (item.IdArchivoDigital.HasValue)
+                                                            {
+                                                                <a class="dropdown-item" asp-action="DownloadDigital" asp-route-id="@item.IdArchivoDigital.Value"><i class="bi bi-download"></i>Descargar archivo</a>
+                                                            }
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             </div>
                                             <div class="small text-muted">@item.Autores &middot; <code>@item.Isbn13</code> (@item.Formato)</div>
-                                            <div class="d-flex flex-wrap gap-2 mt-2">
+                                            <div class="mt-2">
                                                 <a class="btn btn-primary btn-sm" asp-controller="Reading" asp-action="Index" asp-route-idEjemplar="@item.IdEjemplarUsuario"><i class="bi bi-play-fill me-1"></i>Leer</a>
-                                                <a class="btn btn-outline-secondary btn-sm" asp-controller="Catalog" asp-action="Details" asp-route-id="@item.IdLibro"><i class="bi bi-journal-text me-1"></i>Ficha</a>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div class="mb-2 d-flex flex-wrap gap-1">
-                                        <span class="badge bg-primary">@item.EstadoNombre</span>
-                                        @foreach (var st in item.Estantes)
-                                        {
-                                            <span class="badge bg-secondary">Estante: @st</span>
-                                        }
-                                        @foreach (var col in item.Colecciones)
-                                        {
-                                            <span class="badge bg-info text-dark">Col: @col</span>
-                                        }
-                                        @foreach (var tag in item.Etiquetas)
-                                        {
-                                            <span class="badge bg-light text-dark border">#@tag</span>
-                                        }
-                                    </div>
+                                    @if (item.Estantes.Count + item.Colecciones.Count + item.Etiquetas.Count > 0)
+                                    {
+                                        <div class="mb-2 d-flex flex-wrap gap-1">
+                                            @foreach (var st in item.Estantes)
+                                            {
+                                                <span class="badge bg-secondary">Estante: @st</span>
+                                            }
+                                            @foreach (var col in item.Colecciones)
+                                            {
+                                                <span class="badge bg-info text-dark">Col: @col</span>
+                                            }
+                                            @foreach (var tag in item.Etiquetas)
+                                            {
+                                                <span class="badge bg-light text-dark border">#@tag</span>
+                                            }
+                                        </div>
+                                    }
 
                                     @if (!string.IsNullOrWhiteSpace(item.CopiaFisicaResumen))
                                     {
@@ -128,10 +152,6 @@
                                     {
                                         <div class="small text-muted">
                                             Digital: @item.ArchivoDigitalResumen
-                                            @if (item.IdArchivoDigital.HasValue)
-                                            {
-                                                <a asp-action="DownloadDigital" asp-route-id="@item.IdArchivoDigital.Value" class="ms-1">Descargar</a>
-                                            }
                                             <div class="text-truncate" style="max-width: 280px;" title="@item.ArchivoHashSha256"><code>SHA-256: @item.ArchivoHashSha256</code></div>
                                         </div>
                                     }
@@ -140,16 +160,17 @@
                                         <div class="small text-muted mb-2">Adquisición: @item.AdquisicionResumen</div>
                                     }
 
-                                    <form asp-action="UpdateStatus" method="post" class="d-flex gap-1 mt-auto pt-2 border-top">
+                                    <form asp-action="UpdateStatus" method="post" class="d-flex align-items-center gap-2 mt-auto pt-2 border-top">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="idEjemplar" value="@item.IdEjemplarUsuario" />
-                                        <select class="form-select form-select-sm" name="idEstadoLectura">
+                                        <label class="small text-muted text-nowrap mb-0" for="estado-@item.IdEjemplarUsuario">Estado</label>
+                                        <select class="form-select form-select-sm" id="estado-@item.IdEjemplarUsuario" name="idEstadoLectura" data-autosubmit>
                                             @foreach (var st in Model.EstadosLectura)
                                             {
                                                 <option value="@st.Value" selected="@(st.Value == item.IdEstadoLectura.ToString())">@st.Text</option>
                                             }
                                         </select>
-                                        <button type="submit" class="btn btn-outline-primary btn-sm">Actualizar</button>
+                                        <button type="submit" class="btn btn-outline-primary btn-sm" data-js-hide>Actualizar</button>
                                     </form>
                                 </div>
                             </div>
@@ -160,70 +181,60 @@
         </div>
 
         <div class="col-lg-4 d-flex flex-column gap-3">
-            <!-- Organización: Estantes, Colecciones, Etiquetas -->
             <div class="card shadow-sm">
-                <div class="card-header bg-dark text-white">Organización Personal</div>
-                <div class="card-body small">
-                    <form asp-action="CreateEstante" method="post" class="mb-3">
-                        @Html.AntiForgeryToken()
-                        <label class="form-label fw-semibold">Nuevo estante</label>
-                        <div class="input-group input-group-sm">
-                            <input class="form-control" name="nombreEstante" placeholder="Ej. Ciencia Ficción" required />
-                            <button class="btn btn-outline-dark" type="submit">Crear</button>
+                <div class="card-header bt-section-head">
+                    <span>Organización</span>
+                    <div class="dropdown">
+                        <button type="button" class="bt-mini-btn" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-plus-lg"></i>Nuevo</button>
+                        <div class="dropdown-menu dropdown-menu-end">
+                            <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#mdlEstante"><i class="bi bi-bookmark-plus"></i>Estante</button>
+                            <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#mdlColeccion"><i class="bi bi-collection"></i>Colección</button>
+                            <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#mdlEtiqueta"><i class="bi bi-tag"></i>Etiqueta</button>
                         </div>
-                    </form>
-
-                    @if (Model.Items.Count > 0 && Model.Estantes.Count > 0)
+                    </div>
+                </div>
+                <div class="card-body small d-flex flex-column gap-2">
+                    <div>
+                        <div class="text-muted mb-1">Estantes</div>
+                        @if (Model.Estantes.Count == 0) { <span class="text-muted">Ninguno todavía.</span> }
+                        <div class="d-flex flex-wrap gap-1">
+                            @foreach (var s in Model.Estantes)
+                            {
+                                <a class="bt-chip" asp-action="Index" asp-route-IdEstante="@s.IdEstante">@s.NombreEstante</a>
+                            }
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-muted mb-1">Colecciones</div>
+                        @if (Model.Colecciones.Count == 0) { <span class="text-muted">Ninguna todavía.</span> }
+                        <div class="d-flex flex-wrap gap-1">
+                            @foreach (var c in Model.Colecciones)
+                            {
+                                <a class="bt-chip" asp-action="Index" asp-route-IdColeccion="@c.IdColeccion">@c.NombreColeccion</a>
+                            }
+                        </div>
+                    </div>
+                    @if (Model.Etiquetas.Count > 0)
                     {
-                        <form asp-action="AssignEstante" method="post" class="mb-3 d-flex gap-1">
-                            @Html.AntiForgeryToken()
-                            <select class="form-select form-select-sm" name="idEjemplar">
-                                @foreach (var it in Model.Items) { <option value="@it.IdEjemplarUsuario">@it.TituloLibro</option> }
-                            </select>
-                            <select class="form-select form-select-sm" name="idEstante">
-                                @foreach (var s in Model.Estantes) { <option value="@s.IdEstante">@s.NombreEstante</option> }
-                            </select>
-                            <button class="btn btn-primary btn-sm" type="submit">Asignar</button>
-                        </form>
+                        <div>
+                            <div class="text-muted mb-1">Etiquetas</div>
+                            <div class="d-flex flex-wrap gap-1">
+                                @foreach (var t in Model.Etiquetas)
+                                {
+                                    <a class="bt-chip" asp-action="Index" asp-route-IdEtiqueta="@t.IdEtiqueta"><i class="bi bi-circle-fill" style="color: @t.ColorHex; font-size: 0.55rem;"></i>@t.NombreEtiqueta</a>
+                                }
+                            </div>
+                        </div>
                     }
-
-                    <form asp-action="CreateColeccion" method="post" class="mb-3">
-                        @Html.AntiForgeryToken()
-                        <label class="form-label fw-semibold">Nueva colección temática</label>
-                        <div class="input-group input-group-sm">
-                            <input class="form-control" name="nombreColeccion" placeholder="Ej. Favoritos 2026" required />
-                            <button class="btn btn-outline-dark" type="submit">Crear</button>
-                        </div>
-                    </form>
-
-                    <form asp-action="CreateEtiqueta" method="post">
-                        @Html.AntiForgeryToken()
-                        <label class="form-label fw-semibold">Nueva etiqueta (#hex)</label>
-                        <div class="input-group input-group-sm">
-                            <input class="form-control" name="nombreEtiqueta" placeholder="Ej. PendienteUrgente" required />
-                            <input class="form-control form-control-color" type="color" name="colorHex" value="#3B82F6" />
-                            <button class="btn btn-outline-dark" type="submit">Crear</button>
-                        </div>
-                    </form>
                 </div>
             </div>
 
-            <!-- Lista de deseos (Wishlist) -->
             <div class="card shadow-sm">
-                <div class="card-header bg-warning text-dark fw-semibold">Lista de Deseos (Wishlist)</div>
+                <div class="card-header bt-section-head">
+                    <span>Lista de deseos</span>
+                    <button type="button" class="bt-mini-btn" data-bs-toggle="modal" data-bs-target="#mdlDeseo"><i class="bi bi-plus-lg"></i>Añadir</button>
+                </div>
                 <div class="card-body small">
-                    <form asp-action="AddWishlist" method="post" class="mb-3">
-                        @Html.AntiForgeryToken()
-                        <div class="mb-1">
-                            <select class="form-select form-select-sm" name="idLibro" asp-items="Model.AvailableBooks"></select>
-                        </div>
-                        <div class="d-flex gap-1">
-                            <input class="form-control form-control-sm" type="number" name="prioridad" value="3" min="1" max="5" style="width: 70px;" />
-                            <input class="form-control form-control-sm" name="notaDeseo" placeholder="Nota opcional" />
-                            <button class="btn btn-dark btn-sm" type="submit">Añadir</button>
-                        </div>
-                    </form>
-
                     @if (Model.Wishlist.Count == 0)
                     {
                         <div class="text-muted">Sin libros en lista de deseos.</div>
@@ -238,7 +249,7 @@
                                     <form asp-action="RemoveWishlist" method="post">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="idWishlistItem" value="@w.IdWishlistItem" />
-                                        <button type="submit" class="btn btn-outline-danger btn-sm">Quitar</button>
+                                        <button type="submit" class="bt-mini-btn is-danger" title="Quitar de la lista" aria-label="Quitar de la lista"><i class="bi bi-x-lg"></i></button>
                                     </form>
                                 </li>
                             }
@@ -247,5 +258,75 @@
                 </div>
             </div>
         </div>
+    </div>
+</div>
+
+<div class="modal fade" id="mdlEstante" tabindex="-1" aria-labelledby="mdlEstanteT" aria-hidden="true">
+    <div class="modal-dialog modal-sm">
+        <form asp-action="CreateEstante" method="post" class="modal-content">
+            @Html.AntiForgeryToken()
+            <div class="modal-header"><h2 class="modal-title" id="mdlEstanteT">Nuevo estante</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body"><input class="form-control form-control-sm" name="nombreEstante" placeholder="Ej. Ciencia ficción" required aria-label="Nombre del estante" /></div>
+            <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary btn-sm">Crear</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="mdlColeccion" tabindex="-1" aria-labelledby="mdlColeccionT" aria-hidden="true">
+    <div class="modal-dialog modal-sm">
+        <form asp-action="CreateColeccion" method="post" class="modal-content">
+            @Html.AntiForgeryToken()
+            <div class="modal-header"><h2 class="modal-title" id="mdlColeccionT">Nueva colección</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body"><input class="form-control form-control-sm" name="nombreColeccion" placeholder="Ej. Favoritos 2026" required aria-label="Nombre de la colección" /></div>
+            <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary btn-sm">Crear</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="mdlEtiqueta" tabindex="-1" aria-labelledby="mdlEtiquetaT" aria-hidden="true">
+    <div class="modal-dialog modal-sm">
+        <form asp-action="CreateEtiqueta" method="post" class="modal-content">
+            @Html.AntiForgeryToken()
+            <div class="modal-header"><h2 class="modal-title" id="mdlEtiquetaT">Nueva etiqueta</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body">
+                <div class="input-group input-group-sm">
+                    <input class="form-control" name="nombreEtiqueta" placeholder="Ej. PendienteUrgente" required aria-label="Nombre de la etiqueta" />
+                    <input class="form-control form-control-color" type="color" name="colorHex" value="#3B82F6" aria-label="Color" />
+                </div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary btn-sm">Crear</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="mdlAsignarEstante" tabindex="-1" aria-labelledby="mdlAsignarEstanteT" aria-hidden="true">
+    <div class="modal-dialog modal-sm">
+        <form asp-action="AssignEstante" method="post" class="modal-content">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="idEjemplar" value="" />
+            <div class="modal-header"><h2 class="modal-title" id="mdlAsignarEstanteT">Poner en un estante</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body">
+                <div class="small text-muted mb-2" data-fill-title-slot></div>
+                <select class="form-select form-select-sm" name="idEstante" aria-label="Estante">
+                    @foreach (var s in Model.Estantes) { <option value="@s.IdEstante">@s.NombreEstante</option> }
+                </select>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary btn-sm">Asignar</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="mdlDeseo" tabindex="-1" aria-labelledby="mdlDeseoT" aria-hidden="true">
+    <div class="modal-dialog">
+        <form asp-action="AddWishlist" method="post" class="modal-content">
+            @Html.AntiForgeryToken()
+            <div class="modal-header"><h2 class="modal-title" id="mdlDeseoT">Añadir a la lista de deseos</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body row g-2">
+                <div class="col-12"><label class="form-label">Libro</label><select class="form-select form-select-sm" name="idLibro" asp-items="Model.AvailableBooks"></select></div>
+                <div class="col-4"><label class="form-label">Prioridad (1-5)</label><input class="form-control form-control-sm" type="number" name="prioridad" value="3" min="1" max="5" /></div>
+                <div class="col-8"><label class="form-label">Nota (opcional)</label><input class="form-control form-control-sm" name="notaDeseo" /></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary btn-sm">Añadir</button></div>
+        </form>
     </div>
 </div>

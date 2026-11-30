@@ -1,22 +1,28 @@
 @model BookTracker.Web.Models.Community.StatsAndSyncDashboardViewModel
 @{
-    ViewData["Title"] = "Estadísticas, Reportes, Sincronización y Álgebra Relacional";
+    ViewData["Title"] = "Estadísticas y reportes";
 }
 
 <div class="container py-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div class="bt-page-head">
         <div>
-            <h1 class="h3 mb-1">Estadísticas, Reportes, Sincronización y 10 Consultas LINQ (B7, B9)</h1>
-            <p class="text-muted mb-0">Consolidación diaria/mensual, exportación de reportes JSON/CSV, sincronización entre dispositivos y las 10 consultas de Álgebra Relacional.</p>
+            <h1 class="h3">Estadísticas y reportes</h1>
+            <p>Tu avance diario y mensual, reportes descargables y la sincronización entre tus dispositivos.</p>
         </div>
-        <div class="d-flex gap-2">
+        <div class="bt-page-actions">
             <form asp-action="Consolidate" method="post">
                 @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-primary btn-sm">Consolidar estadísticas</button>
+                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-arrow-repeat me-1"></i>Consolidar estadísticas</button>
             </form>
-            <a class="btn btn-outline-dark btn-sm" asp-action="DownloadReport" asp-route-format="CSV">Reporte CSV</a>
-            <a class="btn btn-outline-dark btn-sm" asp-action="DownloadReport" asp-route-format="JSON">Reporte JSON</a>
-            <a class="btn btn-outline-info btn-sm" asp-controller="Privacy" asp-action="Arco">Portabilidad ARCO</a>
+            <div class="dropdown">
+                <button type="button" class="btn btn-outline-dark btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-download me-1"></i>Exportar</button>
+                <div class="dropdown-menu dropdown-menu-end">
+                    <a class="dropdown-item" asp-action="DownloadReport" asp-route-format="CSV">Reporte CSV</a>
+                    <a class="dropdown-item" asp-action="DownloadReport" asp-route-format="JSON">Reporte JSON</a>
+                    <div class="dropdown-divider"></div>
+                    <a class="dropdown-item" asp-controller="Privacy" asp-action="Arco">Portabilidad de mis datos (ARCO)</a>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -53,7 +59,7 @@
     <div class="row g-4 mb-4">
         <div class="col-lg-6">
             <div class="card shadow-sm h-100">
-                <div class="card-header"><strong>Estadísticas Mensuales y Reportes</strong></div>
+                <div class="card-header"><strong>Estadísticas mensuales y reportes</strong></div>
                 <div class="card-body">
                     <table class="table table-sm small">
                         <thead><tr><th>Periodo</th><th>Nivel</th><th>Minutos</th><th>Páginas</th><th>Terminados</th></tr></thead>
@@ -70,7 +76,7 @@
                             }
                         </tbody>
                     </table>
-                    <h2 class="h6 fw-bold mt-3">Reportes Generados (@Model.ReportesGenerados.Count)</h2>
+                    <h2 class="h6 fw-bold mt-3">Reportes generados (@Model.ReportesGenerados.Count)</h2>
                     @foreach (var r in Model.ReportesGenerados)
                     {
                         <div class="small border-bottom py-1">@r.TipoReporte (@r.FormatoExportacion) &middot; @MexicoTime.Format(r.FechaGeneracion)</div>
@@ -81,7 +87,7 @@
 
         <div class="col-lg-6">
             <div class="card shadow-sm h-100">
-                <div class="card-header"><strong>Sincronización Multidispositivo (B9)</strong></div>
+                <div class="card-header"><strong>Sincronización entre dispositivos</strong></div>
                 <div class="card-body">
                     @foreach (var d in Model.Dispositivos)
                     {
@@ -94,11 +100,11 @@
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="idDispositivoUsuario" value="@d.IdDispositivoUsuario" />
                                 <input type="hidden" name="tipoSincronizacion" value="INCREMENTAL" />
-                                <button type="submit" class="btn btn-outline-success btn-sm">Sincronizar</button>
+                                <button type="submit" class="bt-mini-btn" title="Sincronizar ahora" aria-label="Sincronizar @d.NombreDispositivo"><i class="bi bi-arrow-repeat"></i>Sincronizar</button>
                             </form>
                         </div>
                     }
-                    <h2 class="h6 fw-bold mt-3">Exportaciones Recientes (@Model.Exportaciones.Count)</h2>
+                    <h2 class="h6 fw-bold mt-3">Exportaciones recientes (@Model.Exportaciones.Count)</h2>
                     @foreach (var e in Model.Exportaciones)
                     {
                         <div class="small border-bottom py-1">@e.FormatoArchivo &middot; @e.EstadoExportacion &middot; SHA-256: <code>@e.HashSha256[..16]...</code></div>
@@ -112,8 +118,8 @@
     {
         <div class="card shadow-sm">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <strong>Consultas LINQ Equivalentes al Álgebra Relacional (FBD 2.4 · Q1 a Q10)</strong>
-                <a class="btn btn-outline-dark btn-sm" asp-action="RelationalAlgebra">Resumen Q1–Q10</a>
+                <strong>Consultas LINQ Equivalentes al Álgebra Relacional (Q1 a Q10)</strong>
+                <a class="bt-link-btn" asp-action="RelationalAlgebra">Ver resumen</a>
             </div>
             <div class="card-body">
             <div class="accordion" id="arAccordion">

@@ -6,7 +6,7 @@
 <div class="container py-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
         <div>
-            <h1 class="h3 mb-1">Notificaciones, Recordatorios y Gamificación (B5–B6)</h1>
+            <h1 class="h3 mb-1">Notificaciones, recordatorios y logros</h1>
             <p class="text-muted mb-0">Configura recordatorios por hábito/meta, preferencias por canal/evento, bandeja de alertas, nivel lector, logros e historial de puntos.</p>
         </div>
         <form asp-action="EvaluateAchievements" method="post">
@@ -45,7 +45,7 @@
     <div class="row g-4">
         <div class="col-lg-6">
             <div class="card shadow-sm mb-3">
-                <div class="card-header"><strong>Programar Recordatorio (B5)</strong></div>
+                <div class="card-header"><strong>Programar recordatorio</strong></div>
                 <div class="card-body">
                     <form asp-action="CreateReminder" method="post" class="row g-2">
                         @Html.AntiForgeryToken()
@@ -162,7 +162,7 @@
 
         <div class="col-lg-6">
             <div class="card shadow-sm mb-3">
-                <div class="card-header"><strong>Logros / Insignias (B6)</strong></div>
+                <div class="card-header"><strong>Logros e insignias</strong></div>
                 <div class="card-body">
                     <div class="row g-2">
                         @foreach (var l in Model.Logros)

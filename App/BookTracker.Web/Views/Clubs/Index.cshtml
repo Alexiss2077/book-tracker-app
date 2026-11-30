@@ -4,12 +4,23 @@
 }
 
 <div class="container py-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div class="bt-page-head">
         <div>
-            <h1 class="h3 mb-1">Clubes de Lectura, Reuniones (S05), Retos y Comunidad (B8)</h1>
-            <p class="text-muted mb-0">Crea clubes, convoca reuniones con notificación a miembros, confirma asistencia, participa en foros, retos y recomendaciones.</p>
+            <h1 class="h3">Clubes y comunidad</h1>
+            <p>Únete a clubes, confirma tu asistencia a reuniones, participa en los foros y en los retos de lectura.</p>
         </div>
-        <a class="btn btn-outline-primary btn-sm" asp-controller="Notifications" asp-action="Index">Ver Notificaciones</a>
+        <div class="bt-page-actions">
+            <div class="dropdown">
+                <button type="button" class="btn btn-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-plus-lg me-1"></i>Nuevo</button>
+                <div class="dropdown-menu dropdown-menu-end">
+                    <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#mdlNuevoClub"><i class="bi bi-people"></i>Club de lectura</button>
+                    <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#mdlNuevoReto"><i class="bi bi-flag"></i>Reto de lectura</button>
+                    <div class="dropdown-divider"></div>
+                    <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#mdlRecomendar"><i class="bi bi-gift"></i>Recomendar un libro</button>
+                    <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#mdlSeguir"><i class="bi bi-person-plus"></i>Seguir a un lector</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     @if (TempData["ClubNotice"] is string ok)
@@ -23,31 +34,11 @@
 
     <div class="row g-4">
         <div class="col-lg-8">
-            <div class="card shadow-sm mb-3">
-                <div class="card-header"><strong>Crear Nuevo Club de Lectura</strong></div>
-                <div class="card-body">
-                    <form asp-action="Create" method="post" class="row g-2">
-                        @Html.AntiForgeryToken()
-                        <div class="col-md-5">
-                            <input name="nombreClub" class="form-control form-control-sm" placeholder="Nombre del club..." required />
-                        </div>
-                        <div class="col-md-3">
-                            <select name="privacidad" class="form-select form-select-sm">
-                                <option value="PUBLICO">PUBLICO</option>
-                                <option value="AMIGOS">AMIGOS</option>
-                                <option value="PRIVADO">PRIVADO</option>
-                            </select>
-                        </div>
-                        <div class="col-md-2">
-                            <input name="limiteMiembros" type="number" min="2" value="30" class="form-control form-control-sm" />
-                        </div>
-                        <div class="col-md-2 d-grid">
-                            <button type="submit" class="btn btn-primary btn-sm">Crear club</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-
+            @if (Model.Clubes.Count == 0)
+            {
+                <div class="alert alert-info">Aún no hay clubes. Crea el primero con <strong>Nuevo → Club de lectura</strong>.</div>
+            }
+            <div data-show-more="5">
             @foreach (var club in Model.Clubes)
             {
                 <div class="card shadow-sm mb-3">
@@ -61,7 +52,7 @@
                                 <span class="badge bg-success">@club.MiRolCodigo</span>
                             }
                         </div>
-                        <div>
+                        <div class="d-flex align-items-center gap-1">
                             @if (!club.EsMiembro)
                             {
                                 <form asp-action="Join" method="post" class="d-inline">
@@ -72,38 +63,29 @@
                             }
                             else
                             {
-                                <form asp-action="Leave" method="post" class="d-inline">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="idClubLectura" value="@club.IdClubLectura" />
-                                    <button type="submit" class="btn btn-outline-secondary btn-sm">Salir</button>
-                                </form>
+                                <div class="dropdown">
+                                    <button type="button" class="bt-kebab" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Más acciones del club"><i class="bi bi-three-dots"></i></button>
+                                    <div class="dropdown-menu dropdown-menu-end">
+                                        @if (club.PuedeConvocarReuniones)
+                                        {
+                                            <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#mdlAsignarLibro"
+                                                    data-fill='{"idClubLectura":"@club.IdClubLectura"}' data-fill-title="@club.NombreClub"><i class="bi bi-book"></i>Asignar libro</button>
+                                            <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#mdlConvocar"
+                                                    data-fill='{"IdClubLectura":"@club.IdClubLectura","IdLibroClub":"@club.LibroClubActualId"}' data-fill-title="@club.NombreClub"><i class="bi bi-calendar-plus"></i>Convocar reunión</button>
+                                            <div class="dropdown-divider"></div>
+                                        }
+                                        <form asp-action="Leave" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="idClubLectura" value="@club.IdClubLectura" />
+                                            <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right"></i>Salir del club</button>
+                                        </form>
+                                    </div>
+                                </div>
                             }
                         </div>
                     </div>
                     <div class="card-body">
                         <div class="small text-muted mb-2">Libro actual del club: <strong>@(club.LibroActual ?? "Sin libro asignado")</strong></div>
-
-                        @if (club.PuedeConvocarReuniones)
-                        {
-                            <div class="border rounded p-2 mb-3 bg-light">
-                                <div class="small fw-bold mb-2">Panel de Moderador / Fundador (S05)</div>
-                                <form asp-action="AssignBook" method="post" class="d-flex gap-1 mb-2">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="idClubLectura" value="@club.IdClubLectura" />
-                                    <select name="idLibro" class="form-select form-select-sm" asp-items="Model.Libros"></select>
-                                    <button type="submit" class="btn btn-outline-dark btn-sm">Asignar libro</button>
-                                </form>
-                                <form asp-action="ScheduleMeeting" method="post" class="row g-1">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="IdClubLectura" value="@club.IdClubLectura" />
-                                    <input type="hidden" name="IdLibroClub" value="@club.LibroClubActualId" />
-                                    <div class="col-md-4"><input name="TituloReunion" class="form-control form-control-sm" placeholder="Título reunión..." required /></div>
-                                    <div class="col-md-3"><input name="FechaReunion" type="datetime-local" value="@MexicoTime.ToLocal(DateTime.UtcNow.AddDays(3)).ToString("yyyy-MM-ddTHH:mm")" class="form-control form-control-sm" required /></div>
-                                    <div class="col-md-2"><select name="Modalidad" class="form-select form-select-sm"><option value="VIRTUAL">VIRTUAL</option><option value="PRESENCIAL">PRESENCIAL</option></select></div>
-                                    <div class="col-md-3 d-grid"><button type="submit" class="btn btn-primary btn-sm">Convocar S05</button></div>
-                                </form>
-                            </div>
-                        }
 
                         @if (club.Reuniones.Count > 0)
                         {
@@ -114,104 +96,120 @@
                                     <span><strong>@r.TituloReunion</strong> · @MexicoTime.Format(r.FechaReunion) · @r.Modalidad · Confirmados: @r.TotalConfirmados</span>
                                     @if (club.EsMiembro)
                                     {
-                                        <form asp-action="ConfirmAttendance" method="post" class="d-flex gap-1">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="idReunionClub" value="@r.IdReunionClub" />
-                                            <input type="hidden" name="estadoAsistencia" value="CONFIRMADA" />
-                                            <button type="submit" class="btn btn-outline-success btn-sm">@(r.MiAsistencia ?? "Confirmar asistencia")</button>
-                                        </form>
+                                        if (r.MiAsistencia is "CONFIRMADA" or "ASISTIO")
+                                        {
+                                            <span class="badge bg-success">@r.MiAsistencia</span>
+                                        }
+                                        else
+                                        {
+                                            <form asp-action="ConfirmAttendance" method="post">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="idReunionClub" value="@r.IdReunionClub" />
+                                                <input type="hidden" name="estadoAsistencia" value="CONFIRMADA" />
+                                                <button type="submit" class="bt-link-btn">Confirmar asistencia @(r.MiAsistencia is null ? "" : "(" + r.MiAsistencia + ")")</button>
+                                            </form>
+                                        }
                                     }
                                 </div>
                             }
                         }
 
-                        <h3 class="h6 fw-bold mt-3">Foro del Club</h3>
-                        @foreach (var m in club.Mensajes)
-                        {
-                            <div class="d-flex justify-content-between align-items-center small py-1 border-bottom">
-                                <span><strong>@m.Autor:</strong> @m.Contenido</span>
-                                @if (m.PuedeModerar)
-                                {
-                                    <form asp-action="ModerateMessage" method="post">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="idMensajeClub" value="@m.IdMensajeClub" />
-                                        <button type="submit" class="btn btn-link btn-sm text-danger p-0">Moderar</button>
-                                    </form>
-                                }
-                            </div>
-                        }
+                        <button type="button" class="bt-mini-btn mt-2 px-0" data-bs-toggle="collapse" data-bs-target="#foro-@club.IdClubLectura" aria-expanded="false">
+                            <i class="bi bi-chat"></i>Foro del club (@club.Mensajes.Count)
+                        </button>
+                        <div class="collapse" id="foro-@club.IdClubLectura">
+                            @foreach (var m in club.Mensajes)
+                            {
+                                <div class="d-flex justify-content-between align-items-center small py-1 border-bottom">
+                                    <span><strong>@m.Autor:</strong> @m.Contenido</span>
+                                    @if (m.PuedeModerar)
+                                    {
+                                        <form asp-action="ModerateMessage" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="idMensajeClub" value="@m.IdMensajeClub" />
+                                            <button type="submit" class="bt-mini-btn is-danger" title="Moderar mensaje" aria-label="Moderar mensaje"><i class="bi bi-trash3"></i></button>
+                                        </form>
+                                    }
+                                </div>
+                            }
 
-                        @if (club.EsMiembro)
-                        {
-                            <form asp-action="PostMessage" method="post" class="d-flex gap-1 mt-2">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="idClubLectura" value="@club.IdClubLectura" />
-                                <input name="contenido" class="form-control form-control-sm" placeholder="Escribe un mensaje en el foro..." required />
-                                <button type="submit" class="btn btn-outline-dark btn-sm">Publicar</button>
-                            </form>
-                        }
+                            @if (club.EsMiembro)
+                            {
+                                <form asp-action="PostMessage" method="post" class="input-group input-group-sm mt-2">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="idClubLectura" value="@club.IdClubLectura" />
+                                    <input name="contenido" class="form-control" placeholder="Escribe un mensaje en el foro..." required />
+                                    <button type="submit" class="btn btn-outline-dark" title="Publicar mensaje" aria-label="Publicar mensaje"><i class="bi bi-send"></i></button>
+                                </form>
+                            }
+                        </div>
                     </div>
                 </div>
             }
+            </div>
         </div>
 
         <div class="col-lg-4">
             <div class="card shadow-sm mb-3">
-                <div class="card-header"><strong>Retos de Lectura</strong></div>
+                <div class="card-header"><strong>Retos de lectura</strong></div>
                 <div class="card-body">
-                    <form asp-action="CreateChallenge" method="post" class="row g-2 mb-3">
-                        @Html.AntiForgeryToken()
-                        <div class="col-8"><input name="nombreReto" class="form-control form-control-sm" placeholder="Nuevo reto..." required /></div>
-                        <div class="col-4"><input name="metaLibros" type="number" min="1" value="5" class="form-control form-control-sm" required /></div>
-                        <div class="col-6"><input name="fechaInicio" type="date" value="@DateOnly.FromDateTime(MexicoTime.ToLocal(DateTime.UtcNow)).ToString("yyyy-MM-dd")" class="form-control form-control-sm" required /></div>
-                        <div class="col-6"><input name="fechaFin" type="date" value="@DateOnly.FromDateTime(MexicoTime.ToLocal(DateTime.UtcNow).AddDays(60)).ToString("yyyy-MM-dd")" class="form-control form-control-sm" required /></div>
-                        <div class="col-12 d-grid"><button type="submit" class="btn btn-dark btn-sm">Crear reto</button></div>
-                    </form>
+                    @if (Model.Retos.Count == 0)
+                    {
+                        <div class="small text-muted">Sin retos activos.</div>
+                    }
+                    <div data-show-more="5">
                     @foreach (var ch in Model.Retos)
                     {
+                        var pct = ch.MetaLibros > 0 ? Math.Min(100, ch.AvanceLibros * 100 / ch.MetaLibros) : 0;
                         <div class="border rounded p-2 mb-2 small">
-                            <div class="d-flex justify-content-between">
+                            <div class="d-flex justify-content-between align-items-center gap-2">
                                 <strong>@ch.NombreReto</strong>
-                                <span>@ch.AvanceLibros / @ch.MetaLibros</span>
+                                @if (ch.Participando)
+                                {
+                                    <form asp-action="UpdateChallenge" method="post" class="d-flex align-items-center gap-1" title="Libros leídos en el reto">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="idRetoLectura" value="@ch.IdRetoLectura" />
+                                        <input name="nuevoAvance" type="number" min="0" value="@ch.AvanceLibros" class="form-control form-control-sm py-0 text-end" style="width: 3.6rem;" data-autosubmit aria-label="Libros leídos" />
+                                        <span class="text-muted">/ @ch.MetaLibros</span>
+                                        <button type="submit" class="btn btn-outline-primary btn-sm" data-js-hide>Guardar</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form asp-action="UpdateChallenge" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="idRetoLectura" value="@ch.IdRetoLectura" />
+                                        <input type="hidden" name="nuevoAvance" value="@(ch.AvanceLibros + 1)" />
+                                        <button type="submit" class="bt-link-btn">Unirse</button>
+                                    </form>
+                                }
                             </div>
-                            <form asp-action="UpdateChallenge" method="post" class="d-flex gap-1 mt-1">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="idRetoLectura" value="@ch.IdRetoLectura" />
-                                <input name="nuevoAvance" type="number" min="0" value="@(ch.AvanceLibros + 1)" class="form-control form-control-sm" style="max-width: 75px;" />
-                                <button type="submit" class="btn btn-outline-primary btn-sm">@(ch.Participando ? "Actualizar" : "Unirse")</button>
-                            </form>
+                            <div class="progress mt-1" style="height: 5px;" role="progressbar" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100">
+                                <div class="progress-bar" style="width: @pct%"></div>
+                            </div>
                         </div>
                     }
+                    </div>
                 </div>
             </div>
 
             <div class="card shadow-sm mb-3">
-                <div class="card-header"><strong>Seguir Lectores y Recomendar Libros</strong></div>
+                <div class="card-header"><strong>Recomendaciones</strong></div>
                 <div class="card-body">
-                    <form asp-action="Follow" method="post" class="d-flex gap-1 mb-3">
-                        @Html.AntiForgeryToken()
-                        <select name="idUsuarioSeguido" class="form-select form-select-sm" asp-items="Model.OtrosUsuarios"></select>
-                        <button type="submit" class="btn btn-outline-dark btn-sm">Seguir</button>
-                    </form>
-
-                    <form asp-action="RecommendBook" method="post" class="row g-2 mb-3">
-                        @Html.AntiForgeryToken()
-                        <div class="col-6"><select name="idUsuarioReceptor" class="form-select form-select-sm" asp-items="Model.OtrosUsuarios"></select></div>
-                        <div class="col-6"><select name="idLibro" class="form-select form-select-sm" asp-items="Model.Libros"></select></div>
-                        <div class="col-8"><input name="mensaje" class="form-control form-control-sm" placeholder="Por qué lo recomiendas..." /></div>
-                        <div class="col-4 d-grid"><button type="submit" class="btn btn-primary btn-sm">Enviar</button></div>
-                    </form>
-
+                    @if (Model.Recomendaciones.Count == 0)
+                    {
+                        <div class="small text-muted">Sin recomendaciones todavía.</div>
+                    }
                     @foreach (var rec in Model.Recomendaciones)
                     {
-                        <div class="small border-bottom py-1 d-flex justify-content-between align-items-center">
+                        <div class="small border-bottom py-1 d-flex justify-content-between align-items-center gap-2">
                             <span>@rec.Emisor &rarr; @rec.Receptor: <strong>@rec.TituloLibro</strong></span>
                             @if (rec.EsRecibida && !rec.Vista)
                             {
                                 <form asp-action="MarkRecommendationSeen" method="post">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="idRecomendacionLibro" value="@rec.IdRecomendacionLibro" />
-                                    <button type="submit" class="btn btn-link btn-sm p-0">Marcar vista</button>
+                                    <button type="submit" class="bt-mini-btn" title="Marcar como vista" aria-label="Marcar como vista"><i class="bi bi-check2"></i></button>
                                 </form>
                             }
                         </div>
@@ -219,5 +217,93 @@
                 </div>
             </div>
         </div>
+    </div>
+</div>
+
+<div class="modal fade" id="mdlNuevoClub" tabindex="-1" aria-labelledby="mdlNuevoClubT" aria-hidden="true">
+    <div class="modal-dialog">
+        <form asp-action="Create" method="post" class="modal-content">
+            @Html.AntiForgeryToken()
+            <div class="modal-header"><h2 class="modal-title" id="mdlNuevoClubT">Nuevo club de lectura</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body row g-2">
+                <div class="col-12"><label class="form-label">Nombre del club</label><input name="nombreClub" class="form-control form-control-sm" required /></div>
+                <div class="col-7"><label class="form-label">Privacidad</label>
+                    <select name="privacidad" class="form-select form-select-sm"><option value="PUBLICO">Público</option><option value="AMIGOS">Amigos</option><option value="PRIVADO">Privado</option></select></div>
+                <div class="col-5"><label class="form-label">Límite de miembros</label><input name="limiteMiembros" type="number" min="2" value="30" class="form-control form-control-sm" /></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary btn-sm">Crear club</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="mdlNuevoReto" tabindex="-1" aria-labelledby="mdlNuevoRetoT" aria-hidden="true">
+    <div class="modal-dialog">
+        <form asp-action="CreateChallenge" method="post" class="modal-content">
+            @Html.AntiForgeryToken()
+            <div class="modal-header"><h2 class="modal-title" id="mdlNuevoRetoT">Nuevo reto de lectura</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body row g-2">
+                <div class="col-8"><label class="form-label">Nombre del reto</label><input name="nombreReto" class="form-control form-control-sm" required /></div>
+                <div class="col-4"><label class="form-label">Meta (libros)</label><input name="metaLibros" type="number" min="1" value="5" class="form-control form-control-sm" required /></div>
+                <div class="col-6"><label class="form-label">Inicio</label><input name="fechaInicio" type="date" value="@DateOnly.FromDateTime(MexicoTime.ToLocal(DateTime.UtcNow)).ToString("yyyy-MM-dd")" class="form-control form-control-sm" required /></div>
+                <div class="col-6"><label class="form-label">Fin</label><input name="fechaFin" type="date" value="@DateOnly.FromDateTime(MexicoTime.ToLocal(DateTime.UtcNow).AddDays(60)).ToString("yyyy-MM-dd")" class="form-control form-control-sm" required /></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary btn-sm">Crear reto</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="mdlRecomendar" tabindex="-1" aria-labelledby="mdlRecomendarT" aria-hidden="true">
+    <div class="modal-dialog">
+        <form asp-action="RecommendBook" method="post" class="modal-content">
+            @Html.AntiForgeryToken()
+            <div class="modal-header"><h2 class="modal-title" id="mdlRecomendarT">Recomendar un libro</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body row g-2">
+                <div class="col-12"><label class="form-label">Para</label><select name="idUsuarioReceptor" class="form-select form-select-sm" asp-items="Model.OtrosUsuarios"></select></div>
+                <div class="col-12"><label class="form-label">Libro</label><select name="idLibro" class="form-select form-select-sm" asp-items="Model.Libros"></select></div>
+                <div class="col-12"><label class="form-label">Mensaje (opcional)</label><input name="mensaje" class="form-control form-control-sm" placeholder="Por qué lo recomiendas..." /></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary btn-sm">Enviar recomendación</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="mdlSeguir" tabindex="-1" aria-labelledby="mdlSeguirT" aria-hidden="true">
+    <div class="modal-dialog modal-sm">
+        <form asp-action="Follow" method="post" class="modal-content">
+            @Html.AntiForgeryToken()
+            <div class="modal-header"><h2 class="modal-title" id="mdlSeguirT">Seguir a un lector</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body"><select name="idUsuarioSeguido" class="form-select form-select-sm" asp-items="Model.OtrosUsuarios" aria-label="Lector"></select></div>
+            <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary btn-sm">Seguir</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="mdlAsignarLibro" tabindex="-1" aria-labelledby="mdlAsignarLibroT" aria-hidden="true">
+    <div class="modal-dialog">
+        <form asp-action="AssignBook" method="post" class="modal-content">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="idClubLectura" value="" />
+            <div class="modal-header"><h2 class="modal-title" id="mdlAsignarLibroT">Asignar libro · <span data-fill-title-slot></span></h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body"><select name="idLibro" class="form-select form-select-sm" asp-items="Model.Libros" aria-label="Libro"></select></div>
+            <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary btn-sm">Asignar libro</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="mdlConvocar" tabindex="-1" aria-labelledby="mdlConvocarT" aria-hidden="true">
+    <div class="modal-dialog">
+        <form asp-action="ScheduleMeeting" method="post" class="modal-content">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="IdClubLectura" value="" />
+            <input type="hidden" name="IdLibroClub" value="" />
+            <div class="modal-header"><h2 class="modal-title" id="mdlConvocarT">Convocar reunión · <span data-fill-title-slot></span></h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body row g-2">
+                <div class="col-12"><label class="form-label">Título de la reunión</label><input name="TituloReunion" class="form-control form-control-sm" required /></div>
+                <div class="col-7"><label class="form-label">Fecha y hora (México)</label><input name="FechaReunion" type="datetime-local" value="@MexicoTime.ToLocal(DateTime.UtcNow.AddDays(3)).ToString("yyyy-MM-ddTHH:mm")" class="form-control form-control-sm" required /></div>
+                <div class="col-5"><label class="form-label">Modalidad</label><select name="Modalidad" class="form-select form-select-sm"><option value="VIRTUAL">Virtual</option><option value="PRESENCIAL">Presencial</option></select></div>
+                <div class="col-12 small text-muted">Se notificará a los miembros del club.</div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary btn-sm">Convocar reunión</button></div>
+        </form>
     </div>
 </div>

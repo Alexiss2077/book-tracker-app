@@ -4,12 +4,14 @@
 }
 
 <div class="container py-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div class="bt-page-head">
         <div>
-            <h1 class="h3 mb-1">Reseñas, Calificación por Criterios y Promedios (B3)</h1>
-            <p class="text-muted mb-0">Califica lecturas de 1.0 a 5.0 por criterio, controla visibilidad (Público/Amigos/Privado), oculta spoilers y modera reacciones o comentarios.</p>
+            <h1 class="h3">Reseñas y calificaciones</h1>
+            <p>Califica tus lecturas del 1.0 al 5.0, por criterio si quieres, y decide quién puede ver cada reseña.</p>
         </div>
-        <a class="btn btn-outline-secondary btn-sm" asp-controller="Reading" asp-action="Index">Ir a Lectura</a>
+        <div class="bt-page-actions">
+            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlNuevaResena"><i class="bi bi-plus-lg me-1"></i>Nueva reseña</button>
+        </div>
     </div>
 
     @if (TempData["ReviewNotice"] is string ok)
@@ -22,116 +24,19 @@
     }
 
     <div class="row g-4">
-        <div class="col-lg-5">
-            <div class="card shadow-sm mb-4">
-                <div class="card-header"><strong>Publicar Reseña y Calificación</strong></div>
-                <div class="card-body">
-                    <form asp-action="Submit" method="post" class="row g-2">
-                        @Html.AntiForgeryToken()
-                        <div class="col-12">
-                            <label class="form-label small fw-semibold">Ciclo de lectura</label>
-                            <select name="NewReview.IdCicloLectura" class="form-select form-select-sm" asp-items="Model.UserCycles" required></select>
-                        </div>
-                        <div class="col-12">
-                            <label class="form-label small fw-semibold">Título de reseña</label>
-                            <input name="NewReview.TituloResena" class="form-control form-control-sm" required />
-                        </div>
-                        <div class="col-12">
-                            <label class="form-label small fw-semibold">Reseña</label>
-                            <textarea name="NewReview.ContenidoResena" rows="3" class="form-control form-control-sm" required></textarea>
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label small fw-semibold">Calificación global (1-5)</label>
-                            <input name="NewReview.PuntajeGlobal" type="number" step="0.5" min="1" max="5" value="4.5" class="form-control form-control-sm" />
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label small fw-semibold">Visibilidad</label>
-                            <select name="NewReview.Visibilidad" class="form-select form-select-sm">
-                                <option value="PUBLICO">PUBLICO</option>
-                                <option value="AMIGOS">AMIGOS (seguidores)</option>
-                                <option value="PRIVADO">PRIVADO (solo tú)</option>
-                            </select>
-                        </div>
-                        <div class="col-12">
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" name="NewReview.ContieneSpoilers" value="true" id="chkSpoiler" />
-                                <label class="form-check-label small" for="chkSpoiler">Contiene spoilers</label>
-                            </div>
-                        </div>
-
-                        <div class="col-12 border-top pt-2 mt-2">
-                            <div class="small fw-semibold mb-1">Evaluación opcional por criterios (1.0 - 5.0):</div>
-                            <div class="row g-1">
-                                @for (var i = 0; i < Model.NewReview.Criterios.Count; i++)
-                                {
-                                    <div class="col-6">
-                                        <input type="hidden" name="NewReview.Criterios[@i].IdCriterioCalificacion" value="@Model.NewReview.Criterios[i].IdCriterioCalificacion" />
-                                        <input type="hidden" name="NewReview.Criterios[@i].NombreCriterio" value="@Model.NewReview.Criterios[i].NombreCriterio" />
-                                        <label class="form-label small mb-0">@Model.NewReview.Criterios[i].NombreCriterio</label>
-                                        <input name="NewReview.Criterios[@i].Puntaje" type="number" step="0.5" min="1" max="5" class="form-control form-control-sm" placeholder="Opcional" />
-                                    </div>
-                                }
-                            </div>
-                        </div>
-
-                        <div class="col-12 d-grid mt-3">
-                            <button type="submit" class="btn btn-primary btn-sm">Publicar reseña y recalcular promedio</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-
-            <div class="card shadow-sm mb-3">
-                <div class="card-header"><strong>Promedios por Género (CU-B-03.4)</strong></div>
-                <div class="card-body p-2">
-                    <table class="table table-sm mb-0 small">
-                        <thead><tr><th>Género</th><th>Promedio</th><th>Evaluaciones</th></tr></thead>
-                        <tbody>
-                            @foreach (var g in Model.GenreAverages)
-                            {
-                                <tr>
-                                    <td>@g.Genero</td>
-                                    <td><strong>@g.PromedioGenero.ToString("0.00") / 5</strong></td>
-                                    <td>@g.TotalCalificaciones</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div class="card shadow-sm">
-                <div class="card-header"><strong>Promedios por Libro</strong></div>
-                <div class="card-body p-2">
-                    <table class="table table-sm mb-0 small">
-                        <thead><tr><th>Libro</th><th>Promedio</th><th>Total</th></tr></thead>
-                        <tbody>
-                            @foreach (var b in Model.BookAverages)
-                            {
-                                <tr>
-                                    <td>@b.TituloLibro <div class="text-muted">@b.Generos</div></td>
-                                    <td><strong>@b.PromedioGlobal.ToString("0.00")</strong></td>
-                                    <td>@b.TotalCalificaciones</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-lg-7">
-            <form method="get" asp-action="Index" class="row g-2 mb-3">
-                <div class="col-md-9">
-                    <select name="idLibro" class="form-select form-select-sm" asp-items="Model.Libros">
-                        <option value="">-- Todos los libros --</option>
-                    </select>
-                </div>
-                <div class="col-md-3 d-grid">
-                    <button type="submit" class="btn btn-outline-dark btn-sm">Filtrar reseñas</button>
-                </div>
+        <div class="col-lg-8">
+            <form method="get" asp-action="Index" class="bt-filterbar">
+                <select name="idLibro" class="form-select form-select-sm" asp-items="Model.Libros" data-autosubmit aria-label="Filtrar por libro">
+                    <option value="">Todos los libros</option>
+                </select>
+                <button type="submit" class="btn btn-outline-dark btn-sm" data-js-hide>Filtrar</button>
             </form>
 
+            @if (Model.Reviews.Count == 0)
+            {
+                <div class="alert alert-info">Todavía no hay reseñas para mostrar.</div>
+            }
+            <div data-show-more="6">
             @foreach (var r in Model.Reviews)
             {
                 <div class="card shadow-sm mb-3">
@@ -150,12 +55,17 @@
                             </div>
                             @if (r.PuedeModerar)
                             {
-                                <form asp-action="DeactivateReview" method="post">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="idResena" value="@r.IdResena" />
-                                    <input type="hidden" name="idLibro" value="@Model.IdLibroFilter" />
-                                    <button type="submit" class="btn btn-outline-danger btn-sm">Desactivar</button>
-                                </form>
+                                <div class="dropdown">
+                                    <button type="button" class="bt-kebab" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Más acciones"><i class="bi bi-three-dots"></i></button>
+                                    <div class="dropdown-menu dropdown-menu-end">
+                                        <form asp-action="DeactivateReview" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="idResena" value="@r.IdResena" />
+                                            <input type="hidden" name="idLibro" value="@Model.IdLibroFilter" />
+                                            <button type="submit" class="dropdown-item text-danger"><i class="bi bi-eye-slash"></i>Desactivar reseña</button>
+                                        </form>
+                                    </div>
+                                </div>
                             }
                         </div>
 
@@ -183,49 +93,157 @@
                             }
                         </div>
 
-                        <div class="d-flex flex-wrap gap-2 mt-3 align-items-center">
-                            @foreach (var (code, label, count) in new[] { ("ME_GUSTA", "Me gusta", r.TotalMeGusta), ("UTIL", "Útil", r.TotalUtil), ("INSPIRADORA", "Inspiradora", r.TotalInspiradora) })
+                        <div class="d-flex flex-wrap gap-1 mt-2 align-items-center">
+                            @foreach (var (code, label, icon, count) in new[] { ("ME_GUSTA", "Me gusta", "bi-hand-thumbs-up", r.TotalMeGusta), ("UTIL", "Útil", "bi-lightbulb", r.TotalUtil), ("INSPIRADORA", "Inspiradora", "bi-star", r.TotalInspiradora) })
                             {
                                 <form asp-action="React" method="post" class="d-inline">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="idResena" value="@r.IdResena" />
                                     <input type="hidden" name="tipoReaccion" value="@code" />
                                     <input type="hidden" name="idLibro" value="@Model.IdLibroFilter" />
-                                    <button type="submit" class="btn btn-sm @(r.ReaccionUsuario == code ? "btn-primary" : "btn-outline-secondary")">
-                                        @label (@count)
+                                    <button type="submit" class="bt-mini-btn @(r.ReaccionUsuario == code ? "is-active" : "")" title="@label" aria-label="@label (@count)">
+                                        <i class="bi @(r.ReaccionUsuario == code ? icon + "-fill" : icon)"></i>@count
                                     </button>
                                 </form>
                             }
+                            <button type="button" class="bt-mini-btn ms-auto" data-bs-toggle="collapse" data-bs-target="#coment-@r.IdResena" aria-expanded="false">
+                                <i class="bi bi-chat"></i>@(r.Comentarios.Count == 0 ? "Comentar" : r.Comentarios.Count + (r.Comentarios.Count == 1 ? " comentario" : " comentarios"))
+                            </button>
                         </div>
 
-                        <div class="mt-3 pt-2 border-top">
-                            @foreach (var c in r.Comentarios)
-                            {
-                                <div class="d-flex justify-content-between align-items-center small py-1">
-                                    <span><strong>@c.Autor:</strong> @c.Contenido</span>
-                                    @if (c.PuedeDesactivar)
-                                    {
-                                        <form asp-action="DeactivateComment" method="post">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="idResenaComentario" value="@c.IdResenaComentario" />
-                                            <input type="hidden" name="idLibro" value="@Model.IdLibroFilter" />
-                                            <button type="submit" class="btn btn-link btn-sm text-danger p-0">Desactivar</button>
-                                        </form>
-                                    }
-                                </div>
-                            }
+                        <div class="collapse" id="coment-@r.IdResena">
+                            <div class="mt-2 pt-2 border-top">
+                                @foreach (var c in r.Comentarios)
+                                {
+                                    <div class="d-flex justify-content-between align-items-center small py-1">
+                                        <span><strong>@c.Autor:</strong> @c.Contenido</span>
+                                        @if (c.PuedeDesactivar)
+                                        {
+                                            <form asp-action="DeactivateComment" method="post">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="idResenaComentario" value="@c.IdResenaComentario" />
+                                                <input type="hidden" name="idLibro" value="@Model.IdLibroFilter" />
+                                                <button type="submit" class="bt-mini-btn is-danger" title="Desactivar comentario" aria-label="Desactivar comentario"><i class="bi bi-trash3"></i></button>
+                                            </form>
+                                        }
+                                    </div>
+                                }
 
-                            <form asp-action="Comment" method="post" class="d-flex gap-1 mt-2">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="idResena" value="@r.IdResena" />
-                                <input type="hidden" name="idLibro" value="@Model.IdLibroFilter" />
-                                <input name="contenido" class="form-control form-control-sm" placeholder="Comentar esta reseña..." required />
-                                <button type="submit" class="btn btn-outline-dark btn-sm">Comentar</button>
-                            </form>
+                                <form asp-action="Comment" method="post" class="input-group input-group-sm mt-2">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="idResena" value="@r.IdResena" />
+                                    <input type="hidden" name="idLibro" value="@Model.IdLibroFilter" />
+                                    <input name="contenido" class="form-control" placeholder="Escribe un comentario..." required />
+                                    <button type="submit" class="btn btn-outline-dark" title="Enviar comentario" aria-label="Enviar comentario"><i class="bi bi-send"></i></button>
+                                </form>
+                            </div>
                         </div>
                     </div>
                 </div>
             }
+            </div>
         </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header"><strong>Promedios por género</strong></div>
+                <div class="card-body p-2">
+                    <table class="table table-sm mb-0 small">
+                        <thead><tr><th>Género</th><th>Promedio</th><th>Evaluaciones</th></tr></thead>
+                        <tbody>
+                            @foreach (var g in Model.GenreAverages)
+                            {
+                                <tr>
+                                    <td>@g.Genero</td>
+                                    <td><strong>@g.PromedioGenero.ToString("0.00") / 5</strong></td>
+                                    <td>@g.TotalCalificaciones</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-header"><strong>Promedios por libro</strong></div>
+                <div class="card-body p-2">
+                    <table class="table table-sm mb-0 small">
+                        <thead><tr><th>Libro</th><th>Promedio</th><th>Total</th></tr></thead>
+                        <tbody>
+                            @foreach (var b in Model.BookAverages)
+                            {
+                                <tr>
+                                    <td>@b.TituloLibro <div class="text-muted">@b.Generos</div></td>
+                                    <td><strong>@b.PromedioGlobal.ToString("0.00")</strong></td>
+                                    <td>@b.TotalCalificaciones</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="mdlNuevaResena" tabindex="-1" aria-labelledby="mdlNuevaResenaTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <form asp-action="Submit" method="post" class="modal-content">
+            @Html.AntiForgeryToken()
+            <div class="modal-header">
+                <h2 class="modal-title" id="mdlNuevaResenaTitulo">Nueva reseña</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body row g-2">
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Ciclo de lectura</label>
+                    <select name="NewReview.IdCicloLectura" class="form-select form-select-sm" asp-items="Model.UserCycles" required></select>
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Título de reseña</label>
+                    <input name="NewReview.TituloResena" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Reseña</label>
+                    <textarea name="NewReview.ContenidoResena" rows="4" class="form-control form-control-sm" required></textarea>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-semibold">Calificación global (1-5)</label>
+                    <input name="NewReview.PuntajeGlobal" type="number" step="0.5" min="1" max="5" value="4.5" class="form-control form-control-sm" />
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-semibold">Visibilidad</label>
+                    <select name="NewReview.Visibilidad" class="form-select form-select-sm">
+                        <option value="PUBLICO">Pública</option>
+                        <option value="AMIGOS">Amigos (seguidores)</option>
+                        <option value="PRIVADO">Privada (solo tú)</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="NewReview.ContieneSpoilers" value="true" id="chkSpoiler" />
+                        <label class="form-check-label small" for="chkSpoiler">Contiene spoilers</label>
+                    </div>
+                </div>
+                <details class="col-12 border-top pt-2 mt-2">
+                    <summary class="small fw-semibold" style="cursor:pointer;">Calificar por criterios (opcional)</summary>
+                    <div class="row g-1 mt-1">
+                        @for (var i = 0; i < Model.NewReview.Criterios.Count; i++)
+                        {
+                            <div class="col-6">
+                                <input type="hidden" name="NewReview.Criterios[@i].IdCriterioCalificacion" value="@Model.NewReview.Criterios[i].IdCriterioCalificacion" />
+                                <input type="hidden" name="NewReview.Criterios[@i].NombreCriterio" value="@Model.NewReview.Criterios[i].NombreCriterio" />
+                                <label class="form-label small mb-0">@Model.NewReview.Criterios[i].NombreCriterio</label>
+                                <input name="NewReview.Criterios[@i].Puntaje" type="number" step="0.5" min="1" max="5" class="form-control form-control-sm" placeholder="1.0 - 5.0" />
+                            </div>
+                        }
+                    </div>
+                </details>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary btn-sm">Publicar reseña</button>
+            </div>
+        </form>
     </div>
 </div>

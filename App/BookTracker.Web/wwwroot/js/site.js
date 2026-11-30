@@ -79,3 +79,60 @@ document.querySelectorAll("[data-reveal]").forEach(function (btn) {
     tick();
     setInterval(tick, 1000);
 })();
+
+// ---------------------------------------------------------------------------
+// Pantallas con menos botones (mejora progresiva: sin JavaScript todo sigue funcionando)
+// ---------------------------------------------------------------------------
+
+// <select data-autosubmit>: guarda o filtra al cambiar, sin botón "Actualizar" / "Filtrar".
+document.querySelectorAll("[data-autosubmit]").forEach(function (el) {
+    el.addEventListener("change", function () {
+        var form = el.form;
+        if (form) { form.requestSubmit ? form.requestSubmit() : form.submit(); }
+    });
+});
+// Botones de respaldo que solo hacen falta sin JavaScript.
+document.querySelectorAll("[data-js-hide]").forEach(function (el) { el.hidden = true; });
+
+// <div data-show-more="6">: muestra los primeros N elementos y un botón "Mostrar más".
+document.querySelectorAll("[data-show-more]").forEach(function (list) {
+    var step = parseInt(list.getAttribute("data-show-more"), 10) || 6;
+    var items = Array.prototype.slice.call(list.children);
+    if (items.length <= step) { return; }
+    var shown = step;
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn btn-light btn-sm w-100 bt-show-more";
+    function render() {
+        items.forEach(function (it, i) { it.hidden = i >= shown; });
+        var left = items.length - shown;
+        btn.hidden = left <= 0;
+        btn.textContent = "Mostrar más (" + left + ")";
+    }
+    btn.addEventListener("click", function () { shown += step; render(); });
+    list.insertAdjacentElement("afterend", btn);
+    render();
+});
+
+// Ventanas compartidas por varios elementos: el botón que la abre indica qué registro usa.
+// <button data-bs-toggle="modal" data-bs-target="#m" data-fill='{"idClub":"5"}' data-fill-title="Club X">
+document.querySelectorAll(".modal").forEach(function (modal) {
+    modal.addEventListener("show.bs.modal", function (e) {
+        var trigger = e.relatedTarget;
+        if (!trigger) { return; }
+        var fill = trigger.getAttribute("data-fill");
+        if (fill) {
+            var values = JSON.parse(fill);
+            Object.keys(values).forEach(function (name) {
+                modal.querySelectorAll('[name="' + name + '"]').forEach(function (input) { input.value = values[name]; });
+            });
+        }
+        var title = trigger.getAttribute("data-fill-title");
+        var slot = modal.querySelector("[data-fill-title-slot]");
+        if (slot) { slot.textContent = title || ""; }
+    });
+    modal.addEventListener("shown.bs.modal", function () {
+        var first = modal.querySelector("input:not([type=hidden]):not([disabled]), textarea, select");
+        if (first) { first.focus(); }
+    });
+});
