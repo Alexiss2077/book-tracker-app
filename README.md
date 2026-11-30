@@ -62,6 +62,7 @@ flowchart TD
    * Modelado de Casos de Uso del negocio y del sistema con correcta sintaxis UML y especificación formal de Login disponible en [1.2 Modelado del Negocio y Casos de Uso.pdf](./AMSI/1.2%20Modelado%20del%20Negocio%20y%20Casos%20de%20Uso.pdf).
    * Modelado de Interacción y Secuencia Criptográfica disponible en [1.3 Modelado de Interacción y Secuencia Criptográfica.pdf](./AMSI/1.3%20Modelado%20de%20Interacci%C3%B3n%20y%20Secuencia%20Criptogr%C3%A1fica.pdf).
    * Diagrama General de Clases, Componentes, Despliegue y Prototipos Google Stitch disponible en [1.4 Diagrama General de Clases, Componentes, Despliegue y Prototipos.pdf](./AMSI/1.4%20Diagrama%20General%20de%20Clases,%20Componentes,%20Despliegue%20y%20Prototipos.pdf).
+   * **📑 Documento Unificado Consolidado:** [AMSI_Book_Tracker_Documento_Completo.pdf](./AMSI/AMSI_Book_Tracker_Documento_Completo.pdf) y [versión Word editable](./wordAMSI/AMSI_Book_Tracker_Documento_Completo.docx) *(Portada, índice, introducción y entregables 1.1–1.4 completos)*.
 3. **[Fase 3: Fundamentos de Base de Datos (FBD)](./FBD/README.md):** *(Completada 100%)*
    * Modelado Conceptual E-R Extendido y Lógico Relacional (100 tablas y 132 FKs de negocio) en [2.1_Modelado_Conceptual_ER_y_Logico_Relacional.md](./FBD/2.1_Modelado_Conceptual_ER_y_Logico_Relacional.md).
    * Magnitud, Estructura y Memoria Formal de Normalización (1FN → BCNF) en [2.2_Normalizacion_1FN_a_BCNF.pdf](./FBD/2.2_Normalizacion_1FN_a_BCNF.pdf).

@@ -29,6 +29,7 @@ Esta fase formaliza la ingeniería de software de *Book Tracker* bajo el paradig
 | **1.2 Casos de Uso** | 📄 [1.2 Modelado del Negocio y Casos de Uso.pdf](./1.2%20Modelado%20del%20Negocio%20y%20Casos%20de%20Uso.pdf) | Familia de 13 diagramas UML con código de colores por actor y 20 especificaciones tabulares expandidas. |
 | **1.3 Secuencia Criptográfica** | 📄 [1.3 Modelado de Interacción y Secuencia Criptográfica.pdf](./1.3%20Modelado%20de%20Interacci%C3%B3n%20y%20Secuencia%20Criptogr%C3%A1fica.pdf) | Secuencia de Login Seguro en 4 capas y 4 secuencias transaccionales críticas del negocio. |
 | **1.4 Clases, Despliegue y Prototipos** | 📄 [1.4 Diagrama General de Clases, Componentes, Despliegue y Prototipos.pdf](./1.4%20Diagrama%20General%20de%20Clases,%20Componentes,%20Despliegue%20y%20Prototipos.pdf) | Clases con `EntidadBase`, arquitectura de componentes, topología Multi-SGBD y prototipos Google Stitch. |
+| **Documento Consolidado (1.1–1.4)** | 📑 [AMSI_Book_Tracker_Documento_Completo.pdf](./AMSI_Book_Tracker_Documento_Completo.pdf) · [Word (.docx)](../wordAMSI/AMSI_Book_Tracker_Documento_Completo.docx) | Documento unificado con portada, índice general, introducción y los cuatro entregables completos (`1.1`–`1.4`). |
 
 ---
 
