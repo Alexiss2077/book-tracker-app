@@ -5,117 +5,113 @@
     var grantedPermissions = await BookTracker.Web.Security.AdminAreaAccess.GetGrantedPermissionsAsync(AuthorizationService, User, Context);
     var hasAdminAccess = isAuthenticated && BookTracker.Web.Security.AdminAreaAccess.HasStaffAccess(grantedPermissions);
     var canHotSwap = grantedPermissions.Contains("SEC_GESTION_USUARIOS");
+    var features = new[]
+    {
+        ("bi-collection", "Tu biblioteca", "Libros físicos y digitales, ediciones por ISBN, estantes, colecciones, etiquetas y lista de deseos."),
+        ("bi-stopwatch", "Lectura cronometrada", "Sesiones con pausas, páginas por minuto, progreso del libro y un cuaderno de notas y citas."),
+        ("bi-trophy", "Metas y hábitos", "Metas diarias, rachas, recordatorios, logros y niveles de lector para no perder el ritmo."),
+        ("bi-people", "Comunidad", "Clubes de lectura con reuniones y foros, retos, reseñas por criterios y recomendaciones."),
+    };
 }
 
 <div class="container py-4">
-    <div class="p-4 p-md-5 mb-4 rounded-3 bg-dark text-white shadow-sm">
-        <div class="col-lg-9 px-0">
-            <h1 class="display-5 fw-bold">Book Tracker</h1>
-            <p class="lead my-3">
-                Plataforma integral para la gestión de biblioteca personal física y digital, registro cronometrado de sesiones de lectura, metas, hábitos, comunidad y cumplimiento normativo LFPDPPP / ARCO.
-            </p>
-            <div class="d-flex flex-wrap gap-2">
-                @if (!isAuthenticated)
-                {
-                    <a class="btn btn-primary btn-lg" asp-controller="Security" asp-action="Login">Iniciar sesión</a>
-                    <a class="btn btn-outline-light btn-lg" asp-controller="Security" asp-action="Register">Crear cuenta</a>
-                }
-                else
-                {
-                    <a class="btn btn-primary btn-lg" asp-controller="Privacy" asp-action="Arco">Portal ARCO y Portabilidad</a>
-                    <a class="btn btn-outline-light btn-lg" asp-controller="Security" asp-action="TwoFactor">Seguridad y 2FA</a>
-                }
-            </div>
-        </div>
-    </div>
-
-    <div class="row g-4">
-        <div class="col-md-6 col-lg-3">
-            <div class="card h-100 shadow-sm">
-                <div class="card-body d-flex flex-column">
-                    <h2 class="h5 card-title">Catálogo y Biblioteca</h2>
-                    <p class="card-text small text-muted flex-grow-1">
-                        Explora libros, ediciones por ISBN, estantes, colecciones, etiquetas, copias físicas, archivos digitales con SHA-256 y lista de deseos.
-                    </p>
-                    @if (User.Identity?.IsAuthenticated == true)
+    <section class="bt-landing-hero mb-4">
+        <div class="row g-4 align-items-center">
+            <div class="col-lg-7">
+                <div class="bt-landing-eyebrow"><i class="bi bi-book-half me-1"></i>Tu biblioteca, tu ritmo de lectura</div>
+                <h1 class="bt-landing-title">Lee más, con constancia.</h1>
+                <p class="bt-landing-lead">
+                    Book Tracker reúne tu biblioteca física y digital, cronometra tus sesiones de lectura y te ayuda a sostener el hábito con metas, rachas y logros.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    @if (!isAuthenticated)
                     {
-                        <a class="btn btn-outline-primary btn-sm mt-2" asp-controller="Catalog" asp-action="Index">Ir al catálogo y biblioteca</a>
+                        <a class="btn btn-warning btn-lg px-4" asp-controller="Security" asp-action="Register"><i class="bi bi-person-plus me-2"></i>Crear cuenta</a>
+                        <a class="btn btn-outline-light btn-lg px-4" asp-controller="Security" asp-action="Login">Iniciar sesión</a>
                     }
                     else
                     {
-                        <a class="btn btn-outline-secondary btn-sm mt-2" asp-controller="Security" asp-action="Login">Ingresar para gestionar</a>
+                        <a class="btn btn-warning btn-lg px-4" asp-controller="Privacy" asp-action="Arco">Portal ARCO y Portabilidad</a>
+                        <a class="btn btn-outline-light btn-lg px-4" asp-controller="Security" asp-action="TwoFactor">Seguridad y 2FA</a>
                     }
                 </div>
+                <ul class="bt-landing-points">
+                    <li><i class="bi bi-stopwatch"></i>Cronómetro con pausas</li>
+                    <li><i class="bi bi-fire"></i>Rachas y logros</li>
+                    <li><i class="bi bi-shield-check"></i>Datos protegidos (LFPDPPP)</li>
+                </ul>
             </div>
-        </div>
-
-        <div class="col-md-6 col-lg-3">
-            <div class="card h-100 shadow-sm">
-                <div class="card-body d-flex flex-column">
-                    <h2 class="h5 card-title">Lectura y Hábitos</h2>
-                    <p class="card-text small text-muted flex-grow-1">
-                        Controla sesiones con cronómetro, progreso por páginas, notas y citas privadas, metas diarias, rachas, logros y reseñas literarias.
-                    </p>
-                    @if (isAuthenticated)
-                    {
-                        <a class="btn btn-outline-primary btn-sm mt-2" asp-controller="Reading" asp-action="Index">Ir a sesiones y metas</a>
-                    }
-                    else
-                    {
-                        <a class="btn btn-outline-secondary btn-sm mt-2" asp-controller="Security" asp-action="Login">Ingresar para leer</a>
-                    }
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-6 col-lg-3">
-            <div class="card h-100 shadow-sm border-info">
-                <div class="card-body d-flex flex-column">
-                    <h2 class="h5 card-title">Privacidad y Derechos ARCO</h2>
-                    <p class="card-text small text-muted flex-grow-1">
-                        Consulta el Aviso de Privacidad Integral, Términos/EULA, Créditos INDAUTOR y ejerce Acceso, Rectificación, Cancelación, Oposición y Portabilidad.
-                    </p>
-                    <div class="d-flex gap-2 mt-2">
-                        <a class="btn btn-outline-info btn-sm" asp-controller="Privacy" asp-action="Index">Aviso</a>
-                        <a class="btn btn-info btn-sm text-dark" asp-controller="Privacy" asp-action="Arco">Portal ARCO</a>
+            <div class="col-lg-5 d-none d-lg-block" aria-hidden="true">
+                <div class="bt-landing-preview">
+                    <div class="bt-landing-spines">
+                        <span style="--h: 92%; --c: #f0d3e3;"></span>
+                        <span style="--h: 78%; --c: #c9974b;"></span>
+                        <span style="--h: 100%; --c: #ffffff;"></span>
+                        <span style="--h: 70%; --c: #e8c5d7;"></span>
+                        <span style="--h: 86%; --c: #f8efdf;"></span>
                     </div>
-                </div>
-            </div>
-        </div>
-
-        @if (hasAdminAccess)
-        {
-            <div class="col-md-6 col-lg-3">
-                <div class="card h-100 shadow-sm border-dark">
-                    <div class="card-body d-flex flex-column">
-                        <h2 class="h5 card-title">Panel Administrativo</h2>
-                        <p class="card-text small text-muted flex-grow-1">
-                            Gestión autorizada por RBAC de las 100 entidades (A1–A9 / B1–B9), bitácoras de auditoría e intercambio en caliente PostgreSQL / SQL Server.
-                        </p>
-                        <div class="d-flex gap-2 mt-2">
-                            <a class="btn btn-dark btn-sm" asp-controller="Admin" asp-action="Index">Admin (A1–B9)</a>
-                            @if (canHotSwap)
-                            {
-                                <a class="btn btn-outline-dark btn-sm" asp-controller="HotSwap" asp-action="Index">Hot-Swap</a>
-                            }
+                    <div class="bt-landing-card">
+                        <div class="small text-muted mb-1">Leyendo ahora</div>
+                        <div class="fw-bold">Cien años de soledad</div>
+                        <div class="small text-muted">Gabriel García Márquez</div>
+                        <div class="progress my-2" style="height: 8px;"><div class="progress-bar" style="width: 50%"></div></div>
+                        <div class="d-flex justify-content-between small">
+                            <span>Pág. 248 / 496</span>
+                            <span class="fw-semibold" style="color: var(--bt-navy);">50%</span>
                         </div>
                     </div>
+                    <div class="bt-landing-streak"><i class="bi bi-fire"></i> 10 días seguidos</div>
                 </div>
             </div>
-        }
-        else
+        </div>
+    </section>
+
+    <div class="row g-3 mb-4">
+        @foreach (var (icon, titulo, texto) in features)
         {
-            <div class="col-md-6 col-lg-3">
-                <div class="card h-100 shadow-sm">
-                    <div class="card-body d-flex flex-column">
-                        <h2 class="h5 card-title">Créditos y Marco Legal</h2>
-                        <p class="card-text small text-muted flex-grow-1">
-                            Autoría original 50/50, cuerpo docente revisor, expediente INDAUTOR RPDA-01 y derechos morales conforme a la LFDA.
-                        </p>
-                        <a class="btn btn-outline-dark btn-sm mt-2" asp-controller="Privacy" asp-action="Credits">Ver créditos</a>
+            <div class="col-sm-6 col-lg-3">
+                <div class="card h-100 shadow-sm bt-feature">
+                    <div class="card-body">
+                        <div class="bt-feature-icon"><i class="bi @icon"></i></div>
+                        <h2 class="h6 fw-bold mt-3 mb-1">@titulo</h2>
+                        <p class="small text-muted mb-0">@texto</p>
                     </div>
                 </div>
             </div>
         }
     </div>
+
+    <div class="bt-landing-legal">
+        <div class="d-flex align-items-center gap-3">
+            <div class="bt-feature-icon"><i class="bi bi-shield-lock"></i></div>
+            <div>
+                <div class="fw-bold">Tus datos, tus derechos</div>
+                <div class="small text-muted">Aviso de Privacidad Integral, Términos/EULA y derechos ARCO conforme a la LFPDPPP. Autoría registrada ante INDAUTOR.</div>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-primary btn-sm" asp-controller="Privacy" asp-action="Index">Aviso de privacidad</a>
+            <a class="btn btn-outline-primary btn-sm" asp-controller="Privacy" asp-action="Arco">Portal ARCO</a>
+            <a class="btn btn-light btn-sm" asp-controller="Privacy" asp-action="Credits">Créditos</a>
+        </div>
+    </div>
+
+    @if (hasAdminAccess)
+    {
+        <div class="card shadow-sm border-dark mt-4">
+            <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <h2 class="h6 fw-bold mb-1">Panel Administrativo</h2>
+                    <p class="small text-muted mb-0">Gestión autorizada por RBAC de las 100 entidades (A1–A9 / B1–B9), bitácoras de auditoría e intercambio en caliente PostgreSQL / SQL Server.</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a class="btn btn-dark btn-sm" asp-controller="Admin" asp-action="Index">Admin (A1–B9)</a>
+                    @if (canHotSwap)
+                    {
+                        <a class="btn btn-outline-dark btn-sm" asp-controller="HotSwap" asp-action="Index">Hot-Swap</a>
+                    }
+                </div>
+            </div>
+        </div>
+    }
 </div>
