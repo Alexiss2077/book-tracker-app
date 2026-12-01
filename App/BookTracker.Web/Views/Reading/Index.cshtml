@@ -85,21 +85,24 @@
                             </div>
                         }
 
+                        if (!cycleCompleted)
+                        {
+                        <div class="bt-session">
                         <div class="p-3 bg-light rounded border mb-3">
                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                                 <div>
                                     <div class="small text-muted">Cronómetro en vivo</div>
                                     <div id="swDisplay" class="h4 font-monospace mb-0">00:00:00</div>
-                                    <div id="swState" class="small text-muted">Presiona Iniciar al empezar a leer (o escribe el horario a mano abajo)</div>
+                                    <div id="swState" class="small text-muted">Presiona Iniciar al empezar a leer</div>
                                 </div>
-                                <div class="btn-group btn-group-sm">
-                                    <button type="button" id="btnSwStart" class="btn btn-success" disabled="@cycleCompleted"><i class="bi bi-play-fill me-1"></i>Iniciar</button>
-                                    <button type="button" id="btnSwPause" class="btn btn-warning" disabled>Pausar</button>
-                                    <button type="button" id="btnSwFinish" class="btn btn-primary" disabled title="Detiene el cronómetro y llena el horario y las pausas abajo"><i class="bi bi-stop-fill me-1"></i>Terminar sesión</button>
+                                <div class="d-flex gap-1 bt-sw">
+                                    <button type="button" id="btnSwStart" class="btn btn-success btn-sm" disabled="@cycleCompleted"><i class="bi bi-play-fill me-1"></i>Iniciar</button>
+                                    <button type="button" id="btnSwPause" class="btn btn-warning btn-sm" disabled>Pausar</button>
+                                    <button type="button" id="btnSwFinish" class="btn btn-primary btn-sm" disabled title="Detiene el cronómetro y llena el horario y las pausas abajo"><i class="bi bi-stop-fill me-1"></i>Terminar sesión</button>
                                 </div>
                                 @if (!cycleCompleted)
                                 {
-                                    <button type="button" id="btnFocus" class="btn btn-dark btn-sm"><i class="bi bi-arrows-fullscreen me-1"></i>Modo enfoque</button>
+                                    <button type="button" id="btnFocus" class="bt-mini-btn" title="Pantalla completa sin distracciones"><i class="bi bi-arrows-fullscreen"></i>Modo enfoque</button>
                                 }
                             </div>
                             <div id="swAppliedAlert" class="alert alert-info py-2 px-3 small d-none mt-2 mb-0" role="alert">
@@ -154,6 +157,10 @@
                             </div>
                         }
 
+                        <button type="button" class="bt-link-btn mb-2" data-bs-toggle="collapse" data-bs-target="#sessionManual" aria-expanded="false" aria-controls="sessionManual">
+                            <i class="bi bi-pencil-square me-1"></i>Registrar una sesión a mano
+                        </button>
+                        <div class="collapse" id="sessionManual">
                         <form asp-action="CompleteSession" method="post" class="row g-2" id="sessionCompleteForm">
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="IdEjemplarUsuario" value="@Model.ActiveCycle.IdEjemplarUsuario" />
@@ -190,12 +197,15 @@
                                 <span class="small text-muted" id="swPauseCount">0 pausa(s) registrada(s)</span>
                             </div>
                         </form>
+                        </div>
 
+                        </div>
+                        }
                     }
                     else if (Model.SelectedEjemplarId is long ejSinCiclo && Model.Ejemplares.Any(e => e.Value == ejSinCiclo.ToString()))
                     {
                         <!-- Libro en la biblioteca que todavía no tiene ciclos de lectura -->
-                        <div class="text-center border rounded-3 p-4" style="background: #f8fafc;">
+                        <div class="text-center border rounded-3 p-4" style="background: var(--bt-navy-050);">
                             <i class="bi bi-book fs-2" style="color: var(--bt-navy);"></i>
                             <h3 class="h6 mt-2 mb-1">Aún no empiezas este libro</h3>
                             <p class="small text-muted mb-3">Inicia su ciclo de lectura para usar el cronómetro, registrar sesiones y medir tus páginas por minuto.</p>
@@ -231,7 +241,7 @@
                                 <th>Lugar</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody data-show-more="5">
                             @foreach (var s in Model.Sessions)
                             {
                                 <tr>
@@ -541,6 +551,8 @@
         btnStart.innerHTML = '<i class="bi bi-play-fill me-1"></i>Iniciar de nuevo';
         startTime = null;
         renderFocus(0);
+        const manual = document.getElementById('sessionManual');
+        if (manual && window.bootstrap) bootstrap.Collapse.getOrCreateInstance(manual, { toggle: false }).show();
         const inputPagFin = document.getElementById('inputPaginaFin');
         if (inputPagFin && !inputPagFin.value) inputPagFin.focus({ preventScroll: true });
     });

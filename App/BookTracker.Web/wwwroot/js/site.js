@@ -110,7 +110,9 @@ document.querySelectorAll("[data-show-more]").forEach(function (list) {
         btn.textContent = "Mostrar más (" + left + ")";
     }
     btn.addEventListener("click", function () { shown += step; render(); });
-    list.insertAdjacentElement("afterend", btn);
+    // En tablas el botón va debajo de la tabla, no dentro de ella
+    var anchor = list.tagName === "TBODY" ? (list.closest(".table-responsive") || list.closest("table")) : list;
+    anchor.insertAdjacentElement("afterend", btn);
     render();
 });
 
