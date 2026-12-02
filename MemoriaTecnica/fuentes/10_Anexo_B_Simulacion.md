@@ -10,8 +10,8 @@ El archivo `BookTracker_Red_Corporativa.pkt` contiene la red completa del Capít
 
 | Elemento | Cantidad y detalle |
 |---|---|
-| Routers | 2: `Router-ISP` (Internet simulada) y `Router-Borde` (NAT/PAT) |
-| Switches multicapa | 4: `Switch-Nucleo-01/02` y `Switch-Distribucion-01/02` (OSPF, SVI, ACL y DHCP) |
+| Routers (2911) | 4: `Router-ISP` (Internet simulada), `Router-Borde` (NAT/PAT), `Router-Usuarios` y `Router-Servidores` (un router por bloque con *router-on-a-stick*: subinterfaces 802.1Q, OSPF, ACL y DHCP) |
+| Switches de distribución (2960) | 2: `Switch-Distribucion-01/02` (troncales 802.1Q hacia el router de su bloque) |
 | Switches de acceso | 4: `Switch-Acceso-01` a `04` (Port Security) |
 | Servidores | 6: SQL Server, PostgreSQL, DNS/Syslog/NTP, Nginx, aplicación e Internet |
 | Clientes | 5 PC, 1 punto de acceso Wi-Fi, 1 teléfono y 1 laptop para la prueba de Port Security |
@@ -24,6 +24,6 @@ El archivo `BookTracker_Red_Corporativa.pkt` contiene la red completa del Capít
 2. **Conectividad:** en cualquier PC, *Desktop → Command Prompt*, ejecutar `ping`, `tracert` o `nslookup booktracker.local`; en *Web Browser*, abrir `http://booktracker.local`.
 3. **Administración:** desde `PC-TI-01`, `ssh -l admin-red 192.168.10.202` (Switch-Acceso-01). Desde cualquier otra PC la conexión se rechaza.
 4. **Port Security:** conectar `LAPTOP-INTRUSO` en lugar de `PC-FINANZAS-01` en `Switch-Acceso-02 Fa0/1`; el puerto pasa a `err-disabled`. Restaurar con `shutdown` y `no shutdown` en la interfaz.
-5. **Captura de tráfico:** modo *Simulation*, filtro ICMP, PDU simple de `PC-VENTAS-01` a `SRV-SQLSERVER`: el paquete se descarta en `Switch-Distribucion-02`.
+5. **Captura de tráfico:** modo *Simulation*, filtro ICMP, PDU simple de `PC-VENTAS-01` a `SRV-SQLSERVER`: el paquete se descarta en `Router-Servidores`.
 
-El procedimiento detallado y la matriz de las 13 pruebas con sus capturas están en la sección 4.5 (Capítulo IV).
+El procedimiento detallado y la matriz de las 15 pruebas con sus capturas están en la sección 4.5 (Capítulo IV).

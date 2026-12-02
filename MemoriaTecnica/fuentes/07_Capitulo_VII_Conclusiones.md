@@ -7,7 +7,7 @@
 | Requisitos y modelado UML (AMSI) | 85 RF y 30 RNF codificados por autor; casos de uso, secuencias, clases, componentes, despliegue y prototipos | Capítulo II |
 | 100 tablas en BCNF sin tablas huérfanas (FBD) | 100 tablas, 50 por integrante, 15 % de catálogos, 1,339 campos documentados | Capítulo III |
 | Implementación en dos SGBD (FBD) | SQL Server 2022 y PostgreSQL 18 con estructura y datos idénticos; cambio de motor en vivo | Capítulo V y Anexo A |
-| LAN jerárquica con VLSM y seguridad en capa 2 (RC) | 16 subredes, 98.4 % de aprovechamiento; simulación con 13 pruebas superadas | Capítulo IV y Anexo B |
+| LAN jerárquica con VLSM y seguridad en capa 2 (RC) | 11 subredes, 90.6 % de aprovechamiento; simulación con 15 pruebas superadas | Capítulo IV y Anexo B |
 | Sustento jurídico (TLI) | Aviso de privacidad, dictamen criptográfico, contratos, EULA, INDAUTOR y matriz penal | Capítulo VI |
 | Solución funcional | Aplicación web con 62 pruebas superadas en ambos motores | Capítulo V y Anexo C |
 
@@ -26,7 +26,7 @@
 ## 7.3 Limitaciones
 
 - **Bases sin replicación.** Los dos motores son independientes: lo que se registra en uno no aparece en el otro. El cambio de motor demuestra la portabilidad, pero no es un mecanismo de alta disponibilidad.
-- **Red simulada.** La red se validó en Packet Tracer con modelos equivalentes (2911, 3560 y 2960) a los equipos de referencia (Catalyst 9000), y la distribución usa un switch por bloque, que es un punto único de falla.
+- **Red simulada.** La red se validó en Packet Tracer con los mismos modelos que tiene el laboratorio de la escuela (routers 2911 y switches 2960), pero no se montó físicamente. Cada bloque depende de un solo router y de un troncal de 1 Gb/s (*router-on-a-stick*), que son puntos únicos de falla y el límite de capacidad entre VLAN.
 - **Mediciones en un solo equipo.** Los tiempos de respuesta se midieron en el equipo de desarrollo, no en un servidor de producción con usuarios concurrentes reales.
 - **Servicios simulados.** El envío de correo y las notificaciones se simulan; no hay pagos ni integración con tiendas.
 

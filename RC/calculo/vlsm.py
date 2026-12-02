@@ -26,20 +26,15 @@ REQUISITOS = [
     ("Gestión de TI", 40, 8, True, True, "6 estaciones de administradores y 2 consolas de monitoreo"),
     ("Granja de Servidores (SITE)", 30, 6, True, True, "SQL Server 2022, PostgreSQL 18, DNS, respaldos, monitoreo y almacenamiento"),
     ("DMZ (Web / Aplicación)", 60, 3, True, True, "Nginx (proxy inverso TLS), ASP.NET Core (Kestrel) y un nodo futuro"),
-    ("Gestión de red – bloque usuarios", 99, 3, True, True, "IP de administración de los 3 switches de acceso de usuarios"),
-    ("Gestión de red – bloque servidores", 98, 1, True, True, "IP de administración del switch de acceso de servidores"),
-    ("Loopbacks de equipos de capa 3", None, 5, False, False, "Router-ID OSPF y gestión: borde, 2 de núcleo y 2 de distribución (/32 cada una)"),
+    ("Gestión de red – bloque usuarios", 99, 4, True, True, "IP de administración del switch de distribución y los 3 de acceso de usuarios"),
+    ("Gestión de red – bloque servidores", 98, 2, True, True, "IP de administración del switch de distribución y el de acceso de servidores"),
+    ("Loopbacks de los routers", None, 5, False, False, "Router-ID OSPF y gestión: Router-Borde, Router-Usuarios y Router-Servidores, más 2 de reserva (/32 cada una)"),
 ]
 
-# Enlaces punto a punto enrutados (/30): extremo A, extremo B
+# Enlaces punto a punto entre routers (/30): extremo A, extremo B
 ENLACES = [
-    ("Router-Borde G0/1", "Switch-Nucleo-01 Fa0/1"),
-    ("Router-Borde G0/2", "Switch-Nucleo-02 Fa0/1"),
-    ("Switch-Nucleo-01 Fa0/2", "Switch-Nucleo-02 Fa0/2"),
-    ("Switch-Nucleo-01 Fa0/3", "Switch-Distribucion-01 Fa0/1"),
-    ("Switch-Nucleo-01 Fa0/4", "Switch-Distribucion-02 Fa0/1"),
-    ("Switch-Nucleo-02 Fa0/3", "Switch-Distribucion-01 Fa0/2"),
-    ("Switch-Nucleo-02 Fa0/4", "Switch-Distribucion-02 Fa0/2"),
+    ("Router-Borde G0/1", "Router-Usuarios G0/0"),
+    ("Router-Borde G0/2", "Router-Servidores G0/0"),
 ]
 
 

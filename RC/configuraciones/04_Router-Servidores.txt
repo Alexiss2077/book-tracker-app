@@ -1,0 +1,135 @@
+! =============================================================================
+! Router-Servidores - Router del bloque de servidores: gateways de la Granja de BD y la DMZ
+! Capa: Distribucion (enrutamiento del bloque) | Red corporativa Book Tracker | Redes de Computadoras IFD-1020
+! Pegar completo en el CLI del equipo (modo EXEC privilegiado o de usuario).
+! Credenciales de LABORATORIO (solo existen en la simulacion de Packet Tracer).
+! =============================================================================
+enable
+configure terminal
+hostname Router-Servidores
+no ip domain-lookup
+service password-encryption
+service timestamps log datetime msec
+enable secret BT-Enable#2026
+username admin-red privilege 15 secret BT-Admin#2026
+ip domain-name booktracker.local
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip ssh time-out 60
+ip ssh authentication-retries 3
+login block-for 120 attempts 3 within 60
+banner motd #
+*******************************************************************************
+*                         AVISO LEGAL DE SEGURIDAD                            *
+*              SISTEMA CORPORATIVO BOOK TRACKER - TECNM MONCLOVA              *
+*                                                                             *
+*  ACCESO ESTRICTAMENTE RESTRINGIDO AL PERSONAL TECNICO AUTORIZADO.           *
+*  CUALQUIER INTENTO DE ACCESO NO AUTORIZADO, INTERCEPCION O MODIFICACION     *
+*  DE ESTE DISPOSITIVO DE COMUNICACION CONSTITUYE UN DELITO FEDERAL PREVISTO  *
+*  Y SANCIONADO POR EL ARTICULO 211 BIS DEL CODIGO PENAL FEDERAL Y POR EL     *
+*  CODIGO PENAL DEL ESTADO DE COAHUILA DE ZARAGOZA, CASTIGADO CON HASTA       *
+*  CUATRO ANOS DE PRISION Y MULTAS ECONOMICAS.                                *
+*                                                                             *
+*  TODAS LAS SESIONES, DIRECCIONES IP Y COMANDOS EJECUTADOS SON MONITOREADOS  *
+*  Y ALMACENADOS EN BITACORAS FORENSES PARA EFECTOS DE DENUNCIA MINISTERIAL.  *
+*******************************************************************************
+#
+!
+interface GigabitEthernet0/0
+ description ENLACE-A-Router-Borde-G0/2
+ ip address 192.168.10.230 255.255.255.252
+ no shutdown
+!
+! --- Router-on-a-stick: un solo cable troncal 802.1Q al switch de distribucion; una subinterfaz por VLAN ---
+interface GigabitEthernet0/1
+ description TRONCAL-802.1Q-A-Switch-Distribucion-02-Fa0/1
+ no ip address
+ no shutdown
+!
+interface GigabitEthernet0/1.30
+ description GATEWAY-GRANJA-DE-SERVIDORES-BD
+ encapsulation dot1Q 30
+ ip address 192.168.10.177 255.255.255.240
+ ip access-group ACL-PROTEGE-BD out
+!
+interface GigabitEthernet0/1.60
+ description GATEWAY-DMZ-WEB-Y-APLICACION
+ encapsulation dot1Q 60
+ ip address 192.168.10.193 255.255.255.248
+ ip access-group ACL-PROTEGE-DMZ out
+!
+interface GigabitEthernet0/1.98
+ description GATEWAY-GESTION-DE-RED-SERVIDORES
+ encapsulation dot1Q 98
+ ip address 192.168.10.209 255.255.255.248
+!
+interface GigabitEthernet0/1.998
+ description VLAN-NATIVA-DE-LA-TRONCAL-SIN-IP
+ encapsulation dot1Q 998 native
+!
+interface GigabitEthernet0/2
+ description PUERTO-SIN-USO
+ shutdown
+!
+interface Loopback0
+ description ROUTER-ID-Y-GESTION
+ ip address 192.168.10.219 255.255.255.255
+!
+! --- ACL: protege la Granja de Servidores. Solo SRV-APP llega a SQL Server (1433) y PostgreSQL (5432) ---
+ip access-list extended ACL-PROTEGE-BD
+ remark SOLO-EL-SERVIDOR-DE-APLICACIONES-CONSULTA-LAS-BASES-DE-DATOS
+ permit tcp host 192.168.10.195 host 192.168.10.178 eq 1433
+ permit tcp host 192.168.10.195 host 192.168.10.179 eq 5432
+ permit icmp host 192.168.10.195 192.168.10.176 0.0.0.15 echo
+ remark SERVICIOS-DE-INFRAESTRUCTURA-DNS-SYSLOG-NTP-EN-SRV-INFRA
+ permit udp 192.168.10.0 0.0.0.255 host 192.168.10.180 eq domain
+ permit udp 192.168.10.0 0.0.0.255 host 192.168.10.180 eq 514
+ permit udp 192.168.10.0 0.0.0.255 host 192.168.10.180 eq 123
+ remark ADMINISTRACION-DESDE-GESTION-DE-TI
+ permit ip 192.168.10.160 0.0.0.15 192.168.10.176 0.0.0.15
+ remark RESPUESTAS-A-CONEXIONES-INICIADAS-POR-LOS-SERVIDORES
+ permit tcp any 192.168.10.176 0.0.0.15 established
+ permit icmp any 192.168.10.176 0.0.0.15 echo-reply
+ deny ip any any
+!
+! --- ACL: la DMZ solo recibe HTTP/HTTPS en Nginx; la administracion solo desde Gestion de TI ---
+ip access-list extended ACL-PROTEGE-DMZ
+ permit tcp any host 192.168.10.194 eq www
+ permit tcp any host 192.168.10.194 eq 443
+ permit icmp 192.168.10.0 0.0.0.255 host 192.168.10.194 echo
+ permit ip 192.168.10.160 0.0.0.15 192.168.10.192 0.0.0.7
+ permit tcp any 192.168.10.192 0.0.0.7 established
+ permit udp host 192.168.10.180 eq domain 192.168.10.192 0.0.0.7
+ permit icmp any 192.168.10.192 0.0.0.7 echo-reply
+ deny ip any any
+!
+! --- OSPF: anuncia las redes del bloque; las subinterfaces de usuarios no forman vecinos (pasivas) ---
+router ospf 10
+ router-id 192.168.10.219
+ network 192.168.10.0 0.0.0.255 area 0
+ passive-interface GigabitEthernet0/1.30
+ passive-interface GigabitEthernet0/1.60
+ passive-interface GigabitEthernet0/1.98
+!
+! --- Acceso de administracion: usuario local con secret (hash), solo SSH y solo desde Gestion de TI ---
+access-list 10 remark SOLO-GESTION-TI-ADMINISTRA-EQUIPOS
+access-list 10 permit 192.168.10.160 0.0.0.15
+line console 0
+ login local
+ exec-timeout 5 0
+ logging synchronous
+line vty 0 15
+ login local
+ transport input ssh
+ access-class 10 in
+ exec-timeout 5 0
+ logging synchronous
+line aux 0
+ no exec
+!
+! --- Bitacora centralizada (Syslog) y hora (NTP) en SRV-INFRA ---
+logging 192.168.10.180
+ntp server 192.168.10.180
+!
+end
+write memory

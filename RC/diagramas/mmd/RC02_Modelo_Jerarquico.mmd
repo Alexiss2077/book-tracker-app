@@ -1,15 +1,15 @@
 flowchart LR
     subgraph C ["NÚCLEO (Core)"]
-        C1["Conmutación de alta velocidad<br/>sin filtrado ni servicios"]
-        C2["Redundancia: 2 switches + router de borde<br/>OSPF con rutas de igual costo (ECMP)"]
+        C1["Router-Borde: salida a Internet<br/>NAT/PAT · ruta por defecto en OSPF"]
+        C2["Solo transporta entre bloques<br/>sin filtrado entre VLAN"]
     end
     subgraph D ["DISTRIBUCIÓN"]
-        D1["Enrutamiento entre VLAN (SVI)"]
-        D2["Políticas: ACL de protección de BD,<br/>DMZ, Finanzas e Invitados"]
-        D3["DHCP · raíz de STP · límite de broadcast"]
+        D1["Router por bloque: enrutamiento entre VLAN<br/>con subinterfaces 802.1Q (router-on-a-stick)"]
+        D2["Políticas: ACL de protección de BD,<br/>DMZ, Finanzas e Invitados · DHCP"]
+        D3["Switch 2960: agrega las troncales<br/>raíz de STP · límite de broadcast"]
     end
     subgraph A ["ACCESO"]
         A1["Conexión de usuarios y servidores"]
         A2["Port Security (sticky, protect/restrict/shutdown)<br/>PortFast + BPDU Guard · VLAN 999 para puertos sin uso"]
     end
-    A -- "troncales 802.1Q<br/>VLAN nativa 998" --> D -- "enlaces enrutados /30" --> C
+    A -- "troncales 802.1Q<br/>VLAN nativa 998" --> D -- "enlaces /30 entre routers<br/>OSPF área 0" --> C

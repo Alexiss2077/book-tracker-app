@@ -86,30 +86,30 @@ def racks():
     rack_a = [  # (U inicio desde abajo, alto, etiqueta, color)
         (41, 1, "Panel de fibra 24 LC (backbone OM4 a TR 2A)", C["lo"]),
         (40, 1, "Organizador horizontal", GRID),
-        (39, 1, "Router-Borde · ISR 4331", NAVY),
-        (38, 1, "Switch-Nucleo-01 · C9500-16X", NAVY),
-        (37, 1, "Switch-Nucleo-02 · C9500-16X", NAVY),
-        (36, 1, "Organizador horizontal", GRID),
-        (35, 1, "Switch-Distribucion-01 · C9300X-12Y", "#1D4ED8"),
-        (34, 1, "Switch-Distribucion-02 · C9300X-12Y", "#1D4ED8"),
+        (38, 2, "Router-Borde · ISR 2911 (2U)", NAVY),
+        (36, 2, "Router-Usuarios · ISR 2911 (2U)", NAVY),
+        (34, 2, "Router-Servidores · ISR 2911 (2U)", NAVY),
         (33, 1, "Organizador horizontal", GRID),
-        (32, 1, "Switch-Acceso-01/03 (stack 1) · C9200L-48P-4X", C["ventas"]),
-        (31, 1, "Switch-Acceso-01/03 (stack 2) · C9200L-48P-4X", C["ventas"]),
+        (32, 1, "Switch-Distribucion-01 · C2960X-24TD-L", "#1D4ED8"),
+        (31, 1, "Switch-Distribucion-02 · C2960X-24TD-L", "#1D4ED8"),
         (30, 1, "Organizador horizontal", GRID),
-        (29, 1, "Patch panel 1A-A · Cat 6A 24p", "#9CA3AF"),
-        (28, 1, "Organizador horizontal", GRID),
-        (27, 1, "Patch panel 1A-B · Cat 6A 24p", "#9CA3AF"),
-        (26, 1, "Organizador horizontal", GRID),
-        (25, 1, "Patch panel 1A-C · Cat 6A 24p", "#9CA3AF"),
-        (24, 1, "Organizador horizontal", GRID),
-        (23, 1, "Patch panel 1A-D · Cat 6A 24p", "#9CA3AF"),
-        (22, 1, "Organizador horizontal", GRID),
-        (21, 1, "Patch panel 1A-E · Cat 6A 24p", "#9CA3AF"),
-        (20, 1, "Organizador horizontal", GRID),
+        (29, 1, "Switch-Acceso-01/03 (stack 1) · C2960X-48FPD-L", C["ventas"]),
+        (28, 1, "Switch-Acceso-01/03 (stack 2) · C2960X-48FPD-L", C["ventas"]),
+        (27, 1, "Organizador horizontal", GRID),
+        (26, 1, "Patch panel 1A-A · Cat 6A 24p", "#9CA3AF"),
+        (25, 1, "Organizador horizontal", GRID),
+        (24, 1, "Patch panel 1A-B · Cat 6A 24p", "#9CA3AF"),
+        (23, 1, "Organizador horizontal", GRID),
+        (22, 1, "Patch panel 1A-C · Cat 6A 24p", "#9CA3AF"),
+        (21, 1, "Organizador horizontal", GRID),
+        (20, 1, "Patch panel 1A-D · Cat 6A 24p", "#9CA3AF"),
+        (19, 1, "Organizador horizontal", GRID),
+        (18, 1, "Patch panel 1A-E · Cat 6A 24p", "#9CA3AF"),
+        (17, 1, "Organizador horizontal", GRID),
         (2, 1, "PDU con medición (A)", "#475569"),
     ]
     rack_b = [
-        (41, 1, "Switch-Acceso-04 · C9200L-24T-4X", C["dmz"]),
+        (41, 1, "Switch-Acceso-04 · C2960X-24TD-L", C["dmz"]),
         (40, 1, "Patch panel 1A-F · Cat 6A 24p (servidores)", "#9CA3AF"),
         (39, 1, "Organizador horizontal", GRID),
         (38, 1, "Consola KVM 1U", "#475569"),
@@ -149,20 +149,18 @@ def mapa():
     bloques = [(0, 64, "Ventas\n.0/26", C["ventas"]), (64, 64, "Invitados\n.64/26", C["inv"]), (128, 32, "Finanzas\n.128/27", C["fin"]),
                (160, 16, "TI\n/28", C["ti"]), (176, 16, "BD\n/28", C["bd"]), (192, 8, "DMZ", C["dmz"]), (200, 8, "G99", C["mgmt"]),
                (208, 8, "G98", C["mgmt"]), (216, 8, "Lo", C["lo"])]
-    bloques += [(224 + 4 * i, 4, "", C["p2p"]) for i in range(7)] + [(252, 4, "", C["libre"])]
+    bloques += [(224, 4, "", C["p2p"]), (228, 4, "", C["p2p"]), (232, 24, "Libre\n.232–.255", C["libre"])]
     fig, ax = plt.subplots(figsize=(15, 3.6))
     for ini, tam, txt, col in bloques:
         ax.add_patch(Rectangle((ini, 0), tam, 1, fc=col, ec="white", lw=1.5))
         if txt:
-            ax.text(ini + tam / 2, 0.5, txt, ha="center", va="center", fontsize=8.5 if tam >= 16 else 7, color="white", fontweight="bold")
-    for x in [0, 64, 128, 160, 176, 192, 200, 208, 216, 224, 252]:
+            ax.text(ini + tam / 2, 0.5, txt, ha="center", va="center", fontsize=8.5 if tam >= 16 else 7, color="white" if col != C["libre"] else MUTED, fontweight="bold")
+    for x in [0, 64, 128, 160, 176, 192, 200, 208, 216, 224, 232]:
         ax.text(x, -0.12, f".{x}", ha="center", va="top", fontsize=7.5, color=MUTED)
-    ax.plot([224, 224, 252, 252], [1.08, 1.18, 1.18, 1.08], color=INK, lw=1)
-    ax.text(238, 1.25, "7 enlaces /30 (.224 – .251)", ha="center", va="bottom", fontsize=8, color=INK)
-    ax.annotate("Libre .252/30", xy=(254, 1.02), xytext=(258, 1.6), fontsize=8, ha="center", color=INK,
-                arrowprops=dict(arrowstyle="->", color=INK))
+    ax.plot([224, 224, 232, 232], [1.08, 1.18, 1.18, 1.08], color=INK, lw=1)
+    ax.text(228, 1.25, "2 enlaces /30\n(.224 y .228)", ha="center", va="bottom", fontsize=8, color=INK)
     ax.set_xlim(-2, 262); ax.set_ylim(-0.5, 1.9); ax.axis("off")
-    ax.set_title("RC05 · Asignación VLSM del bloque 192.168.10.0/24 (de mayor a menor, sin traslapes) — 252 de 256 direcciones usadas",
+    ax.set_title("RC05 · Asignación VLSM del bloque 192.168.10.0/24 (de mayor a menor, sin traslapes) — 232 de 256 direcciones usadas",
                  fontsize=12, color=NAVY, fontweight="bold")
     fig.tight_layout()
     fig.savefig(f"{OUT}/RC05_Mapa_VLSM.png", dpi=150)

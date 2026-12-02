@@ -1,14 +1,14 @@
 flowchart TB
     INET(("Internet simulada<br/>Servidor-Internet 198.51.100.10"))
     ISP["Router-ISP (2911)<br/>G0/0 203.0.113.1/30"]
-    subgraph NUCLEO ["CAPA DE NÚCLEO · OSPF área 0 · enlaces /30"]
+    subgraph NUCLEO ["CAPA DE NÚCLEO · salida a Internet"]
         BORDE["Router-Borde (2911)<br/>NAT/PAT · Lo0 .217<br/>G0/0 203.0.113.2/30"]
-        N1["Switch-Nucleo-01 (3560)<br/>Lo0 .218"]
-        N2["Switch-Nucleo-02 (3560)<br/>Lo0 .219"]
     end
-    subgraph DIST ["CAPA DE DISTRIBUCIÓN · gateways SVI, ACL y DHCP"]
-        D1["Switch-Distribucion-01 (3560) · Lo0 .220<br/>VLAN 10 .1 · VLAN 20 .129 · VLAN 40 .161<br/>VLAN 50 .65 · VLAN 99 .201"]
-        D2["Switch-Distribucion-02 (3560) · Lo0 .221<br/>VLAN 30 .177 · VLAN 60 .193 · VLAN 98 .209"]
+    subgraph DIST ["CAPA DE DISTRIBUCIÓN · un router 2911 por bloque (router-on-a-stick) + switch 2960"]
+        RU["Router-Usuarios (2911) · Lo0 .218<br/>subinterfaces G0/1.10 .1 · .20 .129 · .40 .161<br/>.50 .65 · .99 .201 · DHCP y ACL"]
+        RS["Router-Servidores (2911) · Lo0 .219<br/>subinterfaces G0/1.30 .177 · .60 .193 · .98 .209<br/>ACL de BD y DMZ"]
+        D1["Switch-Distribucion-01 (2960)<br/>gestión VLAN 99 .205"]
+        D2["Switch-Distribucion-02 (2960)<br/>gestión VLAN 98 .211"]
     end
     subgraph ACC ["CAPA DE ACCESO · 2960 con Port Security"]
         A1["Switch-Acceso-01<br/>VLAN 10 Ventas 192.168.10.0/26"]
@@ -24,13 +24,10 @@ flowchart TB
     DMZ["SRV-NGINX .194 (HTTP/HTTPS)<br/>SRV-APP .195 (ASP.NET Core)"]
 
     INET --- ISP --- BORDE
-    BORDE -- ".224/30" --- N1
-    BORDE -- ".228/30" --- N2
-    N1 -- ".232/30" --- N2
-    N1 -- ".236/30" --- D1
-    N1 -- ".240/30" --- D2
-    N2 -- ".244/30" --- D1
-    N2 -- ".248/30" --- D2
+    BORDE -- ".224/30 · OSPF" --- RU
+    BORDE -- ".228/30 · OSPF" --- RS
+    RU -- "troncal 802.1Q" --- D1
+    RS -- "troncal 802.1Q" --- D2
     D1 -- "troncal 802.1Q" --- A1
     D1 -- "troncal 802.1Q" --- A2
     D1 -- "troncal 802.1Q" --- A3

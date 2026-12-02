@@ -1,5 +1,5 @@
 ! =============================================================================
-! Switch-Distribucion-01 - Distribucion del bloque de usuarios: gateways, DHCP y ACL
+! Switch-Distribucion-01 - Distribucion del bloque de usuarios: agrega las troncales hacia Router-Usuarios
 ! Capa: Distribucion | Red corporativa Book Tracker | Redes de Computadoras IFD-1020
 ! Pegar completo en el CLI del equipo (modo EXEC privilegiado o de usuario).
 ! Credenciales de LABORATORIO (solo existen en la simulacion de Packet Tracer).
@@ -34,7 +34,6 @@ banner motd #
 *  Y ALMACENADOS EN BITACORAS FORENSES PARA EFECTOS DE DENUNCIA MINISTERIAL.  *
 *******************************************************************************
 #
-ip routing
 !
 ! --- VLANs (VTP transparente: nadie puede inyectar VLANs por la red) ---
 vtp mode transparent
@@ -56,20 +55,15 @@ spanning-tree mode rapid-pvst
 spanning-tree vlan 10,20,40,50,99 root primary
 !
 interface FastEthernet0/1
- description ENLACE-A-Switch-Nucleo-01-Fa0/3
- no switchport
- ip address 192.168.10.238 255.255.255.252
- no shutdown
-!
-interface FastEthernet0/2
- description ENLACE-A-Switch-Nucleo-02-Fa0/3
- no switchport
- ip address 192.168.10.246 255.255.255.252
+ description TRONCAL-A-Router-Usuarios-G0/1 (router-on-a-stick)
+ switchport mode trunk
+ switchport trunk native vlan 998
+ switchport trunk allowed vlan 10,20,40,50,99,998
+ switchport nonegotiate
  no shutdown
 !
 interface GigabitEthernet0/1
  description TRONCAL-A-Switch-Acceso-01-G0/1 (Ventas)
- switchport trunk encapsulation dot1q
  switchport mode trunk
  switchport trunk native vlan 998
  switchport trunk allowed vlan 10,99,998
@@ -78,7 +72,6 @@ interface GigabitEthernet0/1
 !
 interface GigabitEthernet0/2
  description TRONCAL-A-Switch-Acceso-02-G0/1 (Finanzas y TI)
- switchport trunk encapsulation dot1q
  switchport mode trunk
  switchport trunk native vlan 998
  switchport trunk allowed vlan 20,40,99,998
@@ -86,97 +79,29 @@ interface GigabitEthernet0/2
  no shutdown
 !
 interface FastEthernet0/3
- description TRONCAL-A-Switch-Acceso-03-Fa0/24
- switchport trunk encapsulation dot1q
+ description TRONCAL-A-Switch-Acceso-03-Fa0/24 (Invitados)
  switchport mode trunk
  switchport trunk native vlan 998
  switchport trunk allowed vlan 50,99,998
  switchport nonegotiate
  no shutdown
 !
-! --- ACL: la red de invitados solo obtiene DHCP, DNS, la web de Book Tracker e Internet ---
-ip access-list extended ACL-INVITADOS-ENTRADA
- remark DHCP-DE-INVITADOS
- permit udp any any eq bootps
- remark DNS-INTERNO-Y-WEB-DE-BOOK-TRACKER
- permit udp 192.168.10.64 0.0.0.63 host 192.168.10.180 eq domain
- permit tcp 192.168.10.64 0.0.0.63 host 192.168.10.194 eq www
- permit tcp 192.168.10.64 0.0.0.63 host 192.168.10.194 eq 443
- remark NADA-MAS-HACIA-LA-LAN-CORPORATIVA
- deny ip any 192.168.10.0 0.0.0.255
- remark SALIDA-A-INTERNET
- permit ip 192.168.10.64 0.0.0.63 any
-!
-! --- ACL: Finanzas/Activos solo es alcanzable desde Gestion de TI (aislada de Ventas e Invitados) ---
-ip access-list extended ACL-PROTEGE-FINANZAS
- permit ip 192.168.10.160 0.0.0.15 any
- deny ip 192.168.10.0 0.0.0.63 any
- deny ip 192.168.10.64 0.0.0.63 any
- permit ip any any
-!
-interface Vlan10
- description GATEWAY-VENTAS
- ip address 192.168.10.1 255.255.255.192
- no shutdown
-interface Vlan20
- description GATEWAY-FINANZAS
- ip address 192.168.10.129 255.255.255.224
- ip access-group ACL-PROTEGE-FINANZAS out
- no shutdown
-interface Vlan40
- description GATEWAY-GESTION-TI
- ip address 192.168.10.161 255.255.255.240
- no shutdown
-interface Vlan50
- description GATEWAY-INVITADOS
- ip address 192.168.10.65 255.255.255.192
- ip access-group ACL-INVITADOS-ENTRADA in
- no shutdown
-interface Vlan99
- description GATEWAY-GESTION-DE-RED-USUARIOS
- ip address 192.168.10.201 255.255.255.248
- no shutdown
-interface Loopback0
- description ROUTER-ID-Y-GESTION
- ip address 192.168.10.220 255.255.255.255
-!
-router ospf 10
- router-id 192.168.10.220
- network 192.168.10.0 0.0.0.255 area 0
- passive-interface Vlan10
- passive-interface Vlan20
- passive-interface Vlan40
- passive-interface Vlan50
- passive-interface Vlan99
-!
-! --- DHCP para usuarios (las primeras IP de cada subred quedan reservadas para gateway y equipos fijos) ---
-ip dhcp excluded-address 192.168.10.1 192.168.10.10
-ip dhcp excluded-address 192.168.10.65 192.168.10.70
-ip dhcp excluded-address 192.168.10.129 192.168.10.134
-ip dhcp excluded-address 192.168.10.161 192.168.10.165
-ip dhcp pool VENTAS
- network 192.168.10.0 255.255.255.192
- default-router 192.168.10.1
- dns-server 192.168.10.180
-ip dhcp pool INVITADOS
- network 192.168.10.64 255.255.255.192
- default-router 192.168.10.65
- dns-server 192.168.10.180
-ip dhcp pool FINANZAS
- network 192.168.10.128 255.255.255.224
- default-router 192.168.10.129
- dns-server 192.168.10.180
-ip dhcp pool GESTION-TI
- network 192.168.10.160 255.255.255.240
- default-router 192.168.10.161
- dns-server 192.168.10.180
-!
 ! --- Puertos sin uso: apagados y en la VLAN sin uso (999) ---
-interface range FastEthernet0/4 - 24
+interface range FastEthernet0/2 , FastEthernet0/4 - 24
  description PUERTO-SIN-USO
  switchport mode access
  switchport access vlan 999
  shutdown
+!
+! --- IP de administracion del switch (VLAN de gestion); su gateway es la subinterfaz del router ---
+interface Vlan1
+ no ip address
+ shutdown
+interface Vlan99
+ description GESTION-DEL-SWITCH
+ ip address 192.168.10.205 255.255.255.248
+ no shutdown
+ip default-gateway 192.168.10.201
 !
 ! --- Acceso de administracion: usuario local con secret (hash), solo SSH y solo desde Gestion de TI ---
 access-list 10 remark SOLO-GESTION-TI-ADMINISTRA-EQUIPOS

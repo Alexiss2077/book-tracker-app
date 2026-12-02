@@ -36,11 +36,10 @@ PUERTOS_PANEL = 24
 
 # ------------------------------------------------------------------ 2. Carga eléctrica del SITE (W típicos)
 CARGAS_SITE = [
-    ("Router de borde (ISR 4331)", 1, 120),
-    ("Switch de núcleo (Catalyst 9500-16X)", 2, 300),
-    ("Switch de distribución (Catalyst 9300X-12Y)", 2, 160),
-    ("Switch de acceso PB, stack (Catalyst 9200L-48P-4X + PoE de 3 AP y teléfonos)", 2, 150),
-    ("Switch de acceso de servidores (Catalyst 9200L-24T-4X)", 1, 60),
+    ("Routers ISR 2911: Router-Borde, Router-Usuarios y Router-Servidores", 3, 100),
+    ("Switch de distribución (Catalyst 2960-X de 24 puertos)", 2, 45),
+    ("Switch de acceso PB, stack (Catalyst 2960-X de 48 puertos PoE+ + PoE de 3 AP y teléfonos)", 2, 150),
+    ("Switch de acceso de servidores (Catalyst 2960-X de 24 puertos)", 1, 45),
     ("Servidor de BD SQL Server 2022 (2U)", 1, 450),
     ("Servidor de BD PostgreSQL 18 (2U)", 1, 450),
     ("Servidores 1U: SRV-INFRA, SRV-NGINX, SRV-APP", 3, 300),
@@ -48,7 +47,7 @@ CARGAS_SITE = [
     ("Consola KVM 1U", 1, 30),
 ]
 CARGAS_TR2A = [
-    ("Switch de acceso PA (Catalyst 9200L-48P-4X + PoE de 3 AP)", 1, 150),
+    ("Switch de acceso PA (Catalyst 2960-X de 48 puertos PoE+ + PoE de 3 AP)", 1, 150),
     ("Media converter / ventilación del gabinete", 1, 50),
 ]
 FP = 0.9              # factor de potencia de la carga

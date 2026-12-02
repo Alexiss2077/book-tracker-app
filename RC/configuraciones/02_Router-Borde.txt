@@ -42,13 +42,13 @@ interface GigabitEthernet0/0
  no shutdown
 !
 interface GigabitEthernet0/1
- description ENLACE-A-Switch-Nucleo-01-Fa0/1
+ description ENLACE-A-Router-Usuarios-G0/0
  ip address 192.168.10.225 255.255.255.252
  ip nat inside
  no shutdown
 !
 interface GigabitEthernet0/2
- description ENLACE-A-Switch-Nucleo-02-Fa0/1
+ description ENLACE-A-Router-Servidores-G0/0
  ip address 192.168.10.229 255.255.255.252
  ip nat inside
  no shutdown

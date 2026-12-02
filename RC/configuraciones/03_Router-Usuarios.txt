@@ -1,0 +1,161 @@
+! =============================================================================
+! Router-Usuarios - Router del bloque de usuarios: gateways por subinterfaz 802.1Q, DHCP y ACL
+! Capa: Distribucion (enrutamiento del bloque) | Red corporativa Book Tracker | Redes de Computadoras IFD-1020
+! Pegar completo en el CLI del equipo (modo EXEC privilegiado o de usuario).
+! Credenciales de LABORATORIO (solo existen en la simulacion de Packet Tracer).
+! =============================================================================
+enable
+configure terminal
+hostname Router-Usuarios
+no ip domain-lookup
+service password-encryption
+service timestamps log datetime msec
+enable secret BT-Enable#2026
+username admin-red privilege 15 secret BT-Admin#2026
+ip domain-name booktracker.local
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip ssh time-out 60
+ip ssh authentication-retries 3
+login block-for 120 attempts 3 within 60
+banner motd #
+*******************************************************************************
+*                         AVISO LEGAL DE SEGURIDAD                            *
+*              SISTEMA CORPORATIVO BOOK TRACKER - TECNM MONCLOVA              *
+*                                                                             *
+*  ACCESO ESTRICTAMENTE RESTRINGIDO AL PERSONAL TECNICO AUTORIZADO.           *
+*  CUALQUIER INTENTO DE ACCESO NO AUTORIZADO, INTERCEPCION O MODIFICACION     *
+*  DE ESTE DISPOSITIVO DE COMUNICACION CONSTITUYE UN DELITO FEDERAL PREVISTO  *
+*  Y SANCIONADO POR EL ARTICULO 211 BIS DEL CODIGO PENAL FEDERAL Y POR EL     *
+*  CODIGO PENAL DEL ESTADO DE COAHUILA DE ZARAGOZA, CASTIGADO CON HASTA       *
+*  CUATRO ANOS DE PRISION Y MULTAS ECONOMICAS.                                *
+*                                                                             *
+*  TODAS LAS SESIONES, DIRECCIONES IP Y COMANDOS EJECUTADOS SON MONITOREADOS  *
+*  Y ALMACENADOS EN BITACORAS FORENSES PARA EFECTOS DE DENUNCIA MINISTERIAL.  *
+*******************************************************************************
+#
+!
+interface GigabitEthernet0/0
+ description ENLACE-A-Router-Borde-G0/1
+ ip address 192.168.10.226 255.255.255.252
+ no shutdown
+!
+! --- Router-on-a-stick: un solo cable troncal 802.1Q al switch de distribucion; una subinterfaz por VLAN ---
+interface GigabitEthernet0/1
+ description TRONCAL-802.1Q-A-Switch-Distribucion-01-Fa0/1
+ no ip address
+ no shutdown
+!
+interface GigabitEthernet0/1.10
+ description GATEWAY-VENTAS
+ encapsulation dot1Q 10
+ ip address 192.168.10.1 255.255.255.192
+!
+interface GigabitEthernet0/1.20
+ description GATEWAY-FINANZAS
+ encapsulation dot1Q 20
+ ip address 192.168.10.129 255.255.255.224
+ ip access-group ACL-PROTEGE-FINANZAS out
+!
+interface GigabitEthernet0/1.40
+ description GATEWAY-GESTION-TI
+ encapsulation dot1Q 40
+ ip address 192.168.10.161 255.255.255.240
+!
+interface GigabitEthernet0/1.50
+ description GATEWAY-INVITADOS
+ encapsulation dot1Q 50
+ ip address 192.168.10.65 255.255.255.192
+ ip access-group ACL-INVITADOS-ENTRADA in
+!
+interface GigabitEthernet0/1.99
+ description GATEWAY-GESTION-DE-RED-USUARIOS
+ encapsulation dot1Q 99
+ ip address 192.168.10.201 255.255.255.248
+!
+interface GigabitEthernet0/1.998
+ description VLAN-NATIVA-DE-LA-TRONCAL-SIN-IP
+ encapsulation dot1Q 998 native
+!
+interface GigabitEthernet0/2
+ description PUERTO-SIN-USO
+ shutdown
+!
+interface Loopback0
+ description ROUTER-ID-Y-GESTION
+ ip address 192.168.10.218 255.255.255.255
+!
+! --- ACL: la red de invitados solo obtiene DHCP, DNS, la web de Book Tracker e Internet ---
+ip access-list extended ACL-INVITADOS-ENTRADA
+ remark DHCP-DE-INVITADOS
+ permit udp any any eq bootps
+ remark DNS-INTERNO-Y-WEB-DE-BOOK-TRACKER
+ permit udp 192.168.10.64 0.0.0.63 host 192.168.10.180 eq domain
+ permit tcp 192.168.10.64 0.0.0.63 host 192.168.10.194 eq www
+ permit tcp 192.168.10.64 0.0.0.63 host 192.168.10.194 eq 443
+ remark NADA-MAS-HACIA-LA-LAN-CORPORATIVA
+ deny ip any 192.168.10.0 0.0.0.255
+ remark SALIDA-A-INTERNET
+ permit ip 192.168.10.64 0.0.0.63 any
+!
+! --- ACL: Finanzas/Activos solo es alcanzable desde Gestion de TI (aislada de Ventas e Invitados) ---
+ip access-list extended ACL-PROTEGE-FINANZAS
+ permit ip 192.168.10.160 0.0.0.15 any
+ deny ip 192.168.10.0 0.0.0.63 any
+ deny ip 192.168.10.64 0.0.0.63 any
+ permit ip any any
+!
+! --- OSPF: anuncia las redes del bloque; las subinterfaces de usuarios no forman vecinos (pasivas) ---
+router ospf 10
+ router-id 192.168.10.218
+ network 192.168.10.0 0.0.0.255 area 0
+ passive-interface GigabitEthernet0/1.10
+ passive-interface GigabitEthernet0/1.20
+ passive-interface GigabitEthernet0/1.40
+ passive-interface GigabitEthernet0/1.50
+ passive-interface GigabitEthernet0/1.99
+!
+! --- DHCP para usuarios (las primeras IP de cada subred quedan reservadas para gateway y equipos fijos) ---
+ip dhcp excluded-address 192.168.10.1 192.168.10.10
+ip dhcp excluded-address 192.168.10.65 192.168.10.70
+ip dhcp excluded-address 192.168.10.129 192.168.10.134
+ip dhcp excluded-address 192.168.10.161 192.168.10.165
+ip dhcp pool VENTAS
+ network 192.168.10.0 255.255.255.192
+ default-router 192.168.10.1
+ dns-server 192.168.10.180
+ip dhcp pool INVITADOS
+ network 192.168.10.64 255.255.255.192
+ default-router 192.168.10.65
+ dns-server 192.168.10.180
+ip dhcp pool FINANZAS
+ network 192.168.10.128 255.255.255.224
+ default-router 192.168.10.129
+ dns-server 192.168.10.180
+ip dhcp pool GESTION-TI
+ network 192.168.10.160 255.255.255.240
+ default-router 192.168.10.161
+ dns-server 192.168.10.180
+!
+! --- Acceso de administracion: usuario local con secret (hash), solo SSH y solo desde Gestion de TI ---
+access-list 10 remark SOLO-GESTION-TI-ADMINISTRA-EQUIPOS
+access-list 10 permit 192.168.10.160 0.0.0.15
+line console 0
+ login local
+ exec-timeout 5 0
+ logging synchronous
+line vty 0 15
+ login local
+ transport input ssh
+ access-class 10 in
+ exec-timeout 5 0
+ logging synchronous
+line aux 0
+ no exec
+!
+! --- Bitacora centralizada (Syslog) y hora (NTP) en SRV-INFRA ---
+logging 192.168.10.180
+ntp server 192.168.10.180
+!
+end
+write memory
