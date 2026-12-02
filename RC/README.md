@@ -19,6 +19,8 @@
 | **3.3 Configuración de Conmutación y Seguridad en Capa 2**<br>`(25%)` | Hardening riguroso: contraseñas cifradas en consola y VTY, banner legal, mitigación de colisiones y Port Security (sticky MAC, máximos y acción ante violación). | • 📄 [4.5_Seguridad_Conmutadores_y_Pruebas.md](./4.5_Seguridad_Conmutadores_y_Pruebas.md)<br>• 🧾 [configuraciones/](./configuraciones/) (10 archivos de comandos) | `enable secret`, usuarios con `secret`, consola con `login local`, VTY solo SSH v2 desde Gestión de TI, `login block-for`, `banner motd`, Port Security con **shutdown, restrict y protect**, PortFast + BPDU Guard, VLAN nativa sin uso y puertos libres apagados. |
 | **3.4 Simulación y Verificación de Conectividad Extremo a Extremo**<br>`(25%)` | Archivo `.pkt` completamente operativo; pruebas de ping y traceroute, resolución de nombres y servicios, y aislamiento entre VLAN para proteger los servidores de base de datos. | • 🧪 `BookTracker_Red_Corporativa.pkt` (Anexo B)<br>• 📄 [4.5 §4 Matriz de pruebas](./4.5_Seguridad_Conmutadores_y_Pruebas.md)<br>• 📸 [evidencias/](./evidencias/) (14 capturas) | 25 equipos con todos los enlaces activos. 15 pruebas superadas: DHCP, NAT a Internet, DNS `booktracker.local` y web, traza entre bloques (`.1` → `.225` → `.230`), subinterfaces del *router-on-a-stick*, `SRV-APP` es el único que llega a SQL Server y PostgreSQL, usuarios e invitados bloqueados, SSH con banner, OSPF FULL y violación de Port Security en `err-disabled`. Captura del ICMP descartado en modo Simulación. |
 
+> **Laboratorio físico:** la versión reducida para montar con el equipo de la escuela (router 2811, switch 2960, 3 subredes/VLAN, 4 PC y la PC servidor con Book Tracker) está en [laboratorio_fisico/](./laboratorio_fisico/README.md), con las configuraciones de ambos equipos, la preparación del servidor y las pruebas.
+
 > **Credenciales de laboratorio:** el `.pkt` y los archivos de `configuraciones/` usan contraseñas que existen **solo dentro de la simulación** (`admin-red` / `BT-Admin#2026`, enable `BT-Enable#2026`, Wi-Fi `BTInvitados2026`). No se usan en la aplicación ni en ningún otro sistema.
 
 ---
@@ -56,6 +58,7 @@ RC/
 │   ├── vlsm.py                                         # Cálculo y verificación del plan VLSM
 │   └── site.py                                         # Nodos, metraje, UPS, carga térmica y puesta a tierra
 ├── 📁 configuraciones/                                 # Comandos IOS completos de los 10 equipos de red
+├── 📁 laboratorio_fisico/                              # Red física: router 2811 + switch 2960, 3 subredes, servidor y pruebas
 │   ├── 01_Router-ISP.txt
 │   ├── 02_Router-Borde.txt
 │   ├── 03_Router-Usuarios.txt

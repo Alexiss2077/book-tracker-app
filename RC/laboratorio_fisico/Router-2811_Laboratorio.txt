@@ -1,0 +1,128 @@
+! =============================================================================
+! Router-Lab (Cisco 2811) - Laboratorio fisico de Book Tracker
+! Un solo router es el gateway de 3 subredes (3 VLAN) con router-on-a-stick (Fa0/0 -> Switch Fa0/24):
+!   VLAN 10 VENTAS 192.168.10.0/26 (DHCP) | VLAN 50 INVITADOS 192.168.10.64/26 (DHCP)
+!   VLAN 60 DMZ 192.168.10.192/29 (servidor .194 y gestion del switch .195, IP fijas)
+! Antes de pegar: equipo limpio (erase startup-config + reload; responder "no" al dialogo inicial).
+! Pegar completo en el CLI por consola (cable de consola, 9600 8N1).
+! Credenciales de LABORATORIO del proyecto (no son de ningun sistema real).
+! =============================================================================
+enable
+configure terminal
+hostname Router-Lab
+service password-encryption
+service timestamps log datetime msec
+enable secret BT-Enable#2026
+username admin-red privilege 15 secret BT-Admin#2026
+ip domain-name booktracker.local
+! Si el IOS no es de la familia k9 (sin cifrado), los 3 comandos de SSH marcan error: es normal.
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip ssh time-out 60
+login block-for 120 attempts 3 within 60
+banner motd #
+*******************************************************************************
+*                         AVISO LEGAL DE SEGURIDAD                            *
+*              SISTEMA CORPORATIVO BOOK TRACKER - TECNM MONCLOVA              *
+*                                                                             *
+*  ACCESO ESTRICTAMENTE RESTRINGIDO AL PERSONAL TECNICO AUTORIZADO.           *
+*  CUALQUIER INTENTO DE ACCESO NO AUTORIZADO, INTERCEPCION O MODIFICACION     *
+*  DE ESTE DISPOSITIVO DE COMUNICACION CONSTITUYE UN DELITO FEDERAL PREVISTO  *
+*  Y SANCIONADO POR EL ARTICULO 211 BIS DEL CODIGO PENAL FEDERAL Y POR EL     *
+*  CODIGO PENAL DEL ESTADO DE COAHUILA DE ZARAGOZA, CASTIGADO CON HASTA       *
+*  CUATRO ANOS DE PRISION Y MULTAS ECONOMICAS.                                *
+*                                                                             *
+*  TODAS LAS SESIONES, DIRECCIONES IP Y COMANDOS EJECUTADOS SON MONITOREADOS  *
+*  Y ALMACENADOS EN BITACORAS FORENSES PARA EFECTOS DE DENUNCIA MINISTERIAL.  *
+*******************************************************************************
+#
+!
+! --- DNS local: las PC escriben https://booktracker.local en el navegador ---
+ip dns server
+ip host booktracker.local 192.168.10.194
+!
+! --- DHCP (las primeras IP de cada red quedan reservadas) ---
+ip dhcp excluded-address 192.168.10.1 192.168.10.10
+ip dhcp excluded-address 192.168.10.65 192.168.10.70
+ip dhcp pool VENTAS
+ network 192.168.10.0 255.255.255.192
+ default-router 192.168.10.1
+ dns-server 192.168.10.1
+ domain-name booktracker.local
+ip dhcp pool INVITADOS
+ network 192.168.10.64 255.255.255.192
+ default-router 192.168.10.65
+ dns-server 192.168.10.65
+ domain-name booktracker.local
+!
+! --- ACL: invitados solo obtienen DHCP, DNS y la web de Book Tracker ---
+ip access-list extended ACL-INVITADOS-ENTRADA
+ remark DHCP-Y-DNS-DEL-ROUTER
+ permit udp any any eq bootps
+ permit udp 192.168.10.64 0.0.0.63 host 192.168.10.65 eq domain
+ remark SOLO-LA-WEB-DE-BOOK-TRACKER
+ permit tcp 192.168.10.64 0.0.0.63 host 192.168.10.194 eq 443
+ permit tcp 192.168.10.64 0.0.0.63 host 192.168.10.194 eq www
+ remark NADA-MAS-HACIA-LA-RED-INTERNA
+ deny ip any 192.168.10.0 0.0.0.255
+ permit ip 192.168.10.64 0.0.0.63 any
+!
+! --- ACL: la subred del servidor solo recibe HTTP/HTTPS; Ventas ademas puede hacer ping al servidor ---
+ip access-list extended ACL-PROTEGE-DMZ
+ permit tcp any host 192.168.10.194 eq 443
+ permit tcp any host 192.168.10.194 eq www
+ permit icmp 192.168.10.0 0.0.0.63 host 192.168.10.194 echo
+ permit tcp any 192.168.10.192 0.0.0.7 established
+ permit icmp any 192.168.10.192 0.0.0.7 echo-reply
+ deny ip any any
+!
+! --- Acceso remoto al router y al switch: solo desde el servidor (192.168.10.194) ---
+access-list 10 remark SSH-SOLO-DESDE-EL-SERVIDOR
+access-list 10 permit host 192.168.10.194
+access-list 10 deny any
+!
+! --- Router-on-a-stick: una subinterfaz por VLAN sobre el troncal 802.1Q ---
+interface FastEthernet0/0
+ description TRONCAL-802.1Q-A-Switch-Lab-Fa0/24
+ no ip address
+ duplex auto
+ speed auto
+ no shutdown
+interface FastEthernet0/0.10
+ description GATEWAY-VENTAS
+ encapsulation dot1Q 10
+ ip address 192.168.10.1 255.255.255.192
+interface FastEthernet0/0.50
+ description GATEWAY-INVITADOS
+ encapsulation dot1Q 50
+ ip address 192.168.10.65 255.255.255.192
+ ip access-group ACL-INVITADOS-ENTRADA in
+interface FastEthernet0/0.60
+ description GATEWAY-DMZ-SERVIDOR-BOOK-TRACKER
+ encapsulation dot1Q 60
+ ip address 192.168.10.193 255.255.255.248
+ ip access-group ACL-PROTEGE-DMZ out
+interface FastEthernet0/0.998
+ description VLAN-NATIVA-DE-LA-TRONCAL-SIN-IP
+ encapsulation dot1Q 998 native
+interface FastEthernet0/1
+ description PUERTO-SIN-USO
+ shutdown
+!
+line con 0
+ logging synchronous
+ login local
+ exec-timeout 10 0
+ transport preferred none
+line aux 0
+ no exec
+ transport input none
+line vty 0 4
+ access-class 10 in
+ login local
+ exec-timeout 10 0
+ transport input ssh
+ transport preferred none
+!
+end
+write memory

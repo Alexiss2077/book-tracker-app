@@ -16,6 +16,15 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Configuration.AddJsonFile("hotswap_config.json", optional: false, reloadOnChange: true);
 
+// Laboratorio físico (RC/laboratorio_fisico): la app atiende a otras computadoras de la red
+// por HTTPS (appsettings.Laboratorio.json). Se reutilizan los secretos de usuario y los recursos
+// estáticos de desarrollo, que .NET solo carga por defecto en el entorno Development.
+if (builder.Environment.IsEnvironment("Laboratorio"))
+{
+    builder.Configuration.AddUserSecrets(typeof(Program).Assembly, optional: true);
+    builder.WebHost.UseStaticWebAssets();
+}
+
 builder.Services.Configure<HotSwapOptions>(builder.Configuration);
 builder.Services.AddDataProtection();
 builder.Services.AddHttpContextAccessor();

@@ -1,0 +1,143 @@
+! =============================================================================
+! Switch-Lab (Cisco Catalyst 2960) - Laboratorio fisico de Book Tracker
+! Puertos:  Fa0/1-Fa0/2 VLAN 10 VENTAS (PC-1, PC-2)
+!           Fa0/3-Fa0/4 VLAN 50 INVITADOS (PC-3, PC-4)
+!           Fa0/5       VLAN 60 DMZ (servidor: la PC con Book Tracker)
+! 3 subredes: Ventas .0/26, Invitados .64/26 y DMZ .192/29 (la IP del switch, .195, va en la DMZ)
+!           Fa0/24      troncal 802.1Q al router (Router-Lab Fa0/0)
+!           el resto    apagados en la VLAN 999
+! Antes de pegar: equipo limpio (delete flash:vlan.dat + erase startup-config + reload).
+! Pegar completo en el CLI por consola (cable de consola, 9600 8N1).
+! Credenciales de LABORATORIO del proyecto (no son de ningun sistema real).
+! =============================================================================
+enable
+configure terminal
+hostname Switch-Lab
+no ip domain-lookup
+service password-encryption
+service timestamps log datetime msec
+enable secret BT-Enable#2026
+username admin-red privilege 15 secret BT-Admin#2026
+ip domain-name booktracker.local
+! Si el IOS no tiene cifrado (LAN Lite sin k9), los 3 comandos de SSH marcan error: es normal.
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip ssh time-out 60
+login block-for 120 attempts 3 within 60
+banner motd #
+*******************************************************************************
+*                         AVISO LEGAL DE SEGURIDAD                            *
+*              SISTEMA CORPORATIVO BOOK TRACKER - TECNM MONCLOVA              *
+*                                                                             *
+*  ACCESO ESTRICTAMENTE RESTRINGIDO AL PERSONAL TECNICO AUTORIZADO.           *
+*  CUALQUIER INTENTO DE ACCESO NO AUTORIZADO, INTERCEPCION O MODIFICACION     *
+*  DE ESTE DISPOSITIVO DE COMUNICACION CONSTITUYE UN DELITO FEDERAL PREVISTO  *
+*  Y SANCIONADO POR EL ARTICULO 211 BIS DEL CODIGO PENAL FEDERAL Y POR EL     *
+*  CODIGO PENAL DEL ESTADO DE COAHUILA DE ZARAGOZA, CASTIGADO CON HASTA       *
+*  CUATRO ANOS DE PRISION Y MULTAS ECONOMICAS.                                *
+*                                                                             *
+*  TODAS LAS SESIONES, DIRECCIONES IP Y COMANDOS EJECUTADOS SON MONITOREADOS  *
+*  Y ALMACENADOS EN BITACORAS FORENSES PARA EFECTOS DE DENUNCIA MINISTERIAL.  *
+*******************************************************************************
+#
+!
+! --- VLANs (VTP transparente) ---
+vtp mode transparent
+vlan 10
+ name VENTAS
+vlan 50
+ name INVITADOS
+vlan 60
+ name DMZ
+vlan 998
+ name NATIVA-TRONCAL
+vlan 999
+ name SIN-USO
+!
+spanning-tree mode rapid-pvst
+!
+! --- Troncal hacia el router (router-on-a-stick) ---
+interface FastEthernet0/24
+ description TRONCAL-802.1Q-A-Router-Lab-Fa0/0
+ switchport trunk native vlan 998
+ switchport trunk allowed vlan 10,50,60,998
+ switchport mode trunk
+ switchport nonegotiate
+ no shutdown
+!
+! --- Puertos de usuarios: Port Security (1 equipo por puerto), PortFast y BPDU Guard ---
+interface range FastEthernet0/1 - 2
+ description VENTAS-PC
+ switchport mode access
+ switchport access vlan 10
+ switchport nonegotiate
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security mac-address sticky
+ switchport port-security violation restrict
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+interface range FastEthernet0/3 - 4
+ description INVITADOS-PC
+ switchport mode access
+ switchport access vlan 50
+ switchport nonegotiate
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security mac-address sticky
+ switchport port-security violation restrict
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+interface FastEthernet0/5
+ description SERVIDOR-BOOK-TRACKER-192.168.10.194
+ switchport mode access
+ switchport access vlan 60
+ switchport nonegotiate
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security mac-address sticky
+ switchport port-security violation restrict
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+!
+! --- Puertos sin uso: apagados y en una VLAN sin salida ---
+interface range FastEthernet0/6 - 23
+ description PUERTO-SIN-USO
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+! (si el modelo no tiene puertos Gigabit, este bloque marca error: es normal)
+interface range GigabitEthernet0/1 - 2
+ description PUERTO-SIN-USO
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+!
+! --- Gestion del switch: IP .195 en la subred de servidores (VLAN 60); gateway Fa0/0.60 del router ---
+interface Vlan1
+ no ip address
+ shutdown
+interface Vlan60
+ description GESTION-DEL-SWITCH
+ ip address 192.168.10.195 255.255.255.248
+ no shutdown
+ip default-gateway 192.168.10.193
+!
+access-list 10 remark SSH-SOLO-DESDE-EL-SERVIDOR
+access-list 10 permit host 192.168.10.194
+access-list 10 deny any
+line con 0
+ logging synchronous
+ login local
+ exec-timeout 10 0
+line vty 0 15
+ access-class 10 in
+ login local
+ exec-timeout 10 0
+ transport input ssh
+!
+end
+write memory
