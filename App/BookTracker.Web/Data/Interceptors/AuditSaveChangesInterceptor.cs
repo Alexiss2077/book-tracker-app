@@ -363,8 +363,19 @@ public sealed class AuditSaveChangesInterceptor : SaveChangesInterceptor
 
     private static void HandleSoftDelete(EntityEntry entry, DateTime utcNow, long effectiveActorId)
     {
-        // Convertir Delete en Update lógico sin tocar las columnas de negocio existentes
+        var modifiedBeforeDelete = entry.Properties
+            .Where(p => !p.Metadata.IsPrimaryKey()
+                && p.Metadata.Name is not ("Estatus" or "EliminadoPor" or "FechaEliminacion")
+                && (p.IsModified || !Equals(p.CurrentValue, p.OriginalValue)))
+            .ToList();
+
+        // Convertir Delete en Update lógico preservando cambios explícitos previos (ej. FechaCierre)
         entry.State = EntityState.Unchanged;
+
+        foreach (var prop in modifiedBeforeDelete)
+        {
+            prop.IsModified = true;
+        }
 
         SetPropertyValue(entry, "Estatus", InactiveStatus);
         SetPropertyValue(entry, "EliminadoPor", effectiveActorId);
