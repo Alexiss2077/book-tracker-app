@@ -313,11 +313,12 @@ a { text-underline-offset: 2px; }
 .bt-input-icon > .bt-reveal { position: absolute; right: 0.35rem; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--bt-muted); padding: 0.35rem 0.5rem; }
 .bt-auth-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; padding: 1rem 1.75rem; font-size: 0.78rem; color: var(--bt-muted); }
 .bt-auth-foot a { color: var(--bt-muted); text-decoration: none; margin-left: 1rem; }
-.bt-auth-side { background: linear-gradient(160deg, var(--bt-navy) 0%, #a35c86 100%); color: #e8dce3; border-radius: 16px; padding: 2rem; display: flex; flex-direction: column; gap: 1rem; box-shadow: var(--bt-shadow-lg); }
-.bt-auth-side h2 { color: #fff; font-size: 1.15rem; }
+.bt-auth-side { background: linear-gradient(160deg, var(--bt-navy) 0%, #a35c86 100%); color: #e8dce3; border-radius: 16px; padding: 2rem; display: flex; flex-direction: column; justify-content: center; gap: 1rem; box-shadow: var(--bt-shadow-lg); }
+.bt-auth-side-icon { width: 3rem; height: 3rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.4rem; color: #fff; background: rgba(255, 255, 255, 0.14); }
+.bt-auth-side h2 { color: #fff; font-size: 1.25rem; margin: 0; }
 .bt-auth-side .bt-eyebrow { color: #f0d3e3; }
-.bt-auth-side ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; font-size: 0.88rem; }
-.bt-auth-side li { display: flex; gap: 0.6rem; align-items: flex-start; }
+.bt-auth-side ul { list-style: none; padding: 0.9rem 0 0; margin: 0; display: grid; gap: 0.6rem; font-size: 0.92rem; border-top: 1px solid rgba(255, 255, 255, 0.18); }
+.bt-auth-side li { display: flex; gap: 0.6rem; align-items: center; color: #fff; }
 .bt-auth-side li .bi { color: #f0d3e3; margin-top: 0.1rem; }
 
 /* Casillas del código de 6 dígitos */
