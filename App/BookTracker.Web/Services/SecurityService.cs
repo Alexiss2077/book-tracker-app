@@ -663,14 +663,16 @@ public sealed class SecurityService : ISecurityService
 
         var roles = await _db.UsuarioRol
             .AsNoTracking()
-            .Where(ur => ur.IdUsuario == user.IdUsuario && (ur.FechaExpiracion == null || ur.FechaExpiracion > utcNow))
+            .Where(ur => ur.IdUsuario == user.IdUsuario
+                && ur.IdRolNavigation.Estatus == "ACTIVO"
+                && (ur.FechaExpiracion == null || ur.FechaExpiracion > utcNow))
             .Select(ur => new { ur.IdRol, ur.IdRolNavigation.CodigoRol })
             .ToListAsync(cancellationToken);
 
         var roleIds = roles.Select(r => r.IdRol).ToList();
         var permissions = await _db.RolPermiso
             .AsNoTracking()
-            .Where(rp => roleIds.Contains(rp.IdRol))
+            .Where(rp => roleIds.Contains(rp.IdRol) && rp.IdPermisoNavigation.Estatus == "ACTIVO")
             .Select(rp => rp.IdPermisoNavigation.CodigoPermiso)
             .Distinct()
             .ToListAsync(cancellationToken);

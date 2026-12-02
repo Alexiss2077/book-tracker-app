@@ -10,19 +10,19 @@ namespace BookTracker.Web.Controllers;
 public sealed class ClubsController : Controller
 {
     private readonly IClubCommunityService _clubService;
+    private readonly IAuthorizationService _authorizationService;
 
-    public ClubsController(IClubCommunityService clubService)
+    public ClubsController(IClubCommunityService clubService, IAuthorizationService authorizationService)
     {
         _clubService = clubService;
+        _authorizationService = authorizationService;
     }
 
     private long? CurrentUserId =>
         long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var uid) ? uid : null;
 
-    private bool CanModerateAll =>
-        User.IsInRole("ADMIN_SISTEMA") ||
-        User.IsInRole("MODERADOR") ||
-        User.HasClaim(c => c.Type == "permiso" && c.Value == "COM_MODERAR_CONTENIDO");
+    private async Task<bool> CanModerateAllAsync() =>
+        (await _authorizationService.AuthorizeAsync(User, "Permiso:CLU_MODERAR_FORO")).Succeeded;
 
     [HttpGet("Clubs")]
     [HttpGet("Clubs/Index")]
@@ -138,7 +138,7 @@ public sealed class ClubsController : Controller
     public async Task<IActionResult> ModerateMessage(long idMensajeClub, CancellationToken cancellationToken)
     {
         if (CurrentUserId is not long userId) return RedirectToAction("Login", "Security");
-        var res = await _clubService.ModerateClubMessageAsync(userId, CanModerateAll, idMensajeClub, cancellationToken);
+        var res = await _clubService.ModerateClubMessageAsync(userId, await CanModerateAllAsync(), idMensajeClub, cancellationToken);
         TempData[res.Succeeded ? "ClubNotice" : "ClubError"] = res.Message;
         return RedirectToAction(nameof(Index));
     }

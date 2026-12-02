@@ -13,10 +13,12 @@ namespace BookTracker.Web.Controllers;
 public sealed class PrivacyController : Controller
 {
     private readonly IPrivacyArcoService _privacyService;
+    private readonly IAuthorizationService _authorizationService;
 
-    public PrivacyController(IPrivacyArcoService privacyService)
+    public PrivacyController(IPrivacyArcoService privacyService, IAuthorizationService authorizationService)
     {
         _privacyService = privacyService;
+        _authorizationService = authorizationService;
     }
 
     private long? CurrentUserId =>
@@ -130,9 +132,7 @@ public sealed class PrivacyController : Controller
             return RedirectToAction("Login", "Security");
         }
 
-        var canResolveAll = User.IsInRole("ADMIN_SISTEMA") ||
-                            User.IsInRole("OFICIAL_PRIVACIDAD") ||
-                            User.HasClaim("permiso", "ARCO_RESOLVER");
+        var canResolveAll = (await _authorizationService.AuthorizeAsync(User, "Permiso:ARCO_RESOLVER")).Succeeded;
 
         var file = await _privacyService.GetExportDownloadAsync(userId, canResolveAll, id, cancellationToken);
         if (file is null)

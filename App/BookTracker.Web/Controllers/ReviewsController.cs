@@ -11,19 +11,20 @@ namespace BookTracker.Web.Controllers;
 public sealed class ReviewsController : Controller
 {
     private readonly IReviewService _reviewService;
+    private readonly IAuthorizationService _authorizationService;
 
-    public ReviewsController(IReviewService reviewService)
+    public ReviewsController(IReviewService reviewService, IAuthorizationService authorizationService)
     {
         _reviewService = reviewService;
+        _authorizationService = authorizationService;
     }
 
     private long? CurrentUserId =>
         long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var uid) ? uid : null;
 
-    private bool CanModerateAll =>
-        User.IsInRole("ADMIN_SISTEMA") ||
-        User.IsInRole("MODERADOR") ||
-        User.HasClaim(c => c.Type == "permiso" && (c.Value == "COM_MODERAR_CONTENIDO" || c.Value == "AUD_CONSULTAR_BITACORA"));
+    private async Task<bool> CanModerateAllAsync() =>
+        (await _authorizationService.AuthorizeAsync(User, "Permiso:CLU_MODERAR_FORO")).Succeeded ||
+        (await _authorizationService.AuthorizeAsync(User, "Permiso:AUD_CONSULTAR_BITACORA")).Succeeded;
 
     [HttpGet("")]
     [HttpGet("Index")]
@@ -76,7 +77,7 @@ public sealed class ReviewsController : Controller
     public async Task<IActionResult> DeactivateReview(long idResena, long? idLibro, CancellationToken cancellationToken)
     {
         if (CurrentUserId is not long userId) return RedirectToAction("Login", "Security");
-        var res = await _reviewService.DeactivateReviewAsync(userId, CanModerateAll, idResena, cancellationToken);
+        var res = await _reviewService.DeactivateReviewAsync(userId, await CanModerateAllAsync(), idResena, cancellationToken);
         TempData[res.Succeeded ? "ReviewNotice" : "ReviewError"] = res.Message;
         return RedirectToAction(nameof(Index), new { idLibro });
     }
@@ -86,7 +87,7 @@ public sealed class ReviewsController : Controller
     public async Task<IActionResult> DeactivateComment(long idResenaComentario, long? idLibro, CancellationToken cancellationToken)
     {
         if (CurrentUserId is not long userId) return RedirectToAction("Login", "Security");
-        var res = await _reviewService.DeactivateCommentAsync(userId, CanModerateAll, idResenaComentario, cancellationToken);
+        var res = await _reviewService.DeactivateCommentAsync(userId, await CanModerateAllAsync(), idResenaComentario, cancellationToken);
         TempData[res.Succeeded ? "ReviewNotice" : "ReviewError"] = res.Message;
         return RedirectToAction(nameof(Index), new { idLibro });
     }

@@ -765,6 +765,28 @@ public sealed class CatalogLibraryService : ICatalogLibraryService
         }
 
         var modalidad = model.Modalidad.Trim().ToUpperInvariant();
+        if (model.IdUbicacionFisica.HasValue)
+        {
+            var ownsLocation = await _db.UbicacionFisica.AnyAsync(
+                u => u.IdUbicacionFisica == model.IdUbicacionFisica.Value && u.IdUsuario == userId,
+                cancellationToken);
+            if (!ownsLocation)
+            {
+                return new ServiceResult(false, "La ubicación física seleccionada no pertenece a tu cuenta.");
+            }
+        }
+
+        if (model.IdSuscripcionLectura.HasValue)
+        {
+            var ownsSubscription = await _db.SuscripcionLectura.AnyAsync(
+                s => s.IdSuscripcionLectura == model.IdSuscripcionLectura.Value && s.IdUsuario == userId,
+                cancellationToken);
+            if (!ownsSubscription)
+            {
+                return new ServiceResult(false, "La suscripción de lectura seleccionada no pertenece a tu cuenta.");
+            }
+        }
+
         byte[]? uploadedBytes = null;
         string? sha256Hex = null;
         string? safeExtension = null;

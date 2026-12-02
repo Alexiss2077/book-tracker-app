@@ -261,6 +261,11 @@ public sealed class ClubCommunityService : IClubCommunityService
             return new ServiceResult(true, "Ya eres miembro de este club.");
         }
 
+        if (!string.Equals(club.Privacidad, "PUBLICO", StringComparison.OrdinalIgnoreCase))
+        {
+            return new ServiceResult(false, "Este club es privado; solo puedes unirte mediante invitación.");
+        }
+
         if (club.MiembroClub.Count >= club.LimiteMiembros)
         {
             return new ServiceResult(false, "El club alcanzó su límite de miembros.");
