@@ -117,3 +117,7 @@ Si el IOS no tiene cifrado (no es k9), los comandos `crypto key`/`ip ssh` marcan
 | La página no carga desde las PC, pero sí en el servidor | Firewall de Windows o servidor sin la IP fija | Ejecutar `laboratorio-estado.cmd` y, si falta algo, `laboratorio-preparar.cmd` |
 | No se puede iniciar sesión | Se entró por `http://` | Entrar con `https://` (el servidor redirige solo) |
 | `laboratorio-iniciar.cmd` dice que el puerto 80 o 443 está ocupado | Otro programa (IIS, Skype, etc.) usa el puerto | Cerrar ese programa y volver a iniciar |
+
+## 9. Evidencia
+
+La práctica se realizó el 2 de diciembre de 2026 y funcionó completa. Las fotos, la tabla de resultados y el documento en PDF están en [evidencias/](evidencias/README.md).
