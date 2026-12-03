@@ -35,6 +35,12 @@ public sealed class ReadingController : Controller
     {
         if (CurrentUserId is not long userId) return RedirectToAction("Login", "Security");
         var res = await _readingService.CreateLugarLecturaAsync(userId, nombreLugar, tipoAmbiente, cancellationToken);
+        // Desde el formulario de sesión se pide JSON para agregar el lugar sin recargar la página
+        if (Request.Headers.Accept.ToString().Contains("application/json", StringComparison.OrdinalIgnoreCase))
+        {
+            var ambiente = string.IsNullOrWhiteSpace(tipoAmbiente) ? "INTERIOR" : tipoAmbiente.Trim().ToUpperInvariant();
+            return Json(new { ok = res.Succeeded, message = res.Message, id = res.EntityId, text = res.Succeeded ? $"{nombreLugar.Trim()} ({ambiente})" : null });
+        }
         TempData[res.Succeeded ? "ReadingNotice" : "ReadingError"] = res.Message;
         return RedirectToAction(nameof(Index), new { idEjemplar });
     }

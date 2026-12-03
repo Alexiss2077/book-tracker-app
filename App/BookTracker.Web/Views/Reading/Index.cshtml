@@ -102,7 +102,7 @@
                                 </div>
                                 @if (!cycleCompleted)
                                 {
-                                    <button type="button" id="btnFocus" class="bt-mini-btn" title="Pantalla completa sin distracciones"><i class="bi bi-arrows-fullscreen"></i>Modo enfoque</button>
+                                    <button type="button" id="btnFocus" class="btn btn-outline-primary btn-sm" title="Pantalla completa sin distracciones"><i class="bi bi-arrows-fullscreen me-1"></i>Modo enfoque</button>
                                 }
                             </div>
                             <div id="swAppliedAlert" class="alert alert-info py-2 px-3 small d-none mt-2 mb-0" role="alert">
@@ -175,10 +175,17 @@
                                 <input name="FechaFin" id="inputFechaFin" type="datetime-local" autocomplete="off" class="form-control form-control-sm" disabled="@cycleCompleted" required />
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label small fw-semibold">Lugar</label>
-                                <select name="IdLugarLectura" class="form-select form-select-sm" asp-items="Model.LugaresLectura" disabled="@cycleCompleted">
+                                <div class="d-flex flex-wrap justify-content-between align-items-baseline column-gap-2">
+                                    <label class="form-label small fw-semibold" for="selectLugar">Lugar</label>
+                                    <button type="button" class="bt-link-btn" data-bs-toggle="modal" data-bs-target="#mdlLugar" title="Agregar un lugar de lectura"><i class="bi bi-plus-lg me-1"></i>Nuevo</button>
+                                </div>
+                                <select name="IdLugarLectura" id="selectLugar" class="form-select form-select-sm" asp-items="Model.LugaresLectura" disabled="@cycleCompleted">
                                     <option value="">-- Sin especificar --</option>
                                 </select>
+                                @if (Model.LugaresLectura.Count == 0)
+                                {
+                                    <div class="form-text" id="lugarVacio">Aún no tienes lugares guardados; agrega uno (casa, escuela, camión...).</div>
+                                }
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label small fw-semibold">Página inicio</label>
@@ -383,7 +390,7 @@
 
     <div class="modal fade" id="mdlLugar" tabindex="-1" aria-labelledby="mdlLugarT" aria-hidden="true">
         <div class="modal-dialog modal-sm">
-            <form asp-action="CreateLugar" method="post" class="modal-content">
+            <form asp-action="CreateLugar" method="post" class="modal-content" id="formLugar">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="idEjemplar" value="@Model.ActiveCycle.IdEjemplarUsuario" />
                 <div class="modal-header"><h2 class="modal-title" id="mdlLugarT">Nuevo lugar de lectura</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
@@ -391,6 +398,7 @@
                     <div class="col-12"><label class="form-label">Nombre</label><input name="nombreLugar" class="form-control form-control-sm" placeholder="Ej. Biblioteca del ITSM" required /></div>
                     <div class="col-12"><label class="form-label">Ambiente</label>
                         <select name="tipoAmbiente" class="form-select form-select-sm"><option value="INTERIOR">Interior</option><option value="EXTERIOR">Exterior</option><option value="TRANSPORTE">Transporte</option></select></div>
+                    <div class="col-12"><div class="small text-danger d-none" id="lugarError" role="alert"></div></div>
                 </div>
                 <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary btn-sm">Agregar</button></div>
             </form>
@@ -404,6 +412,34 @@
     // Al elegir otro libro se abre de inmediato (antes había que presionar "Cambiar libro")
     const sel = document.getElementById('selectEjemplar');
     if (sel) sel.addEventListener('change', () => sel.form.submit());
+
+    // Agregar lugar sin recargar la página: así no se pierde el cronómetro ni lo ya escrito en la sesión
+    const formLugar = document.getElementById('formLugar');
+    if (formLugar) formLugar.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const err = document.getElementById('lugarError');
+        const btn = formLugar.querySelector('button[type="submit"]');
+        err.classList.add('d-none');
+        btn.disabled = true;
+        try {
+            const resp = await fetch(formLugar.action, { method: 'POST', body: new FormData(formLugar), headers: { 'Accept': 'application/json' } });
+            const data = await resp.json();
+            if (!data.ok) { err.textContent = data.message; err.classList.remove('d-none'); return; }
+            const selLugar = document.getElementById('selectLugar');
+            if (selLugar) {
+                const opt = new Option(data.text, data.id, true, true);
+                selLugar.add(opt);
+            }
+            const vacio = document.getElementById('lugarVacio');
+            if (vacio) vacio.remove();
+            formLugar.reset();
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('mdlLugar')).hide();
+        } catch {
+            formLugar.submit();
+        } finally {
+            btn.disabled = false;
+        }
+    });
 
     // Evita guardar dos veces la misma sesión con doble clic
     const sessionForm = document.getElementById('sessionCompleteForm');
