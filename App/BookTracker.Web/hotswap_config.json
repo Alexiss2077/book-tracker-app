@@ -2,7 +2,7 @@
   "project": "Book Tracker",
   "schema_version": "2.4.0",
   "tables_count": 100,
-  "active_engine": "sqlserver",
+  "active_engine": "postgresql",
   "failover_policy": {
     "auto_fallback": false,
     "require_parity_check": true,
