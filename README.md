@@ -83,9 +83,10 @@ flowchart TD
    * **3.2 Cableado estructurado y SITE:** ANSI/TIA-568, 569, 606 y 607 (158 nodos Cat 6A, backbone OM4, SITE y TR, racks, UPS, climatización N+1, puesta a tierra, etiquetado y materiales) en [4.4_Cableado_Estructurado_y_SITE.pdf](./RC/4.4_Cableado_Estructurado_y_SITE.pdf) y [calculo/site.py](./RC/calculo/site.py).
    * **3.3 Seguridad en capa 2:** hardening, SSH v2, `banner motd` y Port Security (sticky, máximos, shutdown/restrict/protect) en [4.5_Seguridad_Conmutadores_y_Pruebas.pdf](./RC/4.5_Seguridad_Conmutadores_y_Pruebas.pdf) y los comandos de los 10 equipos en [RC/configuraciones/](./RC/configuraciones/).
    * **3.4 Simulación:** [BookTracker_Red_Corporativa.pkt](./RC/BookTracker_Red_Corporativa.pkt) (Cisco Packet Tracer 8.2+, Anexo B) con 15 pruebas superadas y 14 capturas en [RC/evidencias/](./RC/evidencias/).
+   * **Laboratorio físico:** versión reducida montada con equipo real de la escuela (router Cisco 2811, switch Catalyst 2960, 3 VLAN/subredes Ventas, Invitados y DMZ, 4 PC y la PC servidor con Book Tracker por HTTPS en `booktracker.local`). Guía paso a paso y configuraciones para pegar por consola en [RC/laboratorio_fisico/](./RC/laboratorio_fisico/README.md); evidencia fotográfica de la práctica del 2 de diciembre de 2026, tabla de resultados y PDF en [RC/laboratorio_fisico/evidencias/](./RC/laboratorio_fisico/evidencias/README.md).
    * **📑 Capítulo consolidado:** [Capitulo_IV_Infraestructura_de_Red_y_Comunicaciones_RC.pdf](./RC/Capitulo_IV_Infraestructura_de_Red_y_Comunicaciones_RC.pdf).
 6. **[Memoria Técnica Consolidada](./MemoriaTecnica/README.md):** *(Completada)*
-   * **📑 Documento oficial (262 páginas):** [Memoria_Tecnica_Book_Tracker.pdf](./MemoriaTecnica/Memoria_Tecnica_Book_Tracker.pdf) con portada, resumen ejecutivo y *abstract*, índice general, Capítulos I a VIII, referencias APA y Anexos A (scripts `.sql` adjuntos), B (simulación `.pkt` adjunta) y C (manual de instalación).
+   * **📑 Documento oficial (269 páginas):** [Memoria_Tecnica_Book_Tracker.pdf](./MemoriaTecnica/Memoria_Tecnica_Book_Tracker.pdf) con portada, resumen ejecutivo y *abstract*, índice general, Capítulos I a VIII, referencias APA y Anexos A (scripts `.sql` adjuntos), B (simulación `.pkt` adjunta) y C (manual de instalación).
 
 ---
 
@@ -109,7 +110,8 @@ En [App/](./App/) se implementa la aplicación web integral **Book Tracker** en 
    dotnet test App\BookTracker.sln
    dotnet run --project App\BookTracker.Web
    ```
-3. Guía completa de instalación, secretos, matriz RBAC, *Hot-Swap*, RNF y guion de demostración de 10 minutos en [App/MANUAL_INSTALACION_Y_DEMO.md](./App/MANUAL_INSTALACION_Y_DEMO.md).
+3. **Modo laboratorio** (PC servidor en la red física de la escuela): `App/tools/laboratorio-preparar.cmd` configura una sola vez la IP fija 192.168.10.194, el firewall y el certificado HTTPS de `booktracker.local`; `App/tools/laboratorio-iniciar.cmd` arranca la app en el puerto 443 y `laboratorio-revertir.cmd` deja la PC como estaba. Detalles en [RC/laboratorio_fisico/README.md](./RC/laboratorio_fisico/README.md).
+4. Guía completa de instalación, secretos, matriz RBAC, *Hot-Swap*, RNF y guion de demostración de 10 minutos en [App/MANUAL_INSTALACION_Y_DEMO.md](./App/MANUAL_INSTALACION_Y_DEMO.md).
 
 ---
 

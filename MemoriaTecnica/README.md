@@ -4,7 +4,7 @@
 > **Asignaturas:** AMSI (`IFE-1005`) · FBD (`AEF-1031`) · RC (`IFD-1020`) · TLI (`IFR-1024`)  
 > **Autores:** Cesar Alexis De Luna Jiménez (`24050023`) · Gabriela Natalia De León Alvarez (`24050024`)
 
-📑 **Documento oficial:** [Memoria_Tecnica_Book_Tracker.pdf](./Memoria_Tecnica_Book_Tracker.pdf) (262 páginas, con marcadores, índice general y numeración global).
+📑 **Documento oficial:** [Memoria_Tecnica_Book_Tracker.pdf](./Memoria_Tecnica_Book_Tracker.pdf) (269 páginas, con marcadores, índice general y numeración global).
 
 ## Estructura (sección 5 de la guía del proyecto)
 
